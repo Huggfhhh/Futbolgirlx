@@ -2,6 +2,277 @@ import { MOCK_CLUBS_BY_ID } from './mockData';
 import { getSupabaseClient } from '../lib/supabase';
 import type { Club, Holding, Portfolio, PricePoint, TradeRecord } from '../types';
 
+export type PriceHistoryRange = '1D' | '1W' | '1M' | '3M' | 'ALL';
+export type PortfolioHistoryRange = '1W' | '1M' | '3M' | 'ALL';
+export type TradeSideFilter = 'buy' | 'sell';
+
+export interface PortfolioSnapshotPoint {
+  taken_at: string;
+  cash: number;
+  holdings_value: number;
+  net_worth: number;
+}
+
+export interface PaginatedTrades {
+  rows: TradeRecord[];
+  count: number;
+  page: number;
+  pageSize: 20;
+}
+
+export function validateDisplayName(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed.length < 3 || trimmed.length > 20) return 'Display name must be 3 to 20 characters.';
+  if (!/^[A-Za-z0-9 _-]+$/.test(trimmed)) return 'Use only letters, numbers, spaces, underscores and hyphens.';
+  return null;
+}
+
+export function mapSupabaseError(error: unknown, fallback: string): string {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  if (/invalid login credentials|invalid_credentials/i.test(message)) return 'Email or password is incorrect.';
+  if (/email not confirmed/i.test(message)) return 'Please confirm your email before signing in.';
+  if (/weak password|password should/i.test(message)) return 'Choose a stronger password.';
+  if (/not authenticated|jwt|unauthenticated/i.test(message)) return 'Please sign in to continue.';
+  if (/rate limit|too many requests/i.test(message)) return 'Please wait a moment and try again.';
+  if (/network|fetch failed/i.test(message)) return 'Connection issue. Check your network and try again.';
+  if (/unsupported price history range/i.test(message)) return 'That history range is not supported.';
+  return fallback;
+}
+
+export async function fetchPriceHistory(
+  club: string,
+  range: PriceHistoryRange,
+): Promise<PricePoint[]> {
+  try {
+    const { data, error } = await getSupabaseClient()
+      .rpc('price_history', { p_club: club, p_range: range });
+    if (error) throw error;
+    return ((data ?? []) as Array<{ ts: string; price: number }>).map((row) => ({
+      t: Date.parse(row.ts),
+      p: Number(row.price),
+    })).filter((point) => Number.isFinite(point.t) && Number.isFinite(point.p));
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to load price history.'));
+  }
+}
+
+export async function fetchMyTrades({
+  side,
+  club,
+  page,
+}: {
+  side?: 'All' | TradeSideFilter;
+  club?: string;
+  page: number;
+}): Promise<PaginatedTrades> {
+  try {
+    const supabase = getSupabaseClient();
+    const pageSize = 20;
+    const safePage = Math.max(1, Math.floor(page));
+    let query = supabase
+      .from('trades')
+      .select('id,club_id,side,qty,price,total,created_at', { count: 'exact' });
+    if (side === 'buy' || side === 'sell') query = query.eq('side', side);
+    if (club) query = query.eq('club_id', club);
+    const from = (safePage - 1) * pageSize;
+    const { data, error, count } = await query
+      .order('created_at', { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    const rows = (data ?? []).map((row: {
+      id: number;
+      club_id: string;
+      side: TradeSideFilter;
+      qty: number;
+      price: number;
+      total: number;
+      created_at: string;
+    }) => ({
+      ...row,
+      id: Number(row.id),
+      qty: Number(row.qty),
+      price: Number(row.price),
+      total: Number(row.total),
+    }));
+    return { rows, count: count ?? 0, page: safePage, pageSize };
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to load your trades.'));
+  }
+}
+
+export async function fetchPortfolioHistory(range: PortfolioHistoryRange): Promise<PortfolioSnapshotPoint[]> {
+  try {
+    const supabase = getSupabaseClient();
+    const now = new Date();
+    const from = new Date(now);
+    if (range === '1W') from.setUTCDate(from.getUTCDate() - 7);
+    if (range === '1M') from.setUTCDate(from.getUTCDate() - 30);
+    if (range === '3M') from.setUTCDate(from.getUTCDate() - 90);
+
+    const all: PortfolioSnapshotPoint[] = [];
+    const pageSize = 1000;
+    let offset = 0;
+    while (true) {
+      let query = supabase
+        .from('portfolio_snapshots')
+        .select('taken_at,cash,holdings_value,net_worth')
+        .order('taken_at', { ascending: true });
+      if (range !== 'ALL') query = query.gte('taken_at', from.toISOString());
+      const { data, error } = await query.range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const rows = (data ?? []) as PortfolioSnapshotPoint[];
+      all.push(...rows);
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+    return all.map((row) => ({
+      taken_at: row.taken_at,
+      cash: Number(row.cash),
+      holdings_value: Number(row.holdings_value),
+      net_worth: Number(row.net_worth),
+    }));
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to load portfolio history.'));
+  }
+}
+
+async function requireUserId(): Promise<string> {
+  const { data, error } = await getSupabaseClient().auth.getSession();
+  if (error) throw error;
+  const userId = data.session?.user.id;
+  if (!userId) throw new Error('Please sign in to continue.');
+  return userId;
+}
+
+export async function addToWatchlist(clubId: string): Promise<void> {
+  try {
+    const userId = await requireUserId();
+    const { error } = await getSupabaseClient()
+      .from('watchlists')
+      .insert({ user_id: userId, club_id: clubId });
+    if (error) throw error;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to add this club to your watchlist.'));
+  }
+}
+
+export async function removeFromWatchlist(clubId: string): Promise<void> {
+  try {
+    const userId = await requireUserId();
+    const { error } = await getSupabaseClient()
+      .from('watchlists')
+      .delete()
+      .eq('user_id', userId)
+      .eq('club_id', clubId);
+    if (error) throw error;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to remove this club from your watchlist.'));
+  }
+}
+
+export async function listWatchlist(): Promise<string[]> {
+  try {
+    const supabase = getSupabaseClient();
+    const userId = await requireUserId();
+    const ids: string[] = [];
+    let offset = 0;
+    const pageSize = 1000;
+    while (true) {
+      const { data, error } = await supabase
+        .from('watchlists')
+        .select('club_id')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const rows = (data ?? []) as Array<{ club_id: string }>;
+      ids.push(...rows.map((row) => row.club_id));
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+    return ids;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to load your watchlist.'));
+  }
+}
+
+export async function updateDisplayName(value: string): Promise<string> {
+  const trimmed = value.trim();
+  const validationError = validateDisplayName(trimmed);
+  if (validationError) throw new Error(validationError);
+  try {
+    const userId = await requireUserId();
+    const { data, error } = await getSupabaseClient()
+      .from('profiles')
+      .update({ display_name: trimmed })
+      .eq('id', userId)
+      .select('display_name')
+      .single();
+    if (error) throw error;
+    return String(data?.display_name ?? trimmed);
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to update your display name.'));
+  }
+}
+
+export async function changePassword(password: string): Promise<void> {
+  if (password.length < 6) throw new Error('Password must be at least 6 characters.');
+  try {
+    const { error } = await getSupabaseClient().auth.updateUser({ password });
+    if (error) throw error;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to change your password.'));
+  }
+}
+
+export async function exportMyTradesCsv(): Promise<string> {
+  const supabase = getSupabaseClient();
+  const all: TradeRecord[] = [];
+  let offset = 0;
+  const pageSize = 1000;
+  try {
+    while (true) {
+      const { data, error } = await supabase
+        .from('trades')
+        .select('id,club_id,side,qty,price,total,created_at')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const rows = (data ?? []) as TradeRecord[];
+      all.push(...rows);
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to export your trades.'));
+  }
+
+  const escape = (value: unknown) => {
+    const text = String(value ?? '');
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const header = ['id', 'club_id', 'side', 'qty', 'price', 'total', 'created_at'];
+  const csv = [
+    header.join(','),
+    ...all.map((row) => [
+      row.id, row.club_id, row.side, row.qty, row.price, row.total, row.created_at,
+    ].map(escape).join(',')),
+  ].join('\r\n');
+
+  if (typeof document !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'my-trades.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+  return csv;
+}
+
 const CLUB_COLUMNS = 'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,initial_price,anchor_price,final_rank,data';
 
 interface SupabaseClubRow {
