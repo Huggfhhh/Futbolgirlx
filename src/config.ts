@@ -6,6 +6,9 @@ export const APP_NAME = 'futbolgirlx';
 /** Switch the entire data layer between mock JSON and a live API-Football provider. */
 export const USE_MOCK_DATA = true;
 
+/** Use Supabase for authentication, market data, trading, and portfolio state. */
+export const USE_SUPABASE = true;
+
 /** When set, persists portfolio + onboarding state to localStorage. */
 export const PERSIST_STATE = true;
 export const HIDE_OFFICIAL_CLUB_NAMES = true;
