@@ -17,20 +17,46 @@ import type { ClubAnalytics, TradeSide } from '../types';
 import { computePrice, change24h } from '../lib/pricing';
 import { dataService } from '../data';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
+import { fetchPriceHistory, type PriceHistoryRange } from '../data/supabase';
+import { useAuth } from '../state/AuthContext';
 
 export function ClubDetailScreen() {
-  const { selectedClubId, getClub, navigate, portfolio } = useApp();
+  const { selectedClubId, getClub, navigate, portfolio, watchlistIds, toggleWatchlist } = useApp();
+  const { user } = useAuth();
   const [valOpen, setValOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
   const [tradeSide, setTradeSide] = useState<TradeSide>('buy');
   const [tab, setTab] = useState<'overview' | 'analytics'>('overview');
   const [analytics, setAnalytics] = useState<ClubAnalytics | null>(null);
+  const [historyRange, setHistoryRange] = useState<PriceHistoryRange>('1M');
+  const [history, setHistory] = useState<{ t: number; p: number }[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   const club = selectedClubId ? getClub(selectedClubId) : undefined;
 
   useEffect(() => {
     if (selectedClubId) dataService.getAnalytics(selectedClubId).then(setAnalytics);
   }, [selectedClubId]);
+
+  useEffect(() => {
+    if (!selectedClubId) return;
+    let active = true;
+    setHistoryLoading(true);
+    setHistoryError(null);
+    fetchPriceHistory(selectedClubId, historyRange)
+      .then((points) => {
+        if (!active) return;
+        setHistory(points);
+      })
+      .catch((error: unknown) => {
+        if (active) setHistoryError(error instanceof Error ? error.message : 'Unable to load price history.');
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+      });
+    return () => { active = false; };
+  }, [selectedClubId, historyRange]);
 
   if (!club) {
     return (
@@ -54,9 +80,22 @@ export function ClubDetailScreen() {
         subtitle={HIDE_OFFICIAL_CLUB_NAMES ? undefined : club.displayName}
         onBack={() => navigate('league-home')}
         right={
-          <button onClick={() => navigate('compare', { clubId: club.id })} className="tap tap-scale p-1.5 rounded-lg text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-800" aria-label="Compare clubs">
-            <GitCompare size={20} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => {
+                if (!user) void navigate('auth');
+                else void toggleWatchlist(club.id);
+              }}
+              className={`tap tap-scale p-1.5 rounded-lg ${watchlistIds.includes(club.id) ? 'text-warning-500' : 'text-ink-500'} hover:bg-ink-100 dark:hover:bg-ink-800`}
+              aria-label={watchlistIds.includes(club.id) ? 'Remove from watchlist' : 'Add to watchlist'}
+              aria-pressed={watchlistIds.includes(club.id)}
+            >
+              <Star size={20} fill={watchlistIds.includes(club.id) ? 'currentColor' : 'none'} />
+            </button>
+            <button onClick={() => navigate('compare', { clubId: club.id })} className="tap tap-scale p-1.5 rounded-lg text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-800" aria-label="Compare clubs">
+              <GitCompare size={20} />
+            </button>
+          </div>
         }
       />
 
@@ -77,7 +116,19 @@ export function ClubDetailScreen() {
 
       <div className="px-4 pt-4 pb-32">
         {tab === 'overview' ? (
-          <OverviewTab club={club} price={price} ch={ch} holding={holding} onValuation={() => setValOpen(true)} onPlayer={(id) => navigate('player-profile', { playerId: id, clubId: club.id })} />
+          <OverviewTab
+            club={club}
+            price={price}
+            ch={ch}
+            holding={holding}
+            history={history}
+            historyRange={historyRange}
+            historyLoading={historyLoading}
+            historyError={historyError}
+            onHistoryRange={setHistoryRange}
+            onValuation={() => setValOpen(true)}
+            onPlayer={(id) => navigate('player-profile', { playerId: id, clubId: club.id })}
+          />
         ) : (
           <AnalyticsTab club={club} analytics={analytics} />
         )}
@@ -102,9 +153,14 @@ export function ClubDetailScreen() {
   );
 }
 
-function OverviewTab({ club, price, ch, holding, onValuation, onPlayer }: {
+function OverviewTab({ club, price, ch, holding, history, historyRange, historyLoading, historyError, onHistoryRange, onValuation, onPlayer }: {
   club: ReturnType<typeof useApp>['clubs'][number];
   price: number; ch: number; holding: ReturnType<typeof useApp>['portfolio']['holdings'][number] | undefined;
+  history: { t: number; p: number }[];
+  historyRange: PriceHistoryRange;
+  historyLoading: boolean;
+  historyError: string | null;
+  onHistoryRange: (range: PriceHistoryRange) => void;
   onValuation: () => void; onPlayer: (id: string) => void;
 }) {
   return (
@@ -152,11 +208,62 @@ function OverviewTab({ club, price, ch, holding, onValuation, onPlayer }: {
 
       {/* price chart */}
       <div className="card mt-4 p-4">
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between mb-3">
           <h2 className="font-display font-bold text-sm">Price history</h2>
-          <span className="text-xs text-ink-400">last 30 days</span>
         </div>
-        <PriceChart data={club.priceHistory} color={club.brandColor} height={180} />
+        <div className="flex gap-1 mb-3 overflow-x-auto" role="tablist" aria-label="Price history range">
+          {(['1D', '1W', '1M', '3M', 'ALL'] as PriceHistoryRange[]).map((range) => (
+            <button
+              key={range}
+              role="tab"
+              aria-selected={historyRange === range}
+              onClick={() => onHistoryRange(range)}
+              className={`tap tap-scale min-w-10 px-2 h-8 rounded-lg text-xs font-semibold ${historyRange === range ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300' : 'text-ink-500 dark:text-ink-400'}`}
+            >
+              {range === 'ALL' ? 'All' : range}
+            </button>
+          ))}
+        </div>
+        {historyLoading ? (
+          <p role="status" className="h-[180px] flex items-center justify-center text-sm text-ink-400">Loading price history…</p>
+        ) : historyError ? (
+          <p role="alert" className="h-[180px] flex items-center justify-center text-sm text-error-600">{historyError}</p>
+        ) : history.length === 0 ? (
+          <p className="h-[180px] flex items-center justify-center text-center text-sm text-ink-400">
+            History builds over time
+          </p>
+        ) : (
+          (() => {
+            const liveHistory = historyRange === '1D' && Number.isFinite(club.currentPrice)
+              ? [...history, { t: Date.now(), p: Number(club.currentPrice) }]
+              : history;
+            const prices = liveHistory.map((point) => point.p);
+            const first = prices[0];
+            const last = prices[prices.length - 1];
+            const absolute = last - first;
+            const percent = first !== 0 ? (absolute / first) * 100 : 0;
+            const up = absolute >= 0;
+            return (
+              <>
+                <div className="grid grid-cols-3 gap-2 mb-2">
+                  <div>
+                    <p className="text-[10px] uppercase text-ink-400">Change</p>
+                    <p className={`text-sm font-bold ${up ? 'text-success-600' : 'text-error-600'}`}>{absolute >= 0 ? '+' : ''}${absolute.toFixed(2)} ({percent >= 0 ? '+' : ''}{percent.toFixed(2)}%)</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase text-ink-400">Range low</p>
+                    <p className="text-sm font-bold tabular">${Math.min(...prices).toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase text-ink-400">Range high</p>
+                    <p className="text-sm font-bold tabular">${Math.max(...prices).toFixed(2)}</p>
+                  </div>
+                </div>
+                <PriceChart data={liveHistory} color={up ? '#10b981' : '#ef4444'} height={180} />
+              </>
+            );
+          })()
+        )}
       </div>
 
       {/* shares available */}
