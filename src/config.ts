@@ -26,3 +26,15 @@ export const TRADING = {
   MAX_SCARCITY_PREMIUM: 1.5, // price can rise up to 2.5x base as shares sell out
   TRADING_FEE_BPS: 0, // fee in basis points (0 = no fee for the demo)
 } as const;
+
+export const MARKET = {
+  SPREAD: 0.002,
+  IMPACT_QTY_DIVISOR: 150000,
+  MAX_IMPACT: 0.05,
+  ANCHOR_HALF_IMPACT: 0.5,
+  NOISE_TICK_MS: 4000,
+  NOISE_RATE: 0.004,
+  ANCHOR_PULL_RATE: 0.01,
+  MIN_MULTIPLE: 0.5,
+  MAX_MULTIPLE: 2,
+} as const;

@@ -1,7 +1,6 @@
 // Shared Buy/Sell bottom-sheet (Prompt 10).
-// Works for ANY Tradable entity — clubs OR players — using the same scarcity
-// multiplier formula (applied to sharesAvailable/totalShares). One component,
-// not a duplicated copy of the club flow.
+// Works for ANY Tradable entity — clubs OR players — using the shared market
+// spread and impact model. One component, not a duplicated club flow.
 
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Wallet } from 'lucide-react';
@@ -10,7 +9,8 @@ import { Sheet } from '../components/Sheet';
 import { Button, Badge } from '../components/ui';
 import { ClubLogo } from '../components/ClubLogo';
 import type { Tradable, TradeSide } from '../types';
-import { computePrice, costForShares, sharesForAmount } from '../lib/pricing';
+import { costForShares, sharesForAmount } from '../lib/pricing';
+import { applyTradeImpact, askPrice, bidPrice } from '../lib/market';
 
 export function TradeSheet({
   open, side, entity, onClose,
@@ -26,7 +26,7 @@ export function TradeSheet({
   useEffect(() => { if (open) setAmount(''); }, [open, side, entity?.id]);
 
   if (!entity) return null;
-  const price = computePrice(entity);
+  const price = side === 'buy' ? askPrice(entity) : bidPrice(entity);
   const holding = portfolio.holdings.find((h) => h.kind === entity.kind && h.refId === entity.id);
   const amt = parseFloat(amount) || 0;
   const shares = sharesForAmount(amt, price);
@@ -155,7 +155,7 @@ export function TradeSheet({
         )}
         {side === 'buy' && valid && (
           <p className="text-xs text-success-600 font-semibold pt-1 border-t border-ink-100 dark:border-ink-800">
-            After this buy: {entity.sharesAvailable - shares} left → new price ≈ ${computePrice({ ...entity, sharesAvailable: entity.sharesAvailable - shares }).toFixed(2)}
+            After this buy: {entity.sharesAvailable - shares} left → new price ≈ ${applyTradeImpact(entity, shares, 'buy').price.toFixed(2)}
           </p>
         )}
       </div>

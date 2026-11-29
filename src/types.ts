@@ -60,6 +60,9 @@ export interface Tradable {
   brandColor: string;
   brandColor2: string;
   basePrice: number;
+  initialPrice: number;
+  anchorPrice: number;
+  currentPrice?: number;
   totalShares: number;
   sharesAvailable: number;
   performanceScore: number; // 0..1
@@ -197,6 +200,9 @@ export function asTradable(e: Club | Player): Tradable {
     brandColor: e.brandColor,
     brandColor2: e.brandColor2,
     basePrice: e.basePrice,
+    initialPrice: e.initialPrice,
+    anchorPrice: e.anchorPrice,
+    currentPrice: e.currentPrice,
     totalShares: e.totalShares,
     sharesAvailable: e.sharesAvailable,
     performanceScore: e.performanceScore,

@@ -9,7 +9,7 @@ import { ClubLogo } from '../components/ClubLogo';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { Button, Badge, ChangePill } from '../components/ui';
 import { FooterNav } from '../components/BottomNav';
-import { computePrice } from '../lib/pricing';
+import { bidPrice } from '../lib/market';
 import type { Club, Holding, Player } from '../types';
 
 interface Row {
@@ -36,14 +36,14 @@ export function PortfolioScreen() {
     if (h.kind === 'club') {
       const club = getClub(h.refId);
       if (!club) return null as unknown as Row;
-      const cur = computePrice(club);
+      const cur = bidPrice(club);
       const value = cur * h.shares;
       const cost = h.avgBuyPrice * h.shares;
       return { h, club, name: club.shortName, abbr: club.abbr, c1: club.brandColor, c2: club.brandColor2, cur, value, cost, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : 0, kind: 'club', refId: h.refId };
     }
     const player = getPlayer(h.refId);
     if (!player) return null as unknown as Row;
-    const cur = computePrice(player);
+    const cur = bidPrice(player);
     const value = cur * h.shares;
     const cost = h.avgBuyPrice * h.shares;
     return { h, player, name: player.name, abbr: player.abbr, c1: player.brandColor, c2: player.brandColor2, cur, value, cost, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : 0, kind: 'player', refId: h.refId };

@@ -5,12 +5,13 @@
 // the same portfolio list and trade execution path serve clubs and players.
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { TRADING, PERSIST_STATE } from '../config';
+import { TRADING, PERSIST_STATE, MARKET } from '../config';
 import type {
   Club, Holding, Player, Portfolio, Screen, Toast, Tradable,
   TradeResult, TradeSide, TradableKind,
 } from '../types';
 import { computePrice, costForShares, round2, sharesForAmount } from '../lib/pricing';
+import { applyTradeImpact, askPrice, bidPrice, tickMarket } from '../lib/market';
 import {
   MOCK_CLUBS, MOCK_PLAYERS, MOCK_CLUBS_BY_ID, MOCK_PLAYERS_BY_ID,
 } from '../data/mockData';
@@ -92,6 +93,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (dark) root.classList.add('dark'); else root.classList.remove('dark');
   }, [dark]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setClubs((prev) => prev.map((club) => {
+        const next = tickMarket(club);
+        return { ...club, currentPrice: next.price, anchorPrice: next.anchor, priceHistory: pushTick(club.priceHistory, next.price) };
+      }));
+      setPlayers((prev) => prev.map((player) => {
+        const next = tickMarket(player);
+        return { ...player, currentPrice: next.price, anchorPrice: next.anchor, priceHistory: pushTick(player.priceHistory, next.price) };
+      }));
+    }, MARKET.NOISE_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const navigate = (next: Screen, opts?: { clubId?: string; leagueId?: string; playerId?: string }) => {
     if (opts?.clubId) setSelectedClubId(opts.clubId);
     if (opts?.leagueId) setSelectedLeagueId(opts.leagueId);
@@ -119,14 +134,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const dismissToast = (id: number) => setToasts((prev) => prev.filter((x) => x.id !== id));
 
   // --- Trading core (kind-aware) -------------------------------------------
-  function updateMarket(kind: TradableKind, refId: string, newAvail: number, newPrice: number) {
+  function updateMarket(kind: TradableKind, refId: string, newAvail: number, newPrice: number, newAnchor: number) {
     if (kind === 'club') {
       setClubs((prev) => prev.map((e) =>
-        e.id === refId ? { ...e, sharesAvailable: newAvail, priceHistory: pushTick(e.priceHistory, newPrice) } : e,
+        e.id === refId ? { ...e, sharesAvailable: newAvail, currentPrice: newPrice, anchorPrice: newAnchor, priceHistory: pushTick(e.priceHistory, newPrice) } : e,
       ));
     } else {
       setPlayers((prev) => prev.map((e) =>
-        e.id === refId ? { ...e, sharesAvailable: newAvail, priceHistory: pushTick(e.priceHistory, newPrice) } : e,
+        e.id === refId ? { ...e, sharesAvailable: newAvail, currentPrice: newPrice, anchorPrice: newAnchor, priceHistory: pushTick(e.priceHistory, newPrice) } : e,
       ));
     }
   }
@@ -136,16 +151,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!entity) return fail(side, kind, refId, 'Entity not found.');
     if (shares <= 0) return fail(side, kind, refId, 'Enter an amount greater than zero.');
 
-    const price = computePrice(entity);
-    const total = costForShares(shares, price);
-
     if (side === 'buy') {
+      const price = askPrice(entity);
+      const total = costForShares(shares, price);
       if (shares > entity.sharesAvailable) return fail(side, kind, refId, 'Not enough shares available on the market.');
       if (total > portfolio.cash) return fail(side, kind, refId, 'Not enough cash for this order.');
 
       const newAvail = entity.sharesAvailable - shares;
-      const newPrice = computePrice({ ...entity, sharesAvailable: newAvail });
-      updateMarket(kind, refId, newAvail, newPrice);
+      const impact = applyTradeImpact(entity, shares, 'buy');
+      updateMarket(kind, refId, newAvail, impact.price, impact.anchor);
 
       setPortfolio((prev) => {
         const h = prev.holdings.find((x) => x.kind === kind && x.refId === refId);
@@ -161,15 +175,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { cash: round2(prev.cash - total), holdings };
       });
 
-      return ok(side, kind, refId, shares, price, total, portfolio.cash - total, newAvail, newPrice, 'Buy filled.');
+      return ok(side, kind, refId, shares, price, total, portfolio.cash - total, newAvail, impact.price, 'Buy filled.');
     } else {
+      const price = bidPrice(entity);
+      const total = costForShares(shares, price);
       const h = portfolio.holdings.find((x) => x.kind === kind && x.refId === refId);
       if (!h || h.shares <= 0) return fail(side, kind, refId, 'You do not own any shares in this market.');
       if (shares > h.shares) return fail(side, kind, refId, 'You cannot sell more shares than you own.');
 
       const newAvail = Math.min(entity.totalShares, entity.sharesAvailable + shares);
-      const newPrice = computePrice({ ...entity, sharesAvailable: newAvail });
-      updateMarket(kind, refId, newAvail, newPrice);
+      const impact = applyTradeImpact(entity, shares, 'sell');
+      updateMarket(kind, refId, newAvail, impact.price, impact.anchor);
 
       setPortfolio((prev) => {
         const holding = prev.holdings.find((x) => x.kind === kind && x.refId === refId)!;
@@ -180,7 +196,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { cash: round2(prev.cash + total), holdings };
       });
 
-      return ok(side, kind, refId, shares, price, total, portfolio.cash + total, newAvail, newPrice, 'Sell filled.');
+      return ok(side, kind, refId, shares, price, total, portfolio.cash + total, newAvail, impact.price, 'Sell filled.');
     }
   }
 
