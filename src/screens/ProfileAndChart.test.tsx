@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   fetchPriceHistory: vi.fn(),
@@ -116,6 +116,7 @@ import { PriceChart } from '../components/PriceChart';
 
 describe('Profile and chart states', () => {
   beforeEach(() => {
+    cleanup();
     vi.clearAllMocks();
     appMock.selectedClubId = 'AC';
   });
