@@ -10,8 +10,8 @@ import { Button, Badge } from '../components/ui';
 import { ClubLogo } from '../components/ClubLogo';
 import type { Tradable, TradeSide } from '../types';
 import { computePrice, costForShares } from '../lib/pricing';
-import { applyTradeImpact, askPrice, bidPrice } from '../lib/market';
-import { USE_SUPABASE } from '../config';
+import { askPrice, bidPrice } from '../lib/market';
+import { MARKET, USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
 import { UiModeControl } from '../components/UiModeControl';
 
@@ -30,6 +30,8 @@ export function TradeSheet({
   const { user } = useAuth();
   const [tradeSide, setTradeSide] = useState(side);
   const [quantity, setQuantity] = useState('1');
+  const [amount, setAmount] = useState('');
+  const [sizingMode, setSizingMode] = useState<'shares' | 'amount'>('shares');
   const quantityRef = useRef('1');
   const [quantityMessage, setQuantityMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -43,6 +45,8 @@ export function TradeSheet({
       setTradeSide(side);
       quantityRef.current = '1';
       setQuantity('1');
+      setAmount('');
+      setSizingMode('shares');
       setQuantityMessage(null);
     }
   }, [open, side, entity?.id]);
@@ -62,12 +66,18 @@ export function TradeSheet({
     ? (marketSpread === null ? 0 : mid * (tradeSide === 'buy' ? 1 + marketSpread / 2 : 1 - marketSpread / 2))
     : tradeSide === 'buy' ? askPrice(selectedEntity) : bidPrice(selectedEntity);
   const holding = portfolio.holdings.find((h) => h.kind === selectedEntity.kind && h.refId === selectedEntity.id);
-  const shares = /^\d+$/.test(quantity) ? Number(quantity) : 0;
-  const cost = costForShares(shares, price);
-
   const maxSellShares = holding?.shares ?? 0;
   const maxBuyShares = maxAffordableShares(portfolio.cash, price, selectedEntity.sharesAvailable);
   const maximum = tradeSide === 'buy' ? maxBuyShares : maxSellShares;
+  const amountValue = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(amount) ? Number(amount) : 0;
+  const amountShares = price > 0 && Number.isFinite(amountValue)
+    ? Math.min(maximum, Math.floor(amountValue / price))
+    : 0;
+  const shares = uiMode === 'advanced' && sizingMode === 'amount'
+    ? amountShares
+    : /^\d+$/.test(quantity) ? Number(quantity) : 0;
+  const cost = costForShares(shares, price);
+  const unspent = Math.max(0, amountValue - cost);
 
   const marketConfigReady = marketSpread !== null && marketSupplyDepth !== null && marketImpactCap !== null;
   const valid = Number.isInteger(shares) && (!isSupabaseClubTrade || marketConfigReady) && (tradeSide === 'buy'
@@ -84,6 +94,23 @@ export function TradeSheet({
     quantityRef.current = next;
     setQuantity(next);
     setQuantityMessage(message);
+  }
+
+  function handleAmountChange(value: string) {
+    if (!/^\d*\.?\d*$/.test(value)) return;
+    setAmount(value);
+  }
+
+  function setAmountFraction(fraction: number) {
+    const availableValue = tradeSide === 'buy'
+      ? portfolio.cash
+      : costForShares(maxSellShares, price);
+    setAmount((availableValue * fraction).toFixed(2));
+  }
+
+  function setSellAll() {
+    setSizingMode('shares');
+    setClampedQuantity(maxSellShares);
   }
 
   function stepQuantity(step: number) {
@@ -197,6 +224,23 @@ export function TradeSheet({
   const impactEstimate = marketSupplyDepth !== null && marketImpactCap !== null
     ? Math.min(marketImpactCap, shares / marketSupplyDepth) * 100
     : null;
+  const signedImpact = impactEstimate === null ? null : impactEstimate * (tradeSide === 'buy' ? 1 : -1);
+  const estimatedMarketPrice = impactEstimate === null
+    ? null
+    : Math.max(
+      selectedEntity.initialPrice * MARKET.MIN_MULTIPLE,
+      Math.min(
+        selectedEntity.initialPrice * MARKET.MAX_MULTIPLE,
+        mid * (1 + (signedImpact ?? 0) / 100),
+      ),
+    );
+  const spreadCost = marketSpread === null ? null : Math.abs(cost - costForShares(shares, mid));
+  const cashAfter = portfolio.cash + (tradeSide === 'buy' ? -cost : cost);
+  const holdingAfter = (holding?.shares ?? 0) + (tradeSide === 'buy' ? shares : -shares);
+  const averageCostAfterBuy = holding
+    ? (holding.avgBuyPrice * holding.shares + price * shares) / (holding.shares + shares || 1)
+    : price;
+  const realisedGainLoss = holding ? (price - holding.avgBuyPrice) * shares : null;
 
   return (
     <Sheet
@@ -249,13 +293,13 @@ export function TradeSheet({
           <p className="text-xs text-ink-400">{entity.sharesAvailable} / {entity.totalShares} {label} available</p>
         </div>
         <div className="text-right">
-          <p className="font-bold tabular">${price.toFixed(2)}</p>
+          <p className="font-bold tabular">{price.toFixed(2)} FXD</p>
           <p className="text-[11px] text-ink-400">per share</p>
         </div>
       </div>
 
       {/* balance / holding context */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3 text-xs">
+      {uiMode === 'advanced' && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3 text-xs">
         <Wallet size={14} className="text-ink-400" />
         <span className="text-ink-500 dark:text-ink-400">Cash:</span>
         <span className="font-semibold tabular">${portfolio.cash.toFixed(2)}</span>
@@ -266,8 +310,66 @@ export function TradeSheet({
             <span className="font-semibold tabular">{holding?.shares ?? 0} {label}</span>
           </>
         )}
-      </div>
+      </div>}
 
+      {uiMode === 'advanced' && (
+        <div role="radiogroup" aria-label="Position size" className="grid grid-cols-2 gap-2 mb-3">
+          {(['shares', 'amount'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={sizingMode === value}
+              onClick={() => setSizingMode(value)}
+              className={`tap tap-scale min-h-11 rounded-xl font-semibold ${sizingMode === value ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300' : 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300'}`}
+            >
+              {value === 'shares' ? 'By shares' : 'By amount (FXD)'}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {uiMode === 'advanced' && sizingMode === 'amount' ? (
+        <>
+          <label htmlFor="trade-amount" className="block text-xs font-semibold text-ink-500 dark:text-ink-400 uppercase tracking-wide mb-1.5">
+            Amount (FXD)
+          </label>
+          <input
+            id="trade-amount"
+            type="text"
+            inputMode="decimal"
+            role="spinbutton"
+            aria-label="Amount (FXD)"
+            aria-valuemin={0}
+            value={amount}
+            onChange={(event) => handleAmountChange(event.target.value)}
+            className="w-full h-14 px-3 rounded-2xl bg-ink-100 dark:bg-ink-800 text-center font-display font-extrabold text-2xl tabular focus:outline-none focus:ring-2 focus:ring-primary-400"
+          />
+          <div className="mt-2 flex gap-2">
+            {[0.25, 0.5, 0.75].map((fraction) => (
+              <button
+                key={fraction}
+                type="button"
+                onClick={() => setAmountFraction(fraction)}
+                className="tap tap-scale min-h-11 flex-1 rounded-xl bg-ink-100 px-2 text-sm font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300"
+              >
+                {fraction * 100}%
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setAmountFraction(1)}
+              className="tap tap-scale min-h-11 flex-1 rounded-xl bg-ink-100 px-2 text-sm font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300"
+            >
+              Max
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-ink-500 dark:text-ink-400">
+            You will {tradeSide} {shares} shares for {cost.toFixed(2)} FXD. {unspent.toFixed(2)} FXD stays unspent.
+          </p>
+        </>
+      ) : (
+      <>
       {/* quantity stepper */}
       <label htmlFor="trade-share-quantity" className="block text-xs font-semibold text-ink-500 dark:text-ink-400 uppercase tracking-wide mb-1.5">
         Shares
@@ -315,13 +417,36 @@ export function TradeSheet({
         >+</button>
       </div>
       {quantityMessage && <p role="status" className="mt-1.5 text-xs text-warning-600">{quantityMessage}</p>}
+      </>
+      )}
+      {uiMode === 'advanced' && tradeSide === 'sell' && (
+        <button
+          type="button"
+          onClick={setSellAll}
+          className="tap tap-scale mt-2 min-h-11 w-full rounded-xl bg-ink-100 text-sm font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300"
+        >
+          Sell all
+        </button>
+      )}
 
       {/* live calculation */}
       {uiMode === 'advanced' && <div className="mt-4 p-3.5 rounded-2xl border border-ink-100 dark:border-ink-800 space-y-2">
-        <Row label="Shares" value={`${shares}`} />
-        <Row label="Est. price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${price.toFixed(2)}`} />
-        <Row label="Estimated total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${cost.toFixed(2)}`} strong />
-        <Row label="Estimated price impact" value={impactEstimate === null ? '—' : `${impactEstimate.toFixed(2)}%`} />
+        <Row label="Estimate: fill price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${price.toFixed(2)} FXD`} />
+        <Row label="Estimate: total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${cost.toFixed(2)} FXD`} strong />
+        <Row label="Estimate: spread cost" value={spreadCost === null ? '—' : `${spreadCost.toFixed(2)} FXD`} />
+        <Row label="Estimate: price impact" value={signedImpact === null ? '—' : `${signedImpact >= 0 ? '+' : ''}${signedImpact.toFixed(2)}%`} />
+        <Row label="Estimate: market price after trade" value={estimatedMarketPrice === null ? '—' : `${estimatedMarketPrice.toFixed(2)} FXD`} />
+        <Row label="Estimate: cash after" value={`${cashAfter.toFixed(2)} FXD`} />
+        <Row label="Estimate: holding after" value={`${holdingAfter} shares`} />
+        {tradeSide === 'buy'
+          ? <Row label="Estimate: new average cost" value={`${averageCostAfterBuy.toFixed(2)} FXD`} />
+          : <Row label="Estimate: realised gain/loss" value={realisedGainLoss === null ? 'n/a' : `${realisedGainLoss >= 0 ? '+' : ''}${realisedGainLoss.toFixed(2)} FXD`} />
+        }
+        {impactEstimate !== null && impactEstimate >= 3 && (
+          <p role="status" className="text-xs font-semibold text-warning-700 dark:text-warning-400">
+            This order would move the price by 3% or more.
+          </p>
+        )}
         {isSupabaseClubTrade && !marketConfigReady && (
           <p role="alert" className="text-xs text-error-600 font-semibold">Market pricing configuration unavailable; orders are disabled.</p>
         )}
@@ -334,16 +459,11 @@ export function TradeSheet({
         {tradeSide === 'sell' && shares > maxSellShares && (
           <p className="text-xs text-error-600 font-semibold">You only own {maxSellShares} {label}.</p>
         )}
-        {!isSupabaseClubTrade && tradeSide === 'buy' && valid && (
-          <p className="text-xs text-success-600 font-semibold pt-1 border-t border-ink-100 dark:border-ink-800">
-            After this buy: {entity.sharesAvailable - shares} left → estimated new price ≈ ${applyTradeImpact(entity, shares, 'buy').price.toFixed(2)}
-          </p>
-        )}
       </div>}
 
       {uiMode === 'simple' ? (
         <div className="mt-4 space-y-2">
-          <Row label="Estimated total" value={`$${cost.toFixed(2)}`} strong />
+          <Row label="Estimated total" value={`${cost.toFixed(2)} FXD`} strong />
           <p className="text-xs text-ink-500 dark:text-ink-400 text-center">Instant trade at the quoted price. No buyer needed.</p>
         </div>
       ) : tradeSide === 'buy' && holding && (

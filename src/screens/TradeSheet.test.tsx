@@ -55,6 +55,9 @@ describe('TradeSheet quantity stepper', () => {
     app.portfolio.cash = 100;
     app.portfolio.holdings = [];
     app.uiMode = 'simple';
+    app.marketSupplyDepth = 5000;
+    app.marketImpactCap = 0.05;
+    app.setUiMode.mockClear();
   });
 
   afterEach(() => {
@@ -131,9 +134,9 @@ describe('TradeSheet quantity stepper', () => {
     const input = screen.getByRole('spinbutton', { name: 'Shares' });
     expect((decrease as HTMLButtonElement).disabled).toBe(true);
     expect((increase as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByText('Estimated total')).toBeTruthy();
-    expect(screen.getByText('Estimated price impact')).toBeTruthy();
-    expect(screen.getByText('0.02%')).toBeTruthy();
+    expect(screen.getByText('Estimate: total')).toBeTruthy();
+    expect(screen.getByText('Estimate: price impact')).toBeTruthy();
+    expect(screen.getByText('+0.02%')).toBeTruthy();
     fireEvent.change(input, { target: { value: '9' } });
     expect((increase as HTMLButtonElement).disabled).toBe(true);
     expect((decrease as HTMLButtonElement).disabled).toBe(false);
@@ -146,7 +149,7 @@ describe('TradeSheet quantity stepper', () => {
     app.uiMode = 'advanced';
     renderSheet();
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Shares' }), { target: { value: '10' } });
-    expect(screen.getByText('1.00%')).toBeTruthy();
+    expect(screen.getByText('+1.00%')).toBeTruthy();
   });
 
   it('shows accessible mode and side controls and hides advanced estimates in simple mode', () => {
@@ -168,5 +171,74 @@ describe('TradeSheet quantity stepper', () => {
     fireEvent.change(quantity, { target: { value: '5' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
     expect((quantity as HTMLInputElement).value).toBe('5');
+  });
+
+  it('converts amount to whole shares and shows the FXD left unspent', () => {
+    app.portfolio.cash = 1000;
+    app.uiMode = 'advanced';
+    renderSheet();
+    fireEvent.click(screen.getByRole('radio', { name: 'By amount (FXD)' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount (FXD)' }), { target: { value: '25.05' } });
+
+    expect(screen.getByText('You will buy 2 shares for 20.02 FXD. 5.03 FXD stays unspent.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Buy 2 shares' })).toBeTruthy();
+  });
+
+  it('sets cash-based chips and max based on available funds', () => {
+    app.portfolio.cash = 1000;
+    app.uiMode = 'advanced';
+    renderSheet();
+    fireEvent.click(screen.getByRole('radio', { name: 'By amount (FXD)' }));
+    fireEvent.click(screen.getByRole('button', { name: '25%' }));
+    expect((screen.getByRole('spinbutton', { name: 'Amount (FXD)' }) as HTMLInputElement).value).toBe('250.00');
+    fireEvent.click(screen.getByRole('button', { name: 'Max' }));
+    expect((screen.getByRole('spinbutton', { name: 'Amount (FXD)' }) as HTMLInputElement).value).toBe('1000.00');
+  });
+
+  it('shows buy preview calculations for quote, spread, impact, cash, holding and average cost', () => {
+    app.portfolio.cash = 1000;
+    app.portfolio.holdings = [{ kind: 'club', refId: 'KC', shares: 5, avgBuyPrice: 8 }];
+    app.uiMode = 'advanced';
+    renderSheet();
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Shares' }), { target: { value: '10' } });
+
+    expect(screen.getByText('Estimate: fill price per share')).toBeTruthy();
+    expect(screen.getAllByText('10.01 FXD')).toHaveLength(2);
+    expect(screen.getByText('100.10 FXD')).toBeTruthy();
+    expect(screen.getByText('0.10 FXD')).toBeTruthy();
+    expect(screen.getByText('Estimate: price impact').parentElement?.textContent).toContain('+0.20%');
+    expect(screen.getByText('10.02 FXD')).toBeTruthy();
+    expect(screen.getByText('899.90 FXD')).toBeTruthy();
+    expect(screen.getByText('15 shares')).toBeTruthy();
+    expect(screen.getByText('9.34 FXD')).toBeTruthy();
+  });
+
+  it('shows sell preview calculations and warns on high impact', () => {
+    app.portfolio.cash = 1000;
+    app.portfolio.holdings = [{ kind: 'club', refId: 'KC', shares: 10, avgBuyPrice: 9.5 }];
+    app.marketSupplyDepth = 100;
+    app.marketImpactCap = 0.05;
+    app.uiMode = 'advanced';
+    renderSheet('sell');
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Shares' }), { target: { value: '10' } });
+
+    expect(screen.getAllByText('9.99 FXD')).toHaveLength(2);
+    expect(screen.getByText('-5.00%')).toBeTruthy();
+    expect(screen.getByText('This order would move the price by 3% or more.')).toBeTruthy();
+    expect(screen.getByText('0 shares')).toBeTruthy();
+    expect(screen.getByText('+4.90 FXD')).toBeTruthy();
+  });
+
+  it('offers sell sizing chips and a sell-all action', () => {
+    app.portfolio.cash = 1000;
+    app.portfolio.holdings = [{ kind: 'club', refId: 'KC', shares: 10, avgBuyPrice: 9.5 }];
+    app.uiMode = 'advanced';
+    renderSheet();
+    fireEvent.click(screen.getByRole('radio', { name: 'Sell' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'By amount (FXD)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Max' }));
+    expect((screen.getByRole('spinbutton', { name: 'Amount (FXD)' }) as HTMLInputElement).value).toBe('99.90');
+    fireEvent.click(screen.getByRole('button', { name: 'Sell all' }));
+    expect((screen.getByRole('spinbutton', { name: 'Shares' }) as HTMLInputElement).value).toBe('10');
   });
 });
