@@ -180,6 +180,7 @@ export type Screen =
   | 'player-profile'
   | 'compare'
   | 'portfolio'
+  | 'auth'
   | 'about'
   | 'how-to-use'
   | 'disclaimer';

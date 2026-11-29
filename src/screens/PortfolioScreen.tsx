@@ -11,6 +11,8 @@ import { Button, Badge, ChangePill } from '../components/ui';
 import { FooterNav } from '../components/BottomNav';
 import { bidPrice } from '../lib/market';
 import type { Club, Holding, Player } from '../types';
+import { USE_SUPABASE } from '../config';
+import { useAuth } from '../state/AuthContext';
 
 interface Row {
   h: Holding;
@@ -31,6 +33,24 @@ interface Row {
 
 export function PortfolioScreen() {
   const { portfolio, getClub, getPlayer, navigate } = useApp();
+  const { user } = useAuth();
+
+  if (USE_SUPABASE && !user) {
+    return (
+      <Shell>
+        <ScreenHeader title="Portfolio" subtitle="Your holdings & cash" />
+        <div className="px-4 pt-6 pb-24">
+          <div className="card p-6 text-center">
+            <Wallet size={28} className="mx-auto text-primary-500 mb-3" />
+            <p className="font-display font-bold text-lg">Sign in to view your portfolio</p>
+            <p className="text-sm text-ink-500 dark:text-ink-400 mt-1 mb-5">Your cash balance and holdings are private to your account.</p>
+            <Button block onClick={() => navigate('auth')}>Sign in or create account</Button>
+          </div>
+          <FooterNav />
+        </div>
+      </Shell>
+    );
+  }
 
   const rows: Row[] = portfolio.holdings.filter((h) => h.kind === 'club').map((h) => {
     if (h.kind === 'club') {

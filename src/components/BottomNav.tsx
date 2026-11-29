@@ -1,6 +1,6 @@
 // Bottom navigation bar — shown on all main app screens.
 
-import { Home, Briefcase, Info, Moon, Sun, GitCompare, LayoutGrid } from 'lucide-react';
+import { Home, Briefcase, Moon, Sun, GitCompare, LayoutGrid, UserRound } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import type { Screen } from '../types';
 import { LogoMark } from './Logo';
@@ -12,7 +12,7 @@ export function BottomNav() {
     { key: 'league-home', label: 'League', icon: Home },
     { key: 'compare', label: 'Compare', icon: GitCompare },
     { key: 'portfolio', label: 'Portfolio', icon: Briefcase },
-    { key: 'about', label: 'About', icon: Info },
+    { key: 'auth', label: 'Account', icon: UserRound },
   ];
 
   return (

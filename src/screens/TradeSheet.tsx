@@ -11,6 +11,8 @@ import { ClubLogo } from '../components/ClubLogo';
 import type { Tradable, TradeSide } from '../types';
 import { costForShares, sharesForAmount } from '../lib/pricing';
 import { applyTradeImpact, askPrice, bidPrice } from '../lib/market';
+import { USE_SUPABASE } from '../config';
+import { useAuth } from '../state/AuthContext';
 
 export function TradeSheet({
   open, side, entity, onClose,
@@ -20,12 +22,14 @@ export function TradeSheet({
   entity: Tradable | null;
   onClose: () => void;
 }) {
-  const { portfolio, executeTradeByShares, pushToast } = useApp();
+  const { portfolio, executeTradeByShares, pushToast, navigate } = useApp();
+  const { user } = useAuth();
   const [amount, setAmount] = useState('');
 
   useEffect(() => { if (open) setAmount(''); }, [open, side, entity?.id]);
 
   if (!entity) return null;
+  const needsLogin = USE_SUPABASE && !user;
   const price = side === 'buy' ? askPrice(entity) : bidPrice(entity);
   const holding = portfolio.holdings.find((h) => h.kind === entity.kind && h.refId === entity.id);
   const amt = parseFloat(amount) || 0;
@@ -66,11 +70,19 @@ export function TradeSheet({
         </span>
       }
       footer={
-        <Button block size="lg" variant={side === 'buy' ? 'success' : 'danger'} disabled={!valid} onClick={confirm}>
-          {side === 'buy' ? `Buy ${shares > 0 ? shares : ''} ${shares === 1 ? 'share' : 'shares'}` : 'Confirm sell'}
-        </Button>
+        needsLogin
+          ? <Button block size="lg" onClick={() => { onClose(); navigate('auth'); }}>Sign in to trade</Button>
+          : <Button block size="lg" variant={side === 'buy' ? 'success' : 'danger'} disabled={!valid} onClick={confirm}>
+            {side === 'buy' ? `Buy ${shares > 0 ? shares : ''} ${shares === 1 ? 'share' : 'shares'}` : 'Confirm sell'}
+          </Button>
       }
     >
+      {needsLogin ? (
+        <div className="card p-5 text-center">
+          <p className="font-display font-bold text-lg">Sign in to trade</p>
+          <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">You can browse the market without an account. Sign in to buy or sell shares.</p>
+        </div>
+      ) : <>
       {/* entity header */}
       <div className="flex items-center gap-3 p-3 rounded-xl bg-ink-50 dark:bg-ink-800/50 mb-4">
         <ClubLogo abbr={entity.abbr} color={entity.brandColor} color2={entity.brandColor2} size={40} />
@@ -165,6 +177,7 @@ export function TradeSheet({
           You already own <Badge tone="brand">{holding.shares} {label}</Badge> @ avg ${holding.avgBuyPrice.toFixed(2)}.
         </p>
       )}
+      </>}
     </Sheet>
   );
 }

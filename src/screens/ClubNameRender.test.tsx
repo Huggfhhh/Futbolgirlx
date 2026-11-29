@@ -1,11 +1,21 @@
 import { render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from '../state/AppContext';
+import { AuthProvider } from '../state/AuthContext';
 import { LeagueHomeScreen } from './LeagueHomeScreen';
 import { ClubDetailScreen } from './ClubDetailScreen';
 import { PortfolioScreen } from './PortfolioScreen';
 import rawData from '../data/futbolx_data.json';
+
+vi.mock('../lib/supabase', () => ({
+  getSupabaseClient: () => ({
+    auth: {
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      getSession: async () => ({ data: { session: null }, error: null }),
+    },
+  }),
+}));
 
 function Navigate({ screen }: { screen: 'league-home' | 'club-detail' | 'portfolio' }) {
   const app = useApp();
@@ -24,7 +34,7 @@ function Navigate({ screen }: { screen: 'league-home' | 'club-detail' | 'portfol
 describe('official club name hiding', () => {
   it('shows no official club name in club, stadium or sponsor text on club detail', () => {
     localStorage.clear();
-    const view = render(<AppProvider><Navigate screen="club-detail" /></AppProvider>);
+    const view = render(<AuthProvider><AppProvider><Navigate screen="club-detail" /></AppProvider></AuthProvider>);
     for (const club of rawData.clubs) {
       expect(view.container.textContent).not.toContain(club.name);
     }
@@ -34,7 +44,7 @@ describe('official club name hiding', () => {
   it('shows no official club name on market, club, or portfolio screens', () => {
     localStorage.clear();
     for (const screen of ['league-home', 'club-detail', 'portfolio'] as const) {
-      const view = render(<AppProvider><Navigate screen={screen} /></AppProvider>);
+      const view = render(<AuthProvider><AppProvider><Navigate screen={screen} /></AppProvider></AuthProvider>);
       for (const club of rawData.clubs) {
         expect(view.container.textContent).not.toContain(club.name);
       }

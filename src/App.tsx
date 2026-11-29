@@ -13,6 +13,8 @@ import { PortfolioScreen } from './screens/PortfolioScreen';
 import { AboutScreen } from './screens/AboutScreen';
 import { HowToUseScreen } from './screens/HowToUseScreen';
 import { DisclaimerScreen } from './screens/DisclaimerScreen';
+import { AuthScreen } from './screens/AuthScreen';
+import { AuthProvider } from './state/AuthContext';
 
 function Router() {
   const { screen } = useApp();
@@ -27,6 +29,7 @@ function Router() {
     case 'player-profile': return <PlayerProfileScreen />;
     case 'compare': return <CompareScreen />;
     case 'portfolio': return <PortfolioScreen />;
+    case 'auth': return <AuthScreen />;
     case 'about': return <AboutScreen />;
     case 'how-to-use': return <HowToUseScreen />;
     case 'disclaimer': return <DisclaimerScreen />;
@@ -48,8 +51,10 @@ function Chrome() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <Chrome />
-    </AppProvider>
+    <AuthProvider>
+      <AppProvider>
+        <Chrome />
+      </AppProvider>
+    </AuthProvider>
   );
 }
