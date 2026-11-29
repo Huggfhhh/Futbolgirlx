@@ -128,7 +128,7 @@ export function PlayerProfileScreen() {
           </div>
           <div className="flex-1">
             <p className="font-semibold text-sm">How is this valued?</p>
-            <p className="text-xs text-ink-400">Performance, buzz & scarcity — same model as clubs</p>
+            <p className="text-xs text-ink-400">Virtual player-market pricing demo</p>
           </div>
           <span className="text-ink-400">›</span>
         </button>

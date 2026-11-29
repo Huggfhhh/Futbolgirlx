@@ -2,6 +2,7 @@
 
 import { Search, ArrowUpCircle, ArrowDownCircle, TrendingUp, Wallet, Info } from 'lucide-react';
 import { ContentPage, Section, P, UL, LI } from './ContentPage';
+import { GLOSSARY } from '../data/glossary';
 
 export function HowToUseScreen() {
   return (
@@ -9,6 +10,9 @@ export function HowToUseScreen() {
       <Section>
         <P>
           Here's the 60-second version of how futbolgirlx works, from the moment you open the app to your first trade.
+        </P>
+        <P>
+          This is a game with virtual shares and virtual cash. No real money changes hands.
         </P>
       </Section>
 
@@ -33,7 +37,8 @@ export function HowToUseScreen() {
         </P>
         <UL>
           <LI>A 30-day price history chart.</LI>
-          <LI>A "shares available" bar showing how many of the club's limited shares are left \u2014 the fewer left, the higher the price.</LI>
+          <LI>A "shares available" bar showing how many shares from the club's total float remain available.</LI>
+          <LI>The number of shares held by players and what percentage that is of the float.</LI>
           <LI>Upcoming fixtures and a short list of key players.</LI>
           <LI>A fan buzz index.</LI>
           <LI><Info size={14} className="inline mr-1.5 text-primary-500" />The "How is this valued?" button explains exactly how the price is calculated.</LI>
@@ -52,14 +57,25 @@ export function HowToUseScreen() {
         </P>
       </Section>
 
-      <Section title="6. Watch scarcity move the price">
+      <Section title="6. Why prices move">
         <P>
-          Every club has a fixed number of shares. As shares sell out, the price automatically rises \u2014 up to 2.5x the base. So getting in early on a popular club, before everyone else buys, is where the gains come from.
+          Valuation sets the starting price; final league position sets the base price level; how many shares players hold raises or lowers it; trades move it straight away; small random moves happen each minute.
         </P>
         <UL>
-          <LI><TrendingUp size={14} className="inline mr-1.5 text-primary-500" />Buying reduces available shares → price goes up.</LI>
-          <LI>Selling returns shares → price comes back down.</LI>
+          <LI><TrendingUp size={14} className="inline mr-1.5 text-primary-500" />Bigger orders move the price more, up to 5% per trade.</LI>
+          <LI>Prices can move up or down; there is no guaranteed outcome.</LI>
         </UL>
+      </Section>
+
+      <Section title="Glossary">
+        <dl className="space-y-3">
+          {Object.entries(GLOSSARY).map(([term, definition]) => (
+            <div key={term}>
+              <dt className="font-semibold">{term.replace(/_/g, ' ')}</dt>
+              <dd className="text-sm text-ink-500 dark:text-ink-400">{definition}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <Section title="7. Track your portfolio">
@@ -70,9 +86,8 @@ export function HowToUseScreen() {
 
       <Section title="Tips">
         <UL>
-          <LI>Check the shares-available bar before buying \u2014 a club that's almost sold out is pricier but may keep climbing.</LI>
-          <LI>Watch the buzz index \u2014 rising buzz often precedes price moves.</LI>
-          <LI>You can't lose real money. Experiment, take risks, learn how markets move.</LI>
+          <LI>Review the share price and player-held share count to understand current market demand.</LI>
+          <LI>Prices can move up or down as trades and minute-by-minute changes affect the market.</LI>
         </UL>
       </Section>
     </ContentPage>

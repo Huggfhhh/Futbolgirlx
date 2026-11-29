@@ -99,7 +99,7 @@ export function LandingScreen() {
               futbol<span className="text-white/90">girl</span><span className="text-secondary-200">x</span>
             </h1>
             <p className="text-sm text-white/90 mt-1.5 max-w-[16rem]">
-              Trade shares in women's football clubs. Buy. Sell. Ride the scarcity.
+              Trade virtual shares in women's football clubs. See demand move the market.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button

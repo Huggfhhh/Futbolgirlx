@@ -287,7 +287,7 @@ function OverviewTab({ club, price, ch, holding, history, historyRange, historyL
         </div>
         <div className="flex-1">
           <p className="font-semibold text-sm">How is this valued?</p>
-          <p className="text-xs text-ink-400">Performance, buzz, market & scarcity</p>
+          <p className="text-xs text-ink-400">Starting valuation, league position & player demand</p>
         </div>
         <span className="text-ink-400">›</span>
       </button>

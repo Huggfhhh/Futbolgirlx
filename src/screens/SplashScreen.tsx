@@ -26,10 +26,10 @@ export function SplashScreen() {
           futbol<span className="text-white/90">girl</span><span className="text-secondary-200">x</span>
         </h1>
         <p className="mt-3 text-lg text-white/90 font-medium max-w-xs">
-          Trade shares in women's football clubs.
+          Trade virtual shares in women's football clubs.
         </p>
         <p className="mt-1 text-sm text-white/70 max-w-xs">
-          Buy. Sell. Ride the scarcity.
+          Buy. Sell. See demand move the market.
         </p>
       </div>
 

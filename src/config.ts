@@ -23,11 +23,10 @@ export const DEEPSEEK_API_KEY = '';
 export const DEEPSEEK_API_BASE = 'https://api.deepseek.com';
 export const DEEPSEEK_MODEL = 'deepseek-chat';
 
-/** Trading simulation constants (Section 2 — scarcity model). */
+/** Local-only trading defaults. */
 export const TRADING = {
   STARTING_CASH: 10000,
   TOTAL_SHARES_PER_CLUB: 1000,
-  MAX_SCARCITY_PREMIUM: 1.5, // price can rise up to 2.5x base as shares sell out
   TRADING_FEE_BPS: 0, // fee in basis points (0 = no fee for the demo)
 } as const;
 
@@ -35,7 +34,7 @@ export const MARKET = {
   SPREAD: 0.002,
   SUPPLY_DEPTH: 5000,
   IMPACT_CAP: 0.05,
-  NOISE_TICK_MS: 4000,
+  NOISE_TICK_MS: 60_000,
   NOISE_RATE: 0.004,
   ANCHOR_PULL_RATE: 0.01,
   MIN_MULTIPLE: 0.5,
