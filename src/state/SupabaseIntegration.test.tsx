@@ -1,0 +1,194 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MOCK_CLUBS_BY_ID } from '../data/mockData';
+import { AppProvider, useApp } from './AppContext';
+import { AuthProvider } from './AuthContext';
+import { TradeSheet } from '../screens/TradeSheet';
+import type { TradeResult } from '../types';
+
+const supabaseMock = vi.hoisted(() => {
+  const rows: Record<string, unknown[]> = {
+    clubs: [{
+      id: 'AC',
+      league_id: 'NWSL',
+      display_name: 'Los Angeles',
+      city: 'Los Angeles CA',
+      capacity: 22000,
+      founded: 2020,
+      first_season: 2022,
+      valuation_usd: 340000000,
+      valuation_confidence: 'High',
+      float_shares: 1000000,
+      initial_price: 34,
+      anchor_price: 34.952,
+      final_rank: 5,
+      data: {},
+    }],
+    latest_prices: [{ club_id: 'AC', price: 34, created_at: '2026-11-29T08:00:00Z' }],
+    market_config: [{ value: 0.002 }],
+    wallets: [{ cash: 10000 }],
+    holdings: [],
+    trades: [],
+    profiles: [{ display_name: 'Test Trader' }],
+  };
+  let rpcResult: { data: unknown; error: { message: string } | null } = { data: null, error: null };
+  let realtimeHandler: ((payload: { new: { club_id: string; price: number; created_at: string } }) => void) | null = null;
+  const selectedFields: string[] = [];
+  const rpc = vi.fn(async () => rpcResult);
+
+  function query(table: string) {
+    const data = rows[table] ?? [];
+    const result = { data, error: null };
+    const queryBuilder = {
+      select: (columns: string) => {
+        selectedFields.push(columns);
+        return queryBuilder;
+      },
+      eq: () => queryBuilder,
+      order: () => queryBuilder,
+      limit: () => queryBuilder,
+      maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
+      single: async () => ({ data: data[0] ?? null, error: null }),
+      then: (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject),
+    };
+    return queryBuilder;
+  }
+
+  const channel = {
+    on: (_event: string, _filter: unknown, handler: typeof realtimeHandler) => {
+      realtimeHandler = handler;
+      return channel;
+    },
+    subscribe: (callback?: (status: string) => void) => {
+      callback?.('SUBSCRIBED');
+      return channel;
+    },
+  };
+
+  return {
+    selectedFields,
+    client: {
+      from: (table: string) => query(table),
+      rpc,
+      channel: () => channel,
+      removeChannel: async () => 'ok',
+      auth: {
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+        getSession: async () => ({ data: { session: null }, error: null }),
+      },
+    },
+    setRpcResult: (data: unknown, error: { message: string } | null = null) => { rpcResult = { data, error }; },
+    emitTick: (tick: { club_id: string; price: number; created_at: string }) => realtimeHandler?.({ new: tick }),
+    reset: () => {
+      rpcResult = { data: null, error: null };
+      realtimeHandler = null;
+      selectedFields.length = 0;
+      rpc.mockClear();
+    },
+  };
+});
+
+vi.mock('../lib/supabase', () => ({
+  getSupabaseClient: () => supabaseMock.client,
+}));
+
+function renderApp(children?: ReactNode) {
+  let app!: ReturnType<typeof useApp>;
+  function Capture() {
+    app = useApp();
+    return null;
+  }
+  const view = render(<AuthProvider><AppProvider><Capture />{children}</AppProvider></AuthProvider>);
+  return { app: () => app, ...view };
+}
+
+describe('Supabase integration', () => {
+  beforeEach(() => {
+    supabaseMock.reset();
+    localStorage.clear();
+  });
+
+  it('executes a successful buy through the server and uses its returned values', async () => {
+    supabaseMock.setRpcResult({
+      trade_id: 42,
+      price: 34.017,
+      total: 68.034,
+      cash: 9931.966,
+      new_market_price: 34.1,
+    });
+    const { app } = renderApp();
+    await waitFor(() => expect(app().marketSpread).toBe(0.002));
+
+    let result!: TradeResult;
+    await act(async () => {
+      result = await app().executeSupabaseTrade('buy', 'AC', 2);
+    });
+
+    expect(supabaseMock.client.rpc).toHaveBeenCalledWith('execute_trade', {
+      p_club: 'AC',
+      p_side: 'buy',
+      p_qty: 2,
+    });
+    expect(result).toMatchObject({ ok: true, price: 34.017, total: 68.034, newCash: 9931.966, newPrice: 34.1 });
+    expect(app().portfolio.cash).toBe(9931.966);
+    expect(app().portfolio.holdings).toContainEqual({ kind: 'club', refId: 'AC', shares: 2, avgBuyPrice: 34.017 });
+  });
+
+  it('maps every expected database trade error to a clear message', async () => {
+    const { app } = renderApp();
+    const cases = [
+      ['insufficient cash', 'Not enough cash for this order.'],
+      ['you do not own that many shares', 'You do not own that many shares.'],
+      ['order exceeds the maximum size', 'Order exceeds the maximum size.'],
+      ['not authenticated', 'Please sign in to trade.'],
+    ];
+
+    for (const [databaseError, message] of cases) {
+      supabaseMock.setRpcResult(null, { message: databaseError });
+      let result!: TradeResult;
+      await act(async () => {
+        result = await app().executeSupabaseTrade('sell', 'AC', 1);
+      });
+      expect(result).toMatchObject({ ok: false, message });
+    }
+  });
+
+  it('rejects fractional quantities without calling the trading function', async () => {
+    const { app } = renderApp();
+    let result!: TradeResult;
+    await act(async () => {
+      result = await app().executeSupabaseTrade('buy', 'AC', 1.5);
+    });
+    expect(result).toMatchObject({ ok: false, message: 'Enter a whole number of shares greater than zero.' });
+    expect(supabaseMock.client.rpc).not.toHaveBeenCalled();
+  });
+
+  it('blocks logged-out users from trading in the trade sheet', async () => {
+    const { app } = renderApp(
+      <TradeSheet open side="buy" entity={MOCK_CLUBS_BY_ID.AC} onClose={() => {}} />,
+    );
+    await waitFor(() => expect(app().marketSpread).toBe(0.002));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in to trade' }));
+    expect(supabaseMock.client.rpc).not.toHaveBeenCalled();
+  });
+
+  it('applies Realtime price ticks and never selects or renders the club name', async () => {
+    const { app, container } = renderApp();
+    await waitFor(() => expect(supabaseMock.selectedFields).toContain(
+      'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,initial_price,anchor_price,final_rank,data',
+    ));
+    expect(app().getClub('AC')?.currentPrice).toBe(34);
+    expect(supabaseMock.selectedFields.some((columns) => /(?:^|,)\s*name\s*(?:,|$)/.test(columns))).toBe(false);
+    expect(container.textContent).not.toContain('Angel City FC');
+
+    await act(async () => {
+      supabaseMock.emitTick({
+        club_id: 'AC',
+        price: 35.25,
+        created_at: '2026-11-29T08:30:00Z',
+      });
+    });
+    expect(app().getClub('AC')?.currentPrice).toBe(35.25);
+  });
+});

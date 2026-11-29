@@ -209,11 +209,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }, 30_000);
     };
 
+    let supabase: ReturnType<typeof getSupabaseClient>;
+    try {
+      supabase = getSupabaseClient();
+    } catch (clientError) {
+      reportMarketError(clientError);
+      return () => { active = false; };
+    }
+
     void fetchClubsWithLatestPrices()
       .then((loadedClubs) => { if (active) setClubs(loadedClubs); })
       .catch(reportMarketError);
 
-    const channel = getSupabaseClient()
+    const channel = supabase
       .channel('public-price-ticks')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'price_ticks' }, (payload) => {
         const tick = payload.new as { club_id?: string; price?: number | string; created_at?: string };
@@ -235,7 +243,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
       if (pollingTimer !== undefined) window.clearInterval(pollingTimer);
-      void getSupabaseClient().removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, []);
 
