@@ -105,7 +105,7 @@ function BrowseVisual() {
     abbr: club.abbr,
     c1: club.brandColor,
     c2: club.brandColor2,
-    name: club.city,
+    name: club.displayName,
     price: ['$88.40', '$76.10', '$72.30'][index],
     up: index !== 2,
   }));
@@ -130,7 +130,7 @@ function BuySellVisual() {
       <div className="card p-4 animate-scale-in">
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs text-ink-400">Buy shares in</span>
-          <span className="font-semibold text-sm">{bay.abbr} · {bay.city}</span>
+          <span className="font-semibold text-sm">{bay.abbr} · {bay.displayName}</span>
         </div>
         <div className="rounded-xl bg-ink-100 dark:bg-ink-800 p-3 text-center">
           <p className="text-3xl font-display font-extrabold tabular text-primary-600">$250</p>

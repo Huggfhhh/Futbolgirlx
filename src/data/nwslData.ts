@@ -57,6 +57,25 @@ function makeHistory(basePrice: number, seed: number): PricePoint[] {
   return out;
 }
 
+const DISPLAY_NAMES: Record<string, string> = {
+  AC: 'Los Angeles',
+  BAY: 'Bay Area',
+  BOS: 'Greater Boston',
+  CHI: 'Chicago',
+  DEN: 'Denver',
+  GTH: 'New York / New Jersey',
+  HOU: 'Houston',
+  KC: 'Kansas City',
+  NC: 'North Carolina',
+  ORL: 'Orlando',
+  POR: 'Portland',
+  LOU: 'Louisville',
+  SD: 'San Diego',
+  SEA: 'Seattle',
+  UTA: 'Utah',
+  WAS: 'Washington',
+};
+
 export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
   const latest = raw.seasons[raw.seasons.length - 1];
   const performanceScore = latest
@@ -74,7 +93,7 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     kind: 'club',
     id: raw.id,
     name: raw.name,
-    displayName: raw.name,
+    displayName: DISPLAY_NAMES[raw.id] || raw.id,
     shortName: raw.id,
     abbr: raw.id,
     leagueId: 'nwsl',
