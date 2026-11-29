@@ -32,7 +32,7 @@ const MockProvider: DataService = {
   async listPlayers(clubId) { return mockPlayersForClub(clubId); },
   async getPlayer(playerId) { return MOCK_PLAYERS_BY_ID[playerId] ?? null; },
   async getAnalytics(clubId) { return MOCK_ANALYTICS[clubId] ?? null; },
-  async getBuzz(_entity) {
+  async getBuzz() {
     return 'Buzz is generated locally in mock mode. Connect DeepSeek for live narrative.';
   },
 };
@@ -45,26 +45,26 @@ const LiveProvider: DataService = {
     // TODO: fetch NWSL from API-Football `/leagues`. Map to League; hardcode gating.
     return MOCK_LEAGUES;
   },
-  async listClubs(_leagueId) {
+  async listClubs() {
     // TODO: teams + standings + fixtures from API-Football; buzz from DeepSeek.
     return [];
   },
-  async getClub(_clubId) {
+  async getClub() {
     // TODO: assemble a single Club from API-Football + DeepSeek.
     return null;
   },
-  async listPlayers(_clubId) {
+  async listPlayers() {
     // TODO: API-Football `/players?team=...&season=...` -> Player markets.
     return [];
   },
-  async getPlayer(_playerId) {
+  async getPlayer() {
     return null;
   },
-  async getAnalytics(_clubId) {
+  async getAnalytics() {
     // TODO: backfill from the Python script output (Prompt 11) stored in Supabase.
     return null;
   },
-  async getBuzz(_entity) {
+  async getBuzz() {
     // TODO: POST to DeepSeek chat completions with a fan-interest prompt.
     return 'Live buzz unavailable until DeepSeek API key is configured.';
   },

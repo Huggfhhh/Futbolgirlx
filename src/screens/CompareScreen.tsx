@@ -25,17 +25,11 @@ export function CompareScreen() {
 
   const a = allClubs.find((c) => c.id === aId);
   const b = allClubs.find((c) => c.id === bId);
-  if (!a || !b) return <Shell><ScreenHeader title="Compare Clubs" onBack={() => navigate('league-home')} /><div className="p-8 text-center text-ink-400">No clubs to compare.</div></Shell>;
-
-  const aPrice = computePrice(a);
-  const bPrice = computePrice(b);
-  const aCh = change24h(a.priceHistory);
-  const bCh = change24h(b.priceHistory);
-
-  const aAnalytics = MOCK_ANALYTICS[a.id];
-  const bAnalytics = MOCK_ANALYTICS[b.id];
+  const aAnalytics = a ? MOCK_ANALYTICS[a.id] : undefined;
+  const bAnalytics = b ? MOCK_ANALYTICS[b.id] : undefined;
 
   const series = useMemo(() => {
+    if (!a || !b) return [];
     if (metric === 'price') {
       return [
         { label: a.shortName, color: a.brandColor, points: a.priceHistory.map((p) => p.p) },
@@ -56,6 +50,13 @@ export function CompareScreen() {
     }
     return [];
   }, [metric, a, b, aAnalytics, bAnalytics]);
+
+  if (!a || !b) return <Shell><ScreenHeader title="Compare Clubs" onBack={() => navigate('league-home')} /><div className="p-8 text-center text-ink-400">No clubs to compare.</div></Shell>;
+
+  const aPrice = computePrice(a);
+  const bPrice = computePrice(b);
+  const aCh = change24h(a.priceHistory);
+  const bCh = change24h(b.priceHistory);
 
   const yFmt = metric === 'price' ? (v: number) => `$${v.toFixed(2)}` : metric === 'squadValue' ? (v: number) => `$${v.toFixed(1)}M` : (v: number) => `#${Math.round(v)}`;
   const metricLabel = metric === 'price' ? 'Share price (30d)' : metric === 'squadValue' ? 'Squad value ($M)' : 'League position';
