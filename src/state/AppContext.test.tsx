@@ -1,0 +1,52 @@
+import { act, render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { AppProvider, useApp } from './AppContext';
+import { askPrice, bidPrice } from '../lib/market';
+
+function capture(setApp: (app: ReturnType<typeof useApp>) => void) {
+  return function Capture() {
+    setApp(useApp());
+    return null;
+  };
+}
+
+describe('AppProvider trading state', () => {
+  it('buys at ask, sells at bid, rejects cash and oversell, and persists holdings', () => {
+    localStorage.clear();
+    let app!: ReturnType<typeof useApp>;
+    const Capture = capture((value) => { app = value; });
+    const first = render(<AppProvider><Capture /></AppProvider>);
+
+    const club = app.clubs.find((entry) => entry.id === 'AC')!;
+    let result: ReturnType<typeof app.executeTradeByShares>;
+    act(() => {
+      result = app.executeTradeByShares('buy', 'club', 'AC', 100);
+    });
+    expect(result!.price).toBe(askPrice(club));
+    expect(result!.ok).toBe(true);
+
+    act(() => {
+      const current = app.clubs.find((entry) => entry.id === 'AC')!;
+      const sell = app.executeTradeByShares('sell', 'club', 'AC', 50);
+      expect(sell.price).toBe(bidPrice(current));
+    });
+
+    act(() => {
+      expect(app.executeTradeByShares('buy', 'club', 'AC', 1000).ok).toBe(false);
+      expect(app.executeTradeByShares('sell', 'club', 'BAY', 1).message).toContain('do not own');
+    });
+
+    act(() => {});
+    first.unmount();
+
+    let reloaded!: ReturnType<typeof useApp>;
+    const ReloadCapture = capture((value) => { reloaded = value; });
+    render(<AppProvider><ReloadCapture /></AppProvider>);
+    expect(reloaded.portfolio.holdings.find((holding) => holding.kind === 'club' && holding.refId === 'AC')?.shares).toBe(50);
+
+    const reloadedClub = reloaded.clubs.find((entry) => entry.id === 'AC')!;
+    const holding = reloaded.portfolio.holdings.find((entry) => entry.kind === 'club' && entry.refId === 'AC')!;
+    const netWorth = reloaded.portfolio.cash + bidPrice(reloadedClub) * holding.shares;
+    expect(netWorth).toBeGreaterThan(0);
+  });
+});

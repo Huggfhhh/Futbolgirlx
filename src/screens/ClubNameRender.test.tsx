@@ -1,0 +1,35 @@
+import { render } from '@testing-library/react';
+import { useEffect } from 'react';
+import { describe, expect, it } from 'vitest';
+import { AppProvider, useApp } from '../state/AppContext';
+import { LeagueHomeScreen } from './LeagueHomeScreen';
+import { ClubDetailScreen } from './ClubDetailScreen';
+import { PortfolioScreen } from './PortfolioScreen';
+import rawData from '../data/futbolx_data.json';
+
+function Navigate({ screen }: { screen: 'league-home' | 'club-detail' | 'portfolio' }) {
+  const app = useApp();
+  useEffect(() => {
+    if (screen === 'club-detail' && app.selectedClubId !== 'AC') app.navigate('club-detail', { clubId: 'AC' });
+    if (screen === 'league-home' && app.screen !== 'league-home') app.navigate('league-home');
+    if (screen === 'portfolio' && app.screen !== 'portfolio') app.navigate('portfolio');
+  }, [app, screen]);
+  return screen === 'league-home'
+    ? <LeagueHomeScreen />
+    : screen === 'club-detail'
+      ? <ClubDetailScreen />
+      : <PortfolioScreen />;
+}
+
+describe('official club name hiding', () => {
+  it('shows no official club name on market, club, or portfolio screens', () => {
+    localStorage.clear();
+    for (const screen of ['league-home', 'club-detail', 'portfolio'] as const) {
+      const view = render(<AppProvider><Navigate screen={screen} /></AppProvider>);
+      for (const club of rawData.clubs) {
+        expect(view.container.textContent).not.toContain(club.name);
+      }
+      view.unmount();
+    }
+  });
+});
