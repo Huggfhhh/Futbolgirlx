@@ -2,17 +2,19 @@
 // Works for ANY Tradable entity — clubs OR players — using the shared market
 // spread and impact model. One component, not a duplicated club flow.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Wallet } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import { Sheet } from '../components/Sheet';
 import { Button, Badge } from '../components/ui';
 import { ClubLogo } from '../components/ClubLogo';
 import type { Tradable, TradeSide } from '../types';
-import { computePrice, costForShares, sharesForAmount } from '../lib/pricing';
+import { computePrice, costForShares } from '../lib/pricing';
 import { applyTradeImpact, askPrice, bidPrice } from '../lib/market';
 import { USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
+
+const SHOW_QUICK_PICKS = false;
 
 export function TradeSheet({
   open, side, entity, onClose,
@@ -24,10 +26,28 @@ export function TradeSheet({
 }) {
   const { portfolio, executeTradeByShares, executeSupabaseTrade, marketSpread, pushToast, navigate } = useApp();
   const { user } = useAuth();
-  const [amount, setAmount] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const quantityRef = useRef('1');
+  const [quantityMessage, setQuantityMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const holdTimer = useRef<number | null>(null);
+  const repeatTimer = useRef<number | null>(null);
+  const speedTimer = useRef<number | null>(null);
+  const heldButton = useRef(false);
 
-  useEffect(() => { if (open) setAmount(''); }, [open, side, entity?.id]);
+  useEffect(() => {
+    if (open) {
+      quantityRef.current = '1';
+      setQuantity('1');
+      setQuantityMessage(null);
+    }
+  }, [open, side, entity?.id]);
+
+  useEffect(() => () => {
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+    if (repeatTimer.current !== null) window.clearInterval(repeatTimer.current);
+    if (speedTimer.current !== null) window.clearTimeout(speedTimer.current);
+  }, []);
 
   if (!entity) return null;
   const selectedEntity = entity;
@@ -38,17 +58,112 @@ export function TradeSheet({
     ? (marketSpread === null ? 0 : mid * (side === 'buy' ? 1 + marketSpread / 2 : 1 - marketSpread / 2))
     : side === 'buy' ? askPrice(selectedEntity) : bidPrice(selectedEntity);
   const holding = portfolio.holdings.find((h) => h.kind === selectedEntity.kind && h.refId === selectedEntity.id);
-  const amt = parseFloat(amount) || 0;
-  const shares = sharesForAmount(amt, price);
+  const shares = /^\d+$/.test(quantity) ? Number(quantity) : 0;
   const cost = costForShares(shares, price);
 
-  const quick = side === 'buy' ? [100, 250, 500, 1000] : [];
   const maxSellShares = holding?.shares ?? 0;
   const maxSellValue = costForShares(maxSellShares, price);
+  const maxBuyShares = maxAffordableShares(portfolio.cash, price, selectedEntity.sharesAvailable);
+  const maximum = side === 'buy' ? maxBuyShares : maxSellShares;
 
   const valid = Number.isInteger(shares) && (!isSupabaseClubTrade || marketSpread !== null) && (side === 'buy'
-    ? shares > 0 && shares <= selectedEntity.sharesAvailable && cost <= portfolio.cash
-    : shares > 0 && shares <= maxSellShares);
+    ? shares >= 1 && shares <= maxBuyShares && cost <= portfolio.cash
+    : shares >= 1 && shares <= maxSellShares);
+
+  function setClampedQuantity(value: number, message?: string) {
+    const upperBound = Math.max(1, maximum);
+    const clamped = Math.min(upperBound, Math.max(1, Math.floor(value)));
+    updateQuantity(String(clamped), message ?? (clamped !== value ? `Maximum is ${maximum} shares.` : null));
+  }
+
+  function updateQuantity(next: string, message: string | null = null) {
+    quantityRef.current = next;
+    setQuantity(next);
+    setQuantityMessage(message);
+  }
+
+  function stepQuantity(step: number) {
+    const current = /^\d+$/.test(quantityRef.current) ? Number(quantityRef.current) : 1;
+    setClampedQuantity(current + step);
+  }
+
+  function stopRepeating() {
+    if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
+    if (repeatTimer.current !== null) window.clearInterval(repeatTimer.current);
+    if (speedTimer.current !== null) window.clearTimeout(speedTimer.current);
+    holdTimer.current = null;
+    repeatTimer.current = null;
+    speedTimer.current = null;
+  }
+
+  function startRepeating(step: number) {
+    stopRepeating();
+    heldButton.current = false;
+    holdTimer.current = window.setTimeout(() => {
+      heldButton.current = true;
+      stepQuantity(step);
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      repeatTimer.current = window.setInterval(() => {
+        stepQuantity(step);
+      }, 150);
+      if (!reducedMotion) {
+        speedTimer.current = window.setTimeout(() => {
+          if (repeatTimer.current !== null) window.clearInterval(repeatTimer.current);
+          repeatTimer.current = window.setInterval(() => stepQuantity(step), 75);
+          speedTimer.current = null;
+        }, 250);
+      }
+    }, 350);
+  }
+
+  function handleStepClick(step: number) {
+    if (heldButton.current) {
+      heldButton.current = false;
+      return;
+    }
+    stepQuantity(step);
+  }
+
+  function handleQuantityChange(value: string) {
+    if (!/^\d*$/.test(value)) {
+      setQuantityMessage('Enter a whole number of shares.');
+      return;
+    }
+    if (value === '') {
+      updateQuantity('');
+      setQuantityMessage(null);
+      return;
+    }
+    const parsed = Number(value);
+    if (parsed < 1) {
+      setClampedQuantity(1, 'Minimum is 1 share.');
+      return;
+    }
+    if (parsed > maximum) {
+      setClampedQuantity(maximum, `Maximum is ${maximum} shares.`);
+      return;
+    }
+    updateQuantity(value);
+  }
+
+  function handleQuantityKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      stepQuantity(1);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      stepQuantity(-1);
+    } else if (event.key === 'PageUp') {
+      event.preventDefault();
+      stepQuantity(10);
+    } else if (event.key === 'PageDown') {
+      event.preventDefault();
+      stepQuantity(-10);
+    } else if (event.key.length === 1 && !/[0-9]/.test(event.key)) {
+      event.preventDefault();
+      setQuantityMessage('Enter a whole number of shares.');
+    }
+  }
 
   async function confirm() {
     if (!valid || submitting) return;
@@ -73,6 +188,9 @@ export function TradeSheet({
   }
 
   const label = entity.kind === 'player' ? 'player shares' : 'shares';
+  const atMinimum = shares <= 1;
+  const atMaximum = maximum === 0 || shares >= maximum;
+  const impactEstimate = Math.min(0.05, shares / 150000) * 100;
 
   return (
     <Sheet
@@ -127,38 +245,72 @@ export function TradeSheet({
         )}
       </div>
 
-      {/* amount input */}
-      <label className="block text-xs font-semibold text-ink-500 dark:text-ink-400 uppercase tracking-wide mb-1.5">
-        Amount (USD)
+      {/* quantity stepper */}
+      <label htmlFor="trade-share-quantity" className="block text-xs font-semibold text-ink-500 dark:text-ink-400 uppercase tracking-wide mb-1.5">
+        Shares
       </label>
-      <div className="relative">
-        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-display font-bold text-ink-400">$</span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Decrease shares"
+          disabled={atMinimum}
+          onPointerDown={() => startRepeating(-1)}
+          onPointerUp={stopRepeating}
+          onPointerLeave={stopRepeating}
+          onPointerCancel={stopRepeating}
+          onClick={() => handleStepClick(-1)}
+          className="tap tap-scale w-11 h-11 shrink-0 rounded-xl bg-ink-100 dark:bg-ink-800 text-lg font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+        >−</button>
         <input
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-          placeholder="0.00"
-          className="w-full h-14 pl-8 pr-3 rounded-2xl bg-ink-100 dark:bg-ink-800 font-display font-extrabold text-2xl tabular focus:outline-none focus:ring-2 focus:ring-primary-400"
+          id="trade-share-quantity"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          role="spinbutton"
+          aria-label="Shares"
+          aria-valuemin={1}
+          aria-valuemax={maximum}
+          aria-valuenow={shares || undefined}
+          value={quantity}
+          onChange={(event) => handleQuantityChange(event.target.value)}
+          onBlur={() => {
+            if (!quantityRef.current) updateQuantity('1');
+          }}
+          onKeyDown={handleQuantityKeyDown}
+          className="w-full h-14 min-w-0 px-3 rounded-2xl bg-ink-100 dark:bg-ink-800 text-center font-display font-extrabold text-2xl tabular focus:outline-none focus:ring-2 focus:ring-primary-400"
         />
+        <button
+          type="button"
+          aria-label="Increase shares"
+          disabled={atMaximum}
+          onPointerDown={() => startRepeating(1)}
+          onPointerUp={stopRepeating}
+          onPointerLeave={stopRepeating}
+          onPointerCancel={stopRepeating}
+          onClick={() => handleStepClick(1)}
+          className="tap tap-scale w-11 h-11 shrink-0 rounded-xl bg-ink-100 dark:bg-ink-800 text-lg font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+        >+</button>
       </div>
+      {quantityMessage && <p role="status" className="mt-1.5 text-xs text-warning-600">{quantityMessage}</p>}
 
-      {side === 'buy' && (
-        <div className="mt-2.5 grid grid-cols-4 gap-2">
-          {quick.map((q) => (
+      {SHOW_QUICK_PICKS && (
+        <div className="mt-2.5 flex gap-2">
+          {[10, 100].map((q) => (
             <button
               key={q}
-              onClick={() => setAmount(String(q))}
-              className={`tap tap-scale h-9 rounded-lg text-sm font-semibold ${amt === q ? 'bg-primary-500 text-white' : 'bg-ink-100 dark:bg-ink-800 text-ink-600 dark:text-ink-300'}`}
+              onClick={() => setClampedQuantity(shares + q)}
+              className="tap tap-scale h-9 px-3 rounded-lg text-sm font-semibold bg-ink-100 dark:bg-ink-800 text-ink-600 dark:text-ink-300"
             >
-              ${q}
+              +{q}
             </button>
           ))}
+          <button onClick={() => setClampedQuantity(maximum)} className="tap tap-scale h-9 px-3 rounded-lg text-sm font-semibold bg-ink-100 dark:bg-ink-800 text-ink-600 dark:text-ink-300">Max</button>
         </div>
       )}
 
-      {side === 'sell' && (
+      {SHOW_QUICK_PICKS && side === 'sell' && (
         <button
-          onClick={() => setAmount(String(maxSellValue))}
+          onClick={() => setClampedQuantity(maximum)}
           className="tap tap-scale mt-2.5 w-full h-9 rounded-lg bg-ink-100 dark:bg-ink-800 text-sm font-semibold text-ink-600 dark:text-ink-300"
         >
           Sell all ({maxSellShares} {label} = ${maxSellValue.toFixed(2)})
@@ -169,7 +321,8 @@ export function TradeSheet({
       <div className="mt-4 p-3.5 rounded-2xl border border-ink-100 dark:border-ink-800 space-y-2">
         <Row label="Shares" value={`${shares}`} />
         <Row label="Est. price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${price.toFixed(2)}`} />
-        <Row label="Est. total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${cost.toFixed(2)}`} strong />
+        <Row label="Estimated total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${cost.toFixed(2)}`} strong />
+        <Row label="Estimated price impact" value={`${impactEstimate.toFixed(2)}%`} />
         {isSupabaseClubTrade && marketSpread === null && (
           <p role="alert" className="text-xs text-error-600 font-semibold">Market spread unavailable; orders are disabled.</p>
         )}
@@ -206,4 +359,11 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <span className={`tabular ${strong ? 'font-display font-extrabold text-base' : 'font-semibold'}`}>{value}</span>
     </div>
   );
+}
+
+function maxAffordableShares(cash: number, price: number, available: number): number {
+  if (!Number.isFinite(cash) || !Number.isFinite(price) || price <= 0 || available < 1) return 0;
+  let shares = Math.min(Math.floor(cash / price), Math.floor(available));
+  while (shares > 0 && costForShares(shares, price) > cash) shares -= 1;
+  return shares;
 }
