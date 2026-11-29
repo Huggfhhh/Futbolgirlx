@@ -16,7 +16,7 @@ import {
   MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
 import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
-import { fetchClubsWithLatestPrices, fetchLatestPrices } from '../data/supabase';
+import { fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketSpread } from '../data/supabase';
 import { getSupabaseClient } from '../lib/supabase';
 
 interface AppState {
@@ -39,6 +39,7 @@ interface AppState {
   clubs: Club[];
   players: Player[];
   marketError: string | null;
+  marketSpread: number | null;
   getClub: (id: string) => Club | undefined;
   getPlayer: (id: string) => Player | undefined;
   getTradable: (kind: TradableKind, id: string) => Tradable | undefined;
@@ -50,6 +51,7 @@ interface AppState {
   // trading (kind-aware)
   executeTrade: (side: TradeSide, kind: TradableKind, refId: string, amountDollars: number) => TradeResult;
   executeTradeByShares: (side: TradeSide, kind: TradableKind, refId: string, shares: number) => TradeResult;
+  executeSupabaseTrade: (side: TradeSide, clubId: string, shares: number) => Promise<TradeResult>;
 
   // toasts
   toasts: Toast[];
@@ -92,6 +94,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [clubs, setClubs] = useState<Club[]>(() => loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS));
   const [players, setPlayers] = useState<Player[]>(() => loadPersisted<Player[]>(STORAGE_KEYS.players, []));
   const [marketError, setMarketError] = useState<string | null>(null);
+  const [marketSpread, setMarketSpread] = useState<number | null>(USE_SUPABASE ? null : MARKET.SPREAD);
   const [portfolio, setPortfolio] = useState<Portfolio>(() => {
     const stored = loadPersisted<Portfolio>(STORAGE_KEYS.portfolio, START_PORTFOLIO);
     return { ...stored, holdings: stored.holdings.filter((holding) => holding.kind === 'club') };
@@ -188,6 +191,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (pollingTimer !== undefined) window.clearInterval(pollingTimer);
       void getSupabaseClient().removeChannel(channel);
     };
+  }, []);
+
+  useEffect(() => {
+    if (!USE_SUPABASE) return;
+    void fetchMarketSpread()
+      .then(setMarketSpread)
+      .catch((spreadError: unknown) => {
+        setMarketError(spreadError instanceof Error ? spreadError.message : 'Unable to load market spread configuration.');
+      });
   }, []);
 
   const navigate = (next: Screen, opts?: { clubId?: string; leagueId?: string; playerId?: string }) => {
@@ -296,16 +308,82 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return executeTradeByShares(side, kind, refId, shares);
   }
 
+  async function executeSupabaseTrade(side: TradeSide, clubId: string, shares: number): Promise<TradeResult> {
+    if (!Number.isInteger(shares) || shares < 1) return fail(side, 'club', clubId, 'Enter a whole number of shares greater than zero.');
+
+    try {
+      const { data, error: tradeError } = await getSupabaseClient().rpc('execute_trade', {
+        p_club: clubId,
+        p_side: side,
+        p_qty: shares,
+      });
+      if (tradeError) return fail(side, 'club', clubId, tradeErrorMessage(tradeError.message));
+
+      const trade = data as {
+        price?: number | string;
+        total?: number | string;
+        cash?: number | string;
+        new_market_price?: number | string;
+      } | null;
+      const price = Number(trade?.price);
+      const total = Number(trade?.total);
+      const newCash = Number(trade?.cash);
+      const newPrice = Number(trade?.new_market_price);
+      if (![price, total, newCash, newPrice].every(Number.isFinite)) {
+        throw new Error('Trade completed but returned invalid result data.');
+      }
+
+      const club = getClub(clubId);
+      const result = ok(
+        side, 'club', clubId, shares, price, total, newCash,
+        club?.sharesAvailable ?? 0, newPrice, `${side === 'buy' ? 'Buy' : 'Sell'} filled.`,
+      );
+      setPortfolio((previous) => {
+        const existing = previous.holdings.find((holding) => holding.kind === 'club' && holding.refId === clubId);
+        let holdings: Holding[];
+        if (side === 'buy') {
+          if (existing) {
+            const totalShares = existing.shares + shares;
+            const avgBuyPrice = (existing.shares * existing.avgBuyPrice + shares * price) / totalShares;
+            holdings = previous.holdings.map((holding) => (
+              holding.kind === 'club' && holding.refId === clubId
+                ? { ...holding, shares: totalShares, avgBuyPrice }
+                : holding
+            ));
+          } else {
+            holdings = [...previous.holdings, { kind: 'club', refId: clubId, shares, avgBuyPrice: price }];
+          }
+        } else {
+          const remaining = Math.max(0, (existing?.shares ?? 0) - shares);
+          holdings = remaining > 0
+            ? previous.holdings.map((holding) => (
+              holding.kind === 'club' && holding.refId === clubId ? { ...holding, shares: remaining } : holding
+            ))
+            : previous.holdings.filter((holding) => !(holding.kind === 'club' && holding.refId === clubId));
+        }
+        return { cash: newCash, holdings };
+      });
+      setClubs((current) => current.map((entry) => (
+        entry.id === clubId
+          ? { ...entry, currentPrice: newPrice, priceHistory: pushTick(entry.priceHistory, newPrice) }
+          : entry
+      )));
+      return result;
+    } catch (tradeError) {
+      return fail(side, 'club', clubId, tradeErrorMessage(tradeError instanceof Error ? tradeError.message : 'Unable to complete trade.'));
+    }
+  }
+
   const value = useMemo<AppState>(() => ({
     screen, selectedLeagueId, selectedClubId, selectedPlayerId, navigate,
     onboarded, completeOnboarding,
     dark, toggleDark,
-    clubs, players, marketError, getClub, getPlayer, getTradable,
+    clubs, players, marketError, marketSpread, getClub, getPlayer, getTradable,
     portfolio, cash: portfolio.cash,
-    executeTrade, executeTradeByShares,
+    executeTrade, executeTradeByShares, executeSupabaseTrade,
     toasts, pushToast, dismissToast,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, portfolio, toasts]);
+  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, marketSpread, portfolio, toasts]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -325,6 +403,15 @@ function ok(side: TradeSide, kind: TradableKind, refId: string, shares: number, 
 }
 function fail(side: TradeSide, kind: TradableKind, refId: string, message: string): TradeResult {
   return { ok: false, side, kind, refId, shares: 0, price: 0, total: 0, newCash: 0, newSharesAvailable: 0, newPrice: 0, message };
+}
+
+function tradeErrorMessage(message: string): string {
+  const normalized = message.toLowerCase();
+  if (normalized.includes('insufficient cash')) return 'Not enough cash for this order.';
+  if (normalized.includes('you do not own that many shares')) return 'You do not own that many shares.';
+  if (normalized.includes('order exceeds the maximum size')) return 'Order exceeds the maximum size.';
+  if (normalized.includes('not authenticated')) return 'Please sign in to trade.';
+  return message;
 }
 
 export function useApp(): AppState {

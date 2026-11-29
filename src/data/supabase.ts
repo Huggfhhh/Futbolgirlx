@@ -97,3 +97,15 @@ export async function fetchLatestPrices(): Promise<LatestPriceRow[]> {
   if (error) throw error;
   return (data ?? []) as LatestPriceRow[];
 }
+
+export async function fetchMarketSpread(): Promise<number> {
+  const { data, error } = await getSupabaseClient()
+    .from('market_config')
+    .select('value')
+    .eq('key', 'spread')
+    .single();
+  if (error) throw error;
+  const spread = Number(data?.value);
+  if (!Number.isFinite(spread) || spread < 0) throw new Error('Market spread configuration is invalid.');
+  return spread;
+}

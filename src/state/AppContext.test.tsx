@@ -11,6 +11,7 @@ vi.mock('../lib/supabase', () => ({
         select: () => query,
         eq: () => query,
         maybeSingle: async () => ({ data: null, error: null }),
+        single: async () => ({ data: { value: 0.002 }, error: null }),
         then: (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject),
       };
       return query;

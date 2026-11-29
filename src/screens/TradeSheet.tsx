@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet';
 import { Button, Badge } from '../components/ui';
 import { ClubLogo } from '../components/ClubLogo';
 import type { Tradable, TradeSide } from '../types';
-import { costForShares, sharesForAmount } from '../lib/pricing';
+import { computePrice, costForShares, sharesForAmount } from '../lib/pricing';
 import { applyTradeImpact, askPrice, bidPrice } from '../lib/market';
 import { USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
@@ -22,16 +22,22 @@ export function TradeSheet({
   entity: Tradable | null;
   onClose: () => void;
 }) {
-  const { portfolio, executeTradeByShares, pushToast, navigate } = useApp();
+  const { portfolio, executeTradeByShares, executeSupabaseTrade, marketSpread, pushToast, navigate } = useApp();
   const { user } = useAuth();
   const [amount, setAmount] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => { if (open) setAmount(''); }, [open, side, entity?.id]);
 
   if (!entity) return null;
+  const selectedEntity = entity;
   const needsLogin = USE_SUPABASE && !user;
-  const price = side === 'buy' ? askPrice(entity) : bidPrice(entity);
-  const holding = portfolio.holdings.find((h) => h.kind === entity.kind && h.refId === entity.id);
+  const isSupabaseClubTrade = USE_SUPABASE && selectedEntity.kind === 'club';
+  const mid = computePrice(selectedEntity);
+  const price = isSupabaseClubTrade
+    ? (marketSpread === null ? 0 : mid * (side === 'buy' ? 1 + marketSpread / 2 : 1 - marketSpread / 2))
+    : side === 'buy' ? askPrice(selectedEntity) : bidPrice(selectedEntity);
+  const holding = portfolio.holdings.find((h) => h.kind === selectedEntity.kind && h.refId === selectedEntity.id);
   const amt = parseFloat(amount) || 0;
   const shares = sharesForAmount(amt, price);
   const cost = costForShares(shares, price);
@@ -40,21 +46,29 @@ export function TradeSheet({
   const maxSellShares = holding?.shares ?? 0;
   const maxSellValue = costForShares(maxSellShares, price);
 
-  const valid = side === 'buy'
-    ? shares > 0 && shares <= entity.sharesAvailable && cost <= portfolio.cash
-    : shares > 0 && shares <= maxSellShares;
+  const valid = Number.isInteger(shares) && (!isSupabaseClubTrade || marketSpread !== null) && (side === 'buy'
+    ? shares > 0 && shares <= selectedEntity.sharesAvailable && cost <= portfolio.cash
+    : shares > 0 && shares <= maxSellShares);
 
-  function confirm() {
-    const res = executeTradeByShares(side, entity!.kind, entity!.id, shares);
-    if (res.ok) {
-      pushToast({
-        tone: 'success',
-        title: `${side === 'buy' ? 'Bought' : 'Sold'} ${res.shares} ${entity!.shortName} ${res.shares === 1 ? 'share' : 'shares'}`,
-        body: `@ $${res.price.toFixed(2)} • New price $${res.newPrice.toFixed(2)} • Cash $${res.newCash.toFixed(2)}`,
-      });
-      onClose();
-    } else {
-      pushToast({ tone: 'error', title: 'Order rejected', body: res.message });
+  async function confirm() {
+    if (!valid || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = isSupabaseClubTrade
+        ? await executeSupabaseTrade(side, selectedEntity.id, shares)
+        : executeTradeByShares(side, selectedEntity.kind, selectedEntity.id, shares);
+      if (res.ok) {
+        pushToast({
+          tone: 'success',
+          title: `${side === 'buy' ? 'Bought' : 'Sold'} ${res.shares} ${selectedEntity.shortName} ${res.shares === 1 ? 'share' : 'shares'}`,
+          body: `Filled @ $${res.price.toFixed(2)} • Total $${res.total.toFixed(2)} • New cash $${res.newCash.toFixed(2)}`,
+        });
+        onClose();
+      } else {
+        pushToast({ tone: 'error', title: 'Order rejected', body: res.message });
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -72,8 +86,8 @@ export function TradeSheet({
       footer={
         needsLogin
           ? <Button block size="lg" onClick={() => { onClose(); navigate('auth'); }}>Sign in to trade</Button>
-          : <Button block size="lg" variant={side === 'buy' ? 'success' : 'danger'} disabled={!valid} onClick={confirm}>
-            {side === 'buy' ? `Buy ${shares > 0 ? shares : ''} ${shares === 1 ? 'share' : 'shares'}` : 'Confirm sell'}
+          : <Button block size="lg" variant={side === 'buy' ? 'success' : 'danger'} disabled={!valid || submitting} onClick={() => void confirm()}>
+            {submitting ? 'Submitting…' : side === 'buy' ? `Buy ${shares > 0 ? shares : ''} ${shares === 1 ? 'share' : 'shares'}` : 'Confirm sell'}
           </Button>
       }
     >
@@ -154,8 +168,11 @@ export function TradeSheet({
       {/* live calculation */}
       <div className="mt-4 p-3.5 rounded-2xl border border-ink-100 dark:border-ink-800 space-y-2">
         <Row label="Shares" value={`${shares}`} />
-        <Row label="Price per share" value={`$${price.toFixed(2)}`} />
-        <Row label="Est. total" value={`$${cost.toFixed(2)}`} strong />
+        <Row label="Est. price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${price.toFixed(2)}`} />
+        <Row label="Est. total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${cost.toFixed(2)}`} strong />
+        {isSupabaseClubTrade && marketSpread === null && (
+          <p role="alert" className="text-xs text-error-600 font-semibold">Market spread unavailable; orders are disabled.</p>
+        )}
         {side === 'buy' && shares > entity.sharesAvailable && (
           <p className="text-xs text-error-600 font-semibold">Only {entity.sharesAvailable} {label} available on the market.</p>
         )}
@@ -165,9 +182,9 @@ export function TradeSheet({
         {side === 'sell' && shares > maxSellShares && (
           <p className="text-xs text-error-600 font-semibold">You only own {maxSellShares} {label}.</p>
         )}
-        {side === 'buy' && valid && (
+        {!isSupabaseClubTrade && side === 'buy' && valid && (
           <p className="text-xs text-success-600 font-semibold pt-1 border-t border-ink-100 dark:border-ink-800">
-            After this buy: {entity.sharesAvailable - shares} left → new price ≈ ${applyTradeImpact(entity, shares, 'buy').price.toFixed(2)}
+            After this buy: {entity.sharesAvailable - shares} left → estimated new price ≈ ${applyTradeImpact(entity, shares, 'buy').price.toFixed(2)}
           </p>
         )}
       </div>
