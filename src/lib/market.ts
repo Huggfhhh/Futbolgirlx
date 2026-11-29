@@ -1,7 +1,9 @@
 import { MARKET } from '../config';
 import type { Tradable, TradeSide } from '../types';
 
-export type MarketEntity = Pick<Tradable, 'basePrice' | 'initialPrice' | 'anchorPrice' | 'currentPrice'>;
+export type MarketEntity = Pick<Tradable,
+  'basePrice' | 'initialPrice' | 'anchorPrice' | 'currentPrice' | 'sharesHeld' | 'baseAnchorPrice'
+>;
 
 export function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -20,7 +22,7 @@ export function askPrice(entity: MarketEntity): number {
 }
 
 export function priceImpact(quantity: number): number {
-  return Math.min(Math.abs(quantity) / MARKET.IMPACT_QTY_DIVISOR, MARKET.MAX_IMPACT);
+  return Math.min(Math.abs(quantity) / MARKET.SUPPLY_DEPTH, MARKET.IMPACT_CAP);
 }
 
 export function boundPrice(price: number, initialPrice: number): number {
@@ -32,9 +34,10 @@ export function applyTradeImpact(entity: MarketEntity, quantity: number, side: T
   const direction = side === 'buy' ? 1 : -1;
   const impact = priceImpact(quantity);
   const current = midPrice(entity);
-  const anchor = entity.anchorPrice ?? initial;
+  const baseAnchor = entity.baseAnchorPrice ?? entity.anchorPrice ?? initial;
+  const sharesHeld = Math.max(0, (entity.sharesHeld ?? 0) + direction * Math.abs(quantity));
   const nextPrice = boundPrice(current * (1 + direction * impact), initial);
-  const nextAnchor = boundPrice(anchor * (1 + direction * impact * MARKET.ANCHOR_HALF_IMPACT), initial);
+  const nextAnchor = boundPrice(baseAnchor * (1 + sharesHeld / MARKET.SUPPLY_DEPTH), initial);
   return { price: nextPrice, anchor: nextAnchor };
 }
 

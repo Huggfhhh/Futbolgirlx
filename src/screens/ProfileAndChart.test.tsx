@@ -83,6 +83,7 @@ const appMock = vi.hoisted(() => ({
     currentPrice: 34,
     totalShares: 1000000,
     sharesAvailable: 1000000,
+    sharesHeld: 2500,
     performanceScore: 0.5,
     priceHistory: [{ t: Date.parse('2026-11-29T00:00:00Z'), p: 34 }],
     buzz: 50,
@@ -127,6 +128,13 @@ describe('Profile and chart states', () => {
     await waitFor(() => expect(screen.getByText('History builds over time')).toBeTruthy());
     fireEvent.click(screen.getByRole('tab', { name: '1W' }));
     await waitFor(() => expect(mocks.fetchPriceHistory).toHaveBeenCalledWith('AC', '1W'));
+  });
+
+  it('shows player-held shares and their percentage of float', () => {
+    render(<ClubDetailScreen />);
+    expect(screen.getByText('Held by players: 2,500 shares')).toBeTruthy();
+    expect(screen.getByText('0.3% of float')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Information: Float is the total number/ })).toBeTruthy();
   });
 
   it('renders the reusable chart empty state', () => {

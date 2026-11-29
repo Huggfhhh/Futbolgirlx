@@ -65,6 +65,8 @@ export interface Tradable {
   currentPrice?: number;
   totalShares: number;
   sharesAvailable: number;
+  sharesHeld?: number;
+  baseAnchorPrice?: number;
   performanceScore: number; // 0..1
   priceHistory: PricePoint[];
   buzz: number; // 0..100
@@ -224,6 +226,8 @@ export function asTradable(e: Club | Player): Tradable {
     currentPrice: e.currentPrice,
     totalShares: e.totalShares,
     sharesAvailable: e.sharesAvailable,
+    sharesHeld: e.sharesHeld,
+    baseAnchorPrice: e.baseAnchorPrice,
     performanceScore: e.performanceScore,
     priceHistory: e.priceHistory,
     buzz: e.buzz,

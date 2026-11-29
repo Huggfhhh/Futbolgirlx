@@ -24,7 +24,10 @@ export function TradeSheet({
   entity: Tradable | null;
   onClose: () => void;
 }) {
-  const { portfolio, executeTradeByShares, executeSupabaseTrade, marketSpread, pushToast, navigate } = useApp();
+  const {
+    portfolio, executeTradeByShares, executeSupabaseTrade, marketSpread,
+    marketSupplyDepth, marketImpactCap, pushToast, navigate,
+  } = useApp();
   const { user } = useAuth();
   const [quantity, setQuantity] = useState('1');
   const quantityRef = useRef('1');
@@ -66,7 +69,8 @@ export function TradeSheet({
   const maxBuyShares = maxAffordableShares(portfolio.cash, price, selectedEntity.sharesAvailable);
   const maximum = side === 'buy' ? maxBuyShares : maxSellShares;
 
-  const valid = Number.isInteger(shares) && (!isSupabaseClubTrade || marketSpread !== null) && (side === 'buy'
+  const marketConfigReady = marketSpread !== null && marketSupplyDepth !== null && marketImpactCap !== null;
+  const valid = Number.isInteger(shares) && (!isSupabaseClubTrade || marketConfigReady) && (side === 'buy'
     ? shares >= 1 && shares <= maxBuyShares && cost <= portfolio.cash
     : shares >= 1 && shares <= maxSellShares);
 
@@ -190,7 +194,9 @@ export function TradeSheet({
   const label = entity.kind === 'player' ? 'player shares' : 'shares';
   const atMinimum = shares <= 1;
   const atMaximum = maximum === 0 || shares >= maximum;
-  const impactEstimate = Math.min(0.05, shares / 150000) * 100;
+  const impactEstimate = marketSupplyDepth !== null && marketImpactCap !== null
+    ? Math.min(marketImpactCap, shares / marketSupplyDepth) * 100
+    : null;
 
   return (
     <Sheet
@@ -322,9 +328,9 @@ export function TradeSheet({
         <Row label="Shares" value={`${shares}`} />
         <Row label="Est. price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${price.toFixed(2)}`} />
         <Row label="Estimated total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${cost.toFixed(2)}`} strong />
-        <Row label="Estimated price impact" value={`${impactEstimate.toFixed(2)}%`} />
-        {isSupabaseClubTrade && marketSpread === null && (
-          <p role="alert" className="text-xs text-error-600 font-semibold">Market spread unavailable; orders are disabled.</p>
+        <Row label="Estimated price impact" value={impactEstimate === null ? '—' : `${impactEstimate.toFixed(2)}%`} />
+        {isSupabaseClubTrade && !marketConfigReady && (
+          <p role="alert" className="text-xs text-error-600 font-semibold">Market pricing configuration unavailable; orders are disabled.</p>
         )}
         {side === 'buy' && shares > entity.sharesAvailable && (
           <p className="text-xs text-error-600 font-semibold">Only {entity.sharesAvailable} {label} available on the market.</p>

@@ -14,9 +14,18 @@ describe('market engine', () => {
   });
 
   it('applies price impact and caps it at 5%', () => {
+    expect(priceImpact(100)).toBe(0.02);
     expect(priceImpact(75_000)).toBe(0.05);
     expect(priceImpact(150_000)).toBe(0.05);
     expect(priceImpact(300_000)).toBe(0.05);
+  });
+
+  it('moves the local anchor with held shares and restores it when they are sold', () => {
+    const entity = { ...club(), sharesHeld: 0, baseAnchorPrice: club().anchorPrice };
+    const bought = applyTradeImpact(entity, 100, 'buy');
+    const sold = applyTradeImpact({ ...entity, sharesHeld: 100 }, 100, 'sell');
+    expect(bought.anchor).toBeGreaterThan(entity.baseAnchorPrice);
+    expect(sold.anchor).toBe(entity.baseAnchorPrice);
   });
 
   it('keeps price and anchor within 0.5x and 2x initial', () => {

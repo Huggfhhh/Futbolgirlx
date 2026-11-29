@@ -22,6 +22,7 @@ import {
   fetchMyTrades,
   fetchPortfolioHistory,
   fetchPriceHistory,
+  fetchMarketConfig,
   listWatchlist,
   removeFromWatchlist,
   updateDisplayName,
@@ -57,10 +58,35 @@ describe('Supabase data layer', () => {
       data: [{ ts: '2026-11-29T08:00:00Z', price: '34.500000' }],
       error: null,
     });
+
     await expect(fetchPriceHistory('KC', '1D')).resolves.toEqual([
       { t: Date.parse('2026-11-29T08:00:00Z'), p: 34.5 },
     ]);
     expect(supabaseMock.rpc).toHaveBeenCalledWith('price_history', { p_club: 'KC', p_range: '1D' });
+  });
+
+  it('fetches and caches all required market pricing values in one request', async () => {
+    const builder = queryResult({
+      data: [
+        { key: 'spread', value: '0.002' },
+        { key: 'supply_depth', value: '5000' },
+        { key: 'impact_cap', value: '0.05' },
+      ],
+    });
+    supabaseMock.from.mockReturnValue(builder);
+
+    await expect(fetchMarketConfig()).resolves.toEqual({
+      spread: 0.002,
+      supplyDepth: 5000,
+      impactCap: 0.05,
+    });
+    await expect(fetchMarketConfig()).resolves.toEqual({
+      spread: 0.002,
+      supplyDepth: 5000,
+      impactCap: 0.05,
+    });
+    expect(supabaseMock.from).toHaveBeenCalledTimes(1);
+    expect(builder.select).toHaveBeenCalledWith('key,value');
   });
 
   it('fetches page 2 trades with exact counts and filters', async () => {

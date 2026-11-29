@@ -8,7 +8,7 @@ import { Shell, ScreenHeader } from '../components/Shell';
 import { ClubLogo } from '../components/ClubLogo';
 import { PriceChart } from '../components/PriceChart';
 import { ProgressShareBar } from '../components/ProgressShareBar';
-import { Button, Badge, ChangePill } from '../components/ui';
+import { Button, Badge, ChangePill, InfoTip } from '../components/ui';
 import { FooterNav } from '../components/BottomNav';
 import { ValuationModal } from './ValuationModal';
 import { TradeSheet } from './TradeSheet';
@@ -269,6 +269,15 @@ function OverviewTab({ club, price, ch, holding, history, historyRange, historyL
       {/* shares available */}
       <div className="card mt-4 p-4">
         <ProgressShareBar available={club.sharesAvailable} total={club.totalShares} />
+      </div>
+      <div className="card mt-2 p-4">
+        <p className="text-sm font-semibold">
+          Held by players: {(club.sharesHeld ?? 0).toLocaleString()} shares
+        </p>
+        <p className="mt-1 flex items-center gap-1 text-xs text-ink-500 dark:text-ink-400">
+          {club.totalShares > 0 ? (((club.sharesHeld ?? 0) / club.totalShares) * 100).toFixed(1) : '0.0'}% of float
+          <InfoTip text="Float is the total number of shares a club has in the game." />
+        </p>
       </div>
 
       {/* valuation link */}

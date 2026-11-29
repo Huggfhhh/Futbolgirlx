@@ -20,13 +20,19 @@ const supabaseMock = vi.hoisted(() => {
       valuation_usd: 340000000,
       valuation_confidence: 'High',
       float_shares: 1000000,
+      shares_held: 2500,
+      base_anchor_price: 34.952,
       initial_price: 34,
       anchor_price: 34.952,
       final_rank: 5,
       data: {},
     }],
     latest_prices: [{ club_id: 'AC', price: 34, created_at: '2026-11-29T08:00:00Z' }],
-    market_config: [{ value: 0.002 }],
+    market_config: [
+      { key: 'spread', value: 0.002 },
+      { key: 'supply_depth', value: 5000 },
+      { key: 'impact_cap', value: 0.05 },
+    ],
     wallets: [{ cash: 10000 }],
     holdings: [],
     trades: [],
@@ -118,7 +124,11 @@ describe('Supabase integration', () => {
       new_market_price: 34.1,
     });
     const { app } = renderApp();
-    await waitFor(() => expect(app().marketSpread).toBe(0.002));
+    await waitFor(() => {
+      expect(app().marketSpread).toBe(0.002);
+      expect(app().marketSupplyDepth).toBe(5000);
+      expect(app().marketImpactCap).toBe(0.05);
+    });
 
     let result!: TradeResult;
     await act(async () => {
@@ -176,9 +186,10 @@ describe('Supabase integration', () => {
   it('applies Realtime price ticks and never selects or renders the club name', async () => {
     const { app, container } = renderApp();
     await waitFor(() => expect(supabaseMock.selectedFields).toContain(
-      'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,initial_price,anchor_price,final_rank,data',
+      'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data',
     ));
     expect(app().getClub('AC')?.currentPrice).toBe(34);
+    expect(app().getClub('AC')?.sharesHeld).toBe(2500);
     expect(supabaseMock.selectedFields.some((columns) => /(?:^|,)\s*name\s*(?:,|$)/.test(columns))).toBe(false);
     expect(container.textContent).not.toContain('Angel City FC');
 

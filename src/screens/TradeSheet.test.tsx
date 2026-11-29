@@ -8,6 +8,8 @@ const app = vi.hoisted(() => ({
   })),
   executeSupabaseTrade: vi.fn(),
   marketSpread: 0.002,
+  marketSupplyDepth: 5000,
+  marketImpactCap: 0.05,
   pushToast: vi.fn(),
   navigate: vi.fn(),
 }));
@@ -127,8 +129,18 @@ describe('TradeSheet quantity stepper', () => {
     expect((increase as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByText('Estimated total')).toBeTruthy();
     expect(screen.getByText('Estimated price impact')).toBeTruthy();
+    expect(screen.getByText('0.02%')).toBeTruthy();
     fireEvent.change(input, { target: { value: '9' } });
     expect((increase as HTMLButtonElement).disabled).toBe(true);
     expect((decrease as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('estimates instant impact from configured supply depth and cap', () => {
+    app.portfolio.cash = 1000;
+    app.marketSupplyDepth = 1000;
+    app.marketImpactCap = 0.03;
+    renderSheet();
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Shares' }), { target: { value: '10' } });
+    expect(screen.getByText('1.00%')).toBeTruthy();
   });
 });

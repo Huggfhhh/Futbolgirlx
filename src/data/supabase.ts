@@ -25,6 +25,14 @@ export interface ProfileRow {
   created_at: string;
 }
 
+export interface MarketConfig {
+  spread: number;
+  supplyDepth: number;
+  impactCap: number;
+}
+
+let marketConfigPromise: Promise<MarketConfig> | undefined;
+
 export async function fetchProfile(): Promise<ProfileRow | null> {
   try {
     const userId = await requireUserId();
@@ -309,7 +317,7 @@ export async function exportMyTradesCsv(): Promise<string> {
   return csv;
 }
 
-const CLUB_COLUMNS = 'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,initial_price,anchor_price,final_rank,data';
+const CLUB_COLUMNS = 'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data';
 
 interface SupabaseClubRow {
   id: string;
@@ -322,6 +330,8 @@ interface SupabaseClubRow {
   valuation_usd: number;
   valuation_confidence: string;
   float_shares: number;
+  shares_held: number;
+  base_anchor_price: number;
   initial_price: number;
   anchor_price: number;
   final_rank: number | null;
@@ -373,7 +383,9 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       basePrice: Number(row.initial_price),
       initialPrice: Number(row.initial_price),
       anchorPrice: Number(row.anchor_price),
+      baseAnchorPrice: Number(row.base_anchor_price),
       currentPrice: price,
+      sharesHeld: Number(row.shares_held),
       totalShares: Number(row.float_shares),
       sharesAvailable: Number(row.float_shares),
       performanceScore: base?.performanceScore ?? 0.5,
@@ -405,16 +417,37 @@ export async function fetchLatestPrices(): Promise<LatestPriceRow[]> {
   return (data ?? []) as LatestPriceRow[];
 }
 
-export async function fetchMarketSpread(): Promise<number> {
+export function fetchMarketConfig(): Promise<MarketConfig> {
+  if (!marketConfigPromise) {
+    marketConfigPromise = loadMarketConfig().catch((error: unknown) => {
+      marketConfigPromise = undefined;
+      throw error;
+    });
+  }
+  return marketConfigPromise;
+}
+
+async function loadMarketConfig(): Promise<MarketConfig> {
   const { data, error } = await getSupabaseClient()
     .from('market_config')
-    .select('value')
-    .eq('key', 'spread')
-    .single();
+    .select('key,value');
   if (error) throw error;
-  const spread = Number(data?.value);
-  if (!Number.isFinite(spread) || spread < 0) throw new Error('Market spread configuration is invalid.');
-  return spread;
+  const values = new Map(
+    ((data ?? []) as Array<{ key: string; value: number | string }>).map((row) => [row.key, Number(row.value)]),
+  );
+  const spread = values.get('spread');
+  const supplyDepth = values.get('supply_depth');
+  const impactCap = values.get('impact_cap');
+  if (spread === undefined || !Number.isFinite(spread) || spread < 0) {
+    throw new Error('Market spread configuration is invalid.');
+  }
+  if (supplyDepth === undefined || !Number.isFinite(supplyDepth) || supplyDepth <= 0) {
+    throw new Error('Market supply depth configuration is invalid.');
+  }
+  if (impactCap === undefined || !Number.isFinite(impactCap) || impactCap < 0) {
+    throw new Error('Market impact cap configuration is invalid.');
+  }
+  return { spread, supplyDepth, impactCap };
 }
 
 export async function fetchUserPortfolio(): Promise<{ portfolio: Portfolio; trades: TradeRecord[] }> {

@@ -16,7 +16,7 @@ import {
   MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
 import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
-import { addToWatchlist, fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketSpread, fetchUserPortfolio, listWatchlist, removeFromWatchlist } from '../data/supabase';
+import { addToWatchlist, fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketConfig, fetchUserPortfolio, listWatchlist, removeFromWatchlist } from '../data/supabase';
 import { getSupabaseClient } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 
@@ -41,6 +41,8 @@ interface AppState {
   players: Player[];
   marketError: string | null;
   marketSpread: number | null;
+  marketSupplyDepth: number | null;
+  marketImpactCap: number | null;
   getClub: (id: string) => Club | undefined;
   getPlayer: (id: string) => Player | undefined;
   getTradable: (kind: TradableKind, id: string) => Tradable | undefined;
@@ -106,6 +108,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [players, setPlayers] = useState<Player[]>(() => loadPersisted<Player[]>(STORAGE_KEYS.players, []));
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketSpread, setMarketSpread] = useState<number | null>(USE_SUPABASE ? null : MARKET.SPREAD);
+  const [marketSupplyDepth, setMarketSupplyDepth] = useState<number | null>(USE_SUPABASE ? null : MARKET.SUPPLY_DEPTH);
+  const [marketImpactCap, setMarketImpactCap] = useState<number | null>(USE_SUPABASE ? null : MARKET.IMPACT_CAP);
   const [portfolio, setPortfolio] = useState<Portfolio>(() => {
     if (USE_SUPABASE) return START_PORTFOLIO;
     const stored = loadPersisted<Portfolio>(STORAGE_KEYS.portfolio, START_PORTFOLIO);
@@ -273,10 +277,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!USE_SUPABASE) return;
-    void fetchMarketSpread()
-      .then(setMarketSpread)
-      .catch((spreadError: unknown) => {
-        setMarketError(spreadError instanceof Error ? spreadError.message : 'Unable to load market spread configuration.');
+    void fetchMarketConfig()
+      .then((config) => {
+        setMarketSpread(config.spread);
+        setMarketSupplyDepth(config.supplyDepth);
+        setMarketImpactCap(config.impactCap);
+      })
+      .catch((configError: unknown) => {
+        setMarketError(configError instanceof Error ? configError.message : 'Unable to load market configuration.');
       });
   }, []);
 
@@ -307,14 +315,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const dismissToast = (id: number) => setToasts((prev) => prev.filter((x) => x.id !== id));
 
   // --- Trading core (kind-aware) -------------------------------------------
-  function updateMarket(kind: TradableKind, refId: string, newAvail: number, newPrice: number, newAnchor: number) {
+  function updateMarket(kind: TradableKind, refId: string, newAvail: number, newPrice: number, newAnchor: number, newSharesHeld: number) {
     if (kind === 'club') {
       setClubs((prev) => prev.map((e) =>
-        e.id === refId ? { ...e, sharesAvailable: newAvail, currentPrice: newPrice, anchorPrice: newAnchor, priceHistory: pushTick(e.priceHistory, newPrice) } : e,
+        e.id === refId ? { ...e, sharesAvailable: newAvail, sharesHeld: newSharesHeld, currentPrice: newPrice, anchorPrice: newAnchor, priceHistory: pushTick(e.priceHistory, newPrice) } : e,
       ));
     } else {
       setPlayers((prev) => prev.map((e) =>
-        e.id === refId ? { ...e, sharesAvailable: newAvail, currentPrice: newPrice, anchorPrice: newAnchor, priceHistory: pushTick(e.priceHistory, newPrice) } : e,
+        e.id === refId ? { ...e, sharesAvailable: newAvail, sharesHeld: newSharesHeld, currentPrice: newPrice, anchorPrice: newAnchor, priceHistory: pushTick(e.priceHistory, newPrice) } : e,
       ));
     }
   }
@@ -333,7 +341,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const newAvail = entity.sharesAvailable - shares;
       const impact = applyTradeImpact(entity, shares, 'buy');
-      updateMarket(kind, refId, newAvail, impact.price, impact.anchor);
+      updateMarket(kind, refId, newAvail, impact.price, impact.anchor, (entity.sharesHeld ?? 0) + shares);
 
       setPortfolio((prev) => {
         const h = prev.holdings.find((x) => x.kind === kind && x.refId === refId);
@@ -359,7 +367,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const newAvail = Math.min(entity.totalShares, entity.sharesAvailable + shares);
       const impact = applyTradeImpact(entity, shares, 'sell');
-      updateMarket(kind, refId, newAvail, impact.price, impact.anchor);
+      updateMarket(kind, refId, newAvail, impact.price, impact.anchor, Math.max(0, (entity.sharesHeld ?? 0) - shares));
 
       setPortfolio((prev) => {
         const holding = prev.holdings.find((x) => x.kind === kind && x.refId === refId)!;
@@ -496,13 +504,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     screen, selectedLeagueId, selectedClubId, selectedPlayerId, navigate,
     onboarded, completeOnboarding,
     dark, toggleDark,
-    clubs, players, marketError, marketSpread, getClub, getPlayer, getTradable,
+    clubs, players, marketError, marketSpread, marketSupplyDepth, marketImpactCap, getClub, getPlayer, getTradable,
     portfolio, cash: portfolio.cash, trades, portfolioLoading, portfolioError, refreshPortfolio,
     watchlistIds, watchlistLoading, toggleWatchlist,
     executeTrade, executeTradeByShares, executeSupabaseTrade,
     toasts, pushToast, dismissToast,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, marketSpread, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, watchlistIds, watchlistLoading, toasts]);
+  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, marketSpread, marketSupplyDepth, marketImpactCap, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, watchlistIds, watchlistLoading, toasts]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
