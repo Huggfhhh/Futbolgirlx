@@ -1,6 +1,6 @@
 // Reusable club card for lists. Tapping navigates to club detail.
 
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, Star } from 'lucide-react';
 import type { Club } from '../types';
 import { ClubLogo } from './ClubLogo';
 import { Sparkline } from './Sparkline';
@@ -8,9 +8,11 @@ import { ChangePill } from './ui';
 import { computePrice, change24h } from '../lib/pricing';
 import { useApp } from '../state/AppContext';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
+import { useAuth } from '../state/AuthContext';
 
 export function ClubCard({ club, index }: { club: Club; index?: number }) {
-  const { navigate } = useApp();
+  const { navigate, watchlistIds, toggleWatchlist } = useApp();
+  const { user } = useAuth();
   const price = computePrice(club);
   const ch = change24h(club.priceHistory);
   const up = ch >= 0;
@@ -18,10 +20,11 @@ export function ClubCard({ club, index }: { club: Club; index?: number }) {
   const fill = up ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)';
 
   return (
-    <button
-      onClick={() => navigate('club-detail', { clubId: club.id })}
-      className="tap tap-scale card w-full text-left p-3.5 flex items-center gap-3.5 hover:border-primary-300 dark:hover:border-primary-700 transition-colors"
-    >
+    <div className="card w-full p-3.5 flex items-center gap-3.5 hover:border-primary-300 dark:hover:border-primary-700 transition-colors">
+      <button
+        onClick={() => navigate('club-detail', { clubId: club.id })}
+        className="tap tap-scale flex-1 min-w-0 flex items-center gap-3.5 text-left"
+      >
       {index != null && (
         <span className="w-5 text-center text-xs font-bold text-ink-400 tabular">{index + 1}</span>
       )}
@@ -41,6 +44,18 @@ export function ClubCard({ club, index }: { club: Club; index?: number }) {
           {club.sharesAvailable}/{club.totalShares}
         </span>
       </div>
-    </button>
+      </button>
+      <button
+        onClick={() => {
+          if (!user) void navigate('auth');
+          else void toggleWatchlist(club.id);
+        }}
+        className={`tap tap-scale shrink-0 p-2 rounded-lg ${watchlistIds.includes(club.id) ? 'text-warning-500' : 'text-ink-400'}`}
+        aria-label={watchlistIds.includes(club.id) ? 'Remove from watchlist' : 'Add to watchlist'}
+        aria-pressed={watchlistIds.includes(club.id)}
+      >
+        <Star size={18} fill={watchlistIds.includes(club.id) ? 'currentColor' : 'none'} />
+      </button>
+    </div>
   );
 }
