@@ -7,6 +7,7 @@ import { Sparkline } from './Sparkline';
 import { ChangePill } from './ui';
 import { computePrice, change24h } from '../lib/pricing';
 import { useApp } from '../state/AppContext';
+import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 
 export function ClubCard({ club, index }: { club: Club; index?: number }) {
   const { navigate } = useApp();
@@ -26,8 +27,8 @@ export function ClubCard({ club, index }: { club: Club; index?: number }) {
       )}
       <ClubLogo abbr={club.abbr} color={club.brandColor} color2={club.brandColor2} size={44} />
       <div className="flex-1 min-w-0">
-        <p className="font-semibold text-sm truncate">{club.shortName}</p>
-        <p className="text-xs text-ink-400 truncate">{club.city}</p>
+        <p className="font-display font-extrabold text-base truncate">{club.abbr}</p>
+        {!HIDE_OFFICIAL_CLUB_NAMES && <p className="text-xs text-ink-400 truncate">{club.displayName}</p>}
         <div className="mt-1 flex items-center gap-1.5">
           <span className="tabular text-sm font-bold">${price.toFixed(2)}</span>
           <ChangePill value={ch} />

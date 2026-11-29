@@ -39,7 +39,7 @@ export function PortfolioScreen() {
       const cur = bidPrice(club);
       const value = cur * h.shares;
       const cost = h.avgBuyPrice * h.shares;
-      return { h, club, name: club.shortName, abbr: club.abbr, c1: club.brandColor, c2: club.brandColor2, cur, value, cost, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : 0, kind: 'club', refId: h.refId };
+      return { h, club, name: club.abbr, abbr: club.abbr, c1: club.brandColor, c2: club.brandColor2, cur, value, cost, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : 0, kind: 'club', refId: h.refId };
     }
     const player = getPlayer(h.refId);
     if (!player) return null as unknown as Row;

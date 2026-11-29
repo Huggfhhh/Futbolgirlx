@@ -8,6 +8,7 @@ export const USE_MOCK_DATA = true;
 
 /** When set, persists portfolio + onboarding state to localStorage. */
 export const PERSIST_STATE = true;
+export const HIDE_OFFICIAL_CLUB_NAMES = true;
 
 /** API-Football (live provider) — stub for now. */
 export const API_FOOTBALL_KEY = '';

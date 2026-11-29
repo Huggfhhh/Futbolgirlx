@@ -11,10 +11,11 @@ import { FooterNav } from '../components/BottomNav';
 import { ChangePill } from '../components/ui';
 import { computePrice, change24h } from '../lib/pricing';
 import { MOCK_ANALYTICS } from '../data';
+import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 
 export function CompareScreen() {
   const { clubs, selectedClubId, navigate } = useApp();
-  const allClubs = useMemo(() => [...clubs].sort((a, b) => a.name.localeCompare(b.name)), [clubs]);
+  const allClubs = useMemo(() => [...clubs].sort((a, b) => a.abbr.localeCompare(b.abbr)), [clubs]);
   const [aId, setAId] = useState<string>(selectedClubId ?? allClubs[0]?.id ?? '');
   const [bId, setBId] = useState<string>(() => {
     const other = allClubs.find((c) => c.id !== (selectedClubId ?? allClubs[0]?.id));
@@ -184,7 +185,8 @@ function ClubPicker({ club, tone, color, onPick }: { club: ReturnType<typeof use
     <button onClick={onPick} className="tap tap-scale card p-3 flex flex-col items-center gap-2 hover:border-primary-300 dark:hover:border-primary-700">
       <span className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center" style={{ background: color }}>{tone}</span>
       <ClubLogo abbr={club.abbr} color={club.brandColor} color2={club.brandColor2} size={44} />
-      <span className="font-semibold text-sm text-center leading-tight">{club.shortName}</span>
+      <span className="font-display font-extrabold text-sm text-center leading-tight">{club.abbr}</span>
+      {!HIDE_OFFICIAL_CLUB_NAMES && <span className="text-[10px] text-ink-400 text-center">{club.displayName}</span>}
       <span className="flex items-center gap-1 text-[11px] text-ink-400"><ChevronDown size={12} /> change</span>
     </button>
   );

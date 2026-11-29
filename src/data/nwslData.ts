@@ -82,6 +82,7 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     stadium: raw.stadium || 'n/a',
     stadiumCapacity: raw.cap ?? 0,
     stadiumAddress: raw.statusNote || 'n/a',
+    sponsor: raw.shirt || 'n/a',
     foundedYear: raw.founded ?? 0,
     avgAttendance: raw.att ?? 0,
     brandColor: '#ec4899',

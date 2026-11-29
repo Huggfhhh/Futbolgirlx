@@ -71,6 +71,7 @@ export function FooterNav() {
         <button className="tap text-ink-500 hover:text-primary-600 dark:text-ink-400 dark:hover:text-primary-400" onClick={() => navigate('compare')}>Compare</button>
       </nav>
       <p className="mt-4 text-xs text-ink-400">© {new Date().getFullYear()} futbolgirlx. Not real securities. For entertainment only.</p>
+      <p className="mt-2 text-xs text-ink-400">FutbolX is a free-to-play game using virtual currency. It is not affiliated with, endorsed by, or connected to any league or club.</p>
     </footer>
   );
 }

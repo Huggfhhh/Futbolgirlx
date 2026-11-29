@@ -12,6 +12,7 @@ import { ChangePill, Badge } from '../components/ui';
 import { computePrice, change24h } from '../lib/pricing';
 import { FooterNav } from '../components/BottomNav';
 import { Flag } from '../components/Flag';
+import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 
 export function LeagueHomeScreen() {
   const { clubs, navigate, selectedLeagueId } = useApp();
@@ -32,7 +33,12 @@ export function LeagueHomeScreen() {
   const filtered = useMemo(() => {
     if (!query.trim()) return sorted;
     const q = query.toLowerCase();
-    return sorted.filter((c) => c.name.toLowerCase().includes(q) || c.shortName.toLowerCase().includes(q) || c.abbr.toLowerCase().includes(q) || c.city.toLowerCase().includes(q));
+    return sorted.filter((c) =>
+      c.abbr.toLowerCase().includes(q)
+      || c.shortName.toLowerCase().includes(q)
+      || c.city.toLowerCase().includes(q)
+      || (!HIDE_OFFICIAL_CLUB_NAMES && c.displayName.toLowerCase().includes(q)),
+    );
   }, [sorted, query]);
 
   return (
@@ -124,8 +130,8 @@ function StandingsTable({ clubs, onPick }: { clubs: Club[]; onPick: (id: string)
                   <div className="flex items-center gap-2">
                     <ClubLogo abbr={c.abbr} color={c.brandColor} color2={c.brandColor2} size={26} />
                     <div className="min-w-0">
-                      <p className="font-semibold text-[13px] truncate leading-tight">{c.shortName}</p>
-                      <p className="text-[10px] text-ink-400 truncate">{c.abbr}</p>
+                      <p className="font-display font-extrabold text-[13px] truncate leading-tight">{c.abbr}</p>
+                      {!HIDE_OFFICIAL_CLUB_NAMES && <p className="text-[10px] text-ink-400 truncate">{c.displayName}</p>}
                     </div>
                   </div>
                 </td>

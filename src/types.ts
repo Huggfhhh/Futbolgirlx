@@ -79,6 +79,7 @@ export interface Club extends Tradable {
   stadium: string;
   stadiumCapacity: number;
   stadiumAddress: string;
+  sponsor: string;
   foundedYear: number;
   avgAttendance: number; // most recent season
   // standings

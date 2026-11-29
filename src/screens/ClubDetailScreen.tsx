@@ -16,6 +16,7 @@ import { AnalyticsPanel } from '../components/Analytics';
 import type { ClubAnalytics, TradeSide } from '../types';
 import { computePrice, change24h } from '../lib/pricing';
 import { dataService } from '../data';
+import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 
 export function ClubDetailScreen() {
   const { selectedClubId, getClub, navigate, portfolio } = useApp();
@@ -49,8 +50,8 @@ export function ClubDetailScreen() {
   return (
     <Shell>
       <ScreenHeader
-        title={club.shortName}
-        subtitle={club.name}
+        title={club.abbr}
+        subtitle={HIDE_OFFICIAL_CLUB_NAMES ? undefined : club.displayName}
         onBack={() => navigate('league-home')}
         right={
           <button onClick={() => navigate('compare', { clubId: club.id })} className="tap tap-scale p-1.5 rounded-lg text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-800" aria-label="Compare clubs">
@@ -118,7 +119,8 @@ function OverviewTab({ club, price, ch, holding, onValuation, onPlayer }: {
           <div className="flex items-center gap-2">
             <ClubLogo abbr={club.abbr} color="#ffffff" color2="#ffffff" size={40} />
             <div>
-              <p className="font-display font-extrabold text-xl leading-tight">{club.shortName}</p>
+              <p className="font-display font-extrabold text-xl leading-tight">{club.abbr}</p>
+              {!HIDE_OFFICIAL_CLUB_NAMES && <p className="text-xs text-white/70">{club.displayName}</p>}
               <p className="text-xs text-white/80 flex items-center gap-1"><MapPin size={11} /> {club.city}</p>
             </div>
           </div>
@@ -135,10 +137,11 @@ function OverviewTab({ club, price, ch, holding, onValuation, onPlayer }: {
 
       {/* stadium / club info */}
       <div className="grid grid-cols-2 gap-3 mt-3">
-        <InfoTile icon={Building2} label="Stadium" value={club.stadium} sub={`${club.stadiumCapacity.toLocaleString()} cap`} />
-        <InfoTile icon={MapPin} label="Address" value={club.stadiumAddress} sub={`Est. ${club.foundedYear}`} />
-        <InfoTile icon={Users} label="Avg attendance" value={club.avgAttendance.toLocaleString()} sub={`capacity ${Math.round((club.avgAttendance / club.stadiumCapacity) * 100)}%`} />
-        <InfoTile icon={Calendar} label="Founded" value={String(club.foundedYear)} sub={`${new Date().getFullYear() - club.foundedYear} yrs old`} />
+        <InfoTile icon={Building2} label="Stadium" value={club.stadium || 'n/a'} sub={club.stadiumCapacity > 0 ? `${club.stadiumCapacity.toLocaleString()} cap` : 'n/a'} />
+        <InfoTile icon={MapPin} label="Address" value={club.stadiumAddress || 'n/a'} sub={club.foundedYear > 0 ? `Est. ${club.foundedYear}` : 'n/a'} />
+        <InfoTile icon={Users} label="Avg attendance" value={club.avgAttendance > 0 ? club.avgAttendance.toLocaleString() : 'n/a'} sub={club.stadiumCapacity > 0 && club.avgAttendance > 0 ? `capacity ${Math.round((club.avgAttendance / club.stadiumCapacity) * 100)}%` : 'n/a'} />
+        <InfoTile icon={Calendar} label="Founded" value={club.foundedYear > 0 ? String(club.foundedYear) : 'n/a'} sub={club.foundedYear > 0 ? `${new Date().getFullYear() - club.foundedYear} yrs old` : 'n/a'} />
+        <InfoTile icon={Calendar} label="Sponsor" value={club.sponsor || 'n/a'} sub="Shirt sponsor" />
       </div>
 
       {/* price chart */}
