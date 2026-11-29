@@ -69,6 +69,7 @@ export interface Tradable {
 
 export interface Club extends Tradable {
   kind: 'club';
+  displayName: string;
   leagueId: LeagueId;
   city: string;
   // real-world info (sourced from Wikipedia / club pages)
