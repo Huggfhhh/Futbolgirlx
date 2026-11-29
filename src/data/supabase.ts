@@ -20,6 +20,42 @@ export interface PaginatedTrades {
   pageSize: 20;
 }
 
+export interface ProfileRow {
+  display_name: string;
+  created_at: string;
+}
+
+export async function fetchProfile(): Promise<ProfileRow | null> {
+  try {
+    const userId = await requireUserId();
+    const { data, error } = await getSupabaseClient()
+      .from('profiles')
+      .select('display_name,created_at')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    return data as ProfileRow | null;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to load your profile.'));
+  }
+}
+
+export async function fetchStartingCash(): Promise<number> {
+  try {
+    const { data, error } = await getSupabaseClient()
+      .from('market_config')
+      .select('value')
+      .eq('key', 'starting_cash')
+      .single();
+    if (error) throw error;
+    const value = Number(data?.value);
+    if (!Number.isFinite(value)) throw new Error('Starting cash is invalid.');
+    return value;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to load starting cash.'));
+  }
+}
+
 export function validateDisplayName(value: string): string | null {
   const trimmed = value.trim();
   if (trimmed.length < 3 || trimmed.length > 20) return 'Display name must be 3 to 20 characters.';

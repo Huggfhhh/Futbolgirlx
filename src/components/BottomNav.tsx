@@ -12,7 +12,7 @@ export function BottomNav() {
     { key: 'league-home', label: 'League', icon: Home },
     { key: 'compare', label: 'Compare', icon: GitCompare },
     { key: 'portfolio', label: 'Portfolio', icon: Briefcase },
-    { key: 'auth', label: 'Account', icon: UserRound },
+    { key: 'profile', label: 'Profile', icon: UserRound },
   ];
 
   return (

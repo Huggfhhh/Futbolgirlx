@@ -16,7 +16,7 @@ import {
   MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
 import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
-import { fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketSpread, fetchUserPortfolio } from '../data/supabase';
+import { addToWatchlist, fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketSpread, fetchUserPortfolio, listWatchlist, removeFromWatchlist } from '../data/supabase';
 import { getSupabaseClient } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 
@@ -52,6 +52,11 @@ interface AppState {
   portfolioLoading: boolean;
   portfolioError: string | null;
   refreshPortfolio: () => Promise<void>;
+
+  // watchlist
+  watchlistIds: string[];
+  watchlistLoading: boolean;
+  toggleWatchlist: (clubId: string) => Promise<boolean>;
 
   // trading (kind-aware)
   executeTrade: (side: TradeSide, kind: TradableKind, refId: string, amountDollars: number) => TradeResult;
@@ -109,6 +114,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [trades, setTrades] = useState<TradeRecord[]>([]);
   const [portfolioLoading, setPortfolioLoading] = useState(USE_SUPABASE);
   const [portfolioError, setPortfolioError] = useState<string | null>(null);
+  const [watchlistIds, setWatchlistIds] = useState<string[]>([]);
+  const [watchlistLoading, setWatchlistLoading] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   useEffect(() => savePersisted(STORAGE_KEYS.screen, screen), [screen]);
@@ -147,12 +154,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setTrades([]);
       setPortfolioError(null);
       setPortfolioLoading(false);
+      setWatchlistIds([]);
+      setWatchlistLoading(false);
       return;
     }
     setPortfolio(START_PORTFOLIO);
     setTrades([]);
     void refreshPortfolio();
   }, [userId, authLoading, refreshPortfolio]);
+
+  useEffect(() => {
+    if (!USE_SUPABASE || !userId) return;
+    setWatchlistLoading(true);
+    void listWatchlist()
+      .then(setWatchlistIds)
+      .catch((watchlistError: unknown) => {
+        pushToast({
+          title: 'Watchlist unavailable',
+          body: watchlistError instanceof Error ? watchlistError.message : 'Unable to load your watchlist.',
+          tone: 'error',
+        });
+      })
+      .finally(() => setWatchlistLoading(false));
+  }, [userId]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -437,16 +461,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const toggleWatchlist = async (clubId: string): Promise<boolean> => {
+    if (!USE_SUPABASE) {
+      pushToast({ title: 'Sign in required', body: 'Watchlists are saved for signed-in users.', tone: 'info' });
+      return false;
+    }
+    if (!userId) {
+      navigate('auth');
+      pushToast({ title: 'Sign in required', body: 'Sign in to save clubs to your watchlist.', tone: 'info' });
+      return false;
+    }
+    const removing = watchlistIds.includes(clubId);
+    setWatchlistIds((current) => removing
+      ? current.filter((id) => id !== clubId)
+      : [...current, clubId]);
+    try {
+      if (removing) await removeFromWatchlist(clubId);
+      else await addToWatchlist(clubId);
+      return !removing;
+    } catch (watchlistError) {
+      setWatchlistIds((current) => removing
+        ? [...current, clubId]
+        : current.filter((id) => id !== clubId));
+      pushToast({
+        title: 'Watchlist not changed',
+        body: watchlistError instanceof Error ? watchlistError.message : 'Unable to update your watchlist.',
+        tone: 'error',
+      });
+      return removing;
+    }
+  };
+
   const value = useMemo<AppState>(() => ({
     screen, selectedLeagueId, selectedClubId, selectedPlayerId, navigate,
     onboarded, completeOnboarding,
     dark, toggleDark,
     clubs, players, marketError, marketSpread, getClub, getPlayer, getTradable,
     portfolio, cash: portfolio.cash, trades, portfolioLoading, portfolioError, refreshPortfolio,
+    watchlistIds, watchlistLoading, toggleWatchlist,
     executeTrade, executeTradeByShares, executeSupabaseTrade,
     toasts, pushToast, dismissToast,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, marketSpread, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, toasts]);
+  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, marketSpread, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, watchlistIds, watchlistLoading, toasts]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

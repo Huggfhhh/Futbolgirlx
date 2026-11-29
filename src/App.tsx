@@ -15,6 +15,7 @@ import { HowToUseScreen } from './screens/HowToUseScreen';
 import { DisclaimerScreen } from './screens/DisclaimerScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { AuthProvider } from './state/AuthContext';
+import { ProfileScreen } from './screens/ProfileScreen';
 
 function Router() {
   const { screen } = useApp();
@@ -29,6 +30,7 @@ function Router() {
     case 'player-profile': return <PlayerProfileScreen />;
     case 'compare': return <CompareScreen />;
     case 'portfolio': return <PortfolioScreen />;
+    case 'profile': return <ProfileScreen />;
     case 'auth': return <AuthScreen />;
     case 'about': return <AboutScreen />;
     case 'how-to-use': return <HowToUseScreen />;

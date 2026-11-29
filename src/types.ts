@@ -195,6 +195,7 @@ export type Screen =
   | 'player-profile'
   | 'compare'
   | 'portfolio'
+  | 'profile'
   | 'auth'
   | 'about'
   | 'how-to-use'
