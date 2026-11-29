@@ -1,5 +1,5 @@
 import type { Club, ClubAnalytics, League, LeagueId, LeaguePositionPoint, Player, SeasonValue } from '../types';
-import { NWSL_CLUBS, NWSL_CLUBS_BY_ID, NWSL_PLAYERS } from './nwslData';
+import { NWSL_CLUBS, NWSL_CLUBS_BY_ID } from './nwslData';
 
 export const LEAGUES: League[] = [
   { id: 'nwsl', name: 'National Women\u2019s Soccer League', shortName: 'NWSL', country: 'United States', countryCode: 'us', active: true, seasonStatus: 'live', blurb: 'The top flight of women\u2019s professional soccer in the United States.', accent: '#ec4899' },
@@ -18,7 +18,7 @@ export const LEAGUES: League[] = [
 export const MOCK_CLUBS: Club[] = NWSL_CLUBS;
 export const MOCK_CLUBS_BY_ID: Record<string, Club> = NWSL_CLUBS_BY_ID;
 
-export const MOCK_PLAYERS: Player[] = NWSL_PLAYERS;
+export const MOCK_PLAYERS: Player[] = [];
 export const MOCK_PLAYERS_BY_ID: Record<string, Player> = Object.fromEntries(MOCK_PLAYERS.map((player) => [player.id, player]));
 
 export function mockPlayersForClub(clubId: string): Player[] {
@@ -37,7 +37,7 @@ function makeAnalytics(club: Club, seedIndex: number): ClubAnalytics {
   const playerTurnover: SeasonValue[] = [2022, 2023, 2024, 2025, 2026].map((season) => ({ season, value: 25 }));
   const attendanceTrend: SeasonValue[] = [2022, 2023, 2024, 2025, 2026].map((season) => ({
     season,
-    value: club.avgAttendance,
+    value: club.avgAttendance ?? 0,
   }));
   return {
     leaguePositions,

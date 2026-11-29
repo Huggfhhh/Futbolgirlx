@@ -26,14 +26,14 @@ interface RawClub {
   name: string;
   city: string;
   stadium: string;
-  cap: number;
-  founded: number;
-  att: number;
+  cap: number | null;
+  founded: number | null;
+  att: number | null;
   shirt: string;
   price: number;
   floatShares: number;
   seasons: RawSeason[];
-  statusNote: string;
+  statusNote: string | null;
   capFull: number | null;
   players: RawPlayer[];
 }
@@ -80,11 +80,12 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     leagueId: 'nwsl',
     city: raw.city || 'n/a',
     stadium: raw.stadium || 'n/a',
-    stadiumCapacity: raw.cap ?? 0,
-    stadiumAddress: raw.statusNote || 'n/a',
+    stadiumCapacity: raw.cap,
+    stadiumAddress: raw.city || 'n/a',
     sponsor: raw.shirt || 'n/a',
-    foundedYear: raw.founded ?? 0,
-    avgAttendance: raw.att ?? 0,
+    foundedYear: raw.founded,
+    avgAttendance: raw.att,
+    statusNote: raw.statusNote,
     brandColor: '#ec4899',
     brandColor2: '#7c3aed',
     basePrice: raw.price,
@@ -141,4 +142,8 @@ export const NWSL_PLAYERS: Player[] = data.clubs.flatMap((raw) =>
     minutes: 0,
     appearances: raw.seasons[raw.seasons.length - 1]?.played ?? 0,
   })),
+);
+
+export const NWSL_PLAYERS_BY_ID: Record<string, Player> = Object.fromEntries(
+  NWSL_PLAYERS.map((player) => [player.id, player]),
 );

@@ -136,9 +136,9 @@ export function CompareScreen() {
         {/* side-by-side facts */}
         <div className="card mt-3 overflow-hidden">
           <FactRow label="Stadium" a={a.stadium} b={b.stadium} />
-          <FactRow label="Capacity" a={a.stadiumCapacity.toLocaleString()} b={b.stadiumCapacity.toLocaleString()} />
-          <FactRow label="Avg attendance" a={a.avgAttendance.toLocaleString()} b={b.avgAttendance.toLocaleString()} />
-          <FactRow label="Founded" a={String(a.foundedYear)} b={String(b.foundedYear)} />
+          <FactRow label="Capacity" a={a.stadiumCapacity != null ? a.stadiumCapacity.toLocaleString() : 'n/a'} b={b.stadiumCapacity != null ? b.stadiumCapacity.toLocaleString() : 'n/a'} />
+          <FactRow label="Avg attendance" a={a.avgAttendance != null ? a.avgAttendance.toLocaleString() : 'n/a'} b={b.avgAttendance != null ? b.avgAttendance.toLocaleString() : 'n/a'} />
+          <FactRow label="Founded" a={a.foundedYear != null ? String(a.foundedYear) : 'n/a'} b={b.foundedYear != null ? String(b.foundedYear) : 'n/a'} />
           <FactRow label="Points" a={String(a.points)} b={String(b.points)} />
           <FactRow label="Shares left" a={`${a.sharesAvailable}/${a.totalShares}`} b={`${b.sharesAvailable}/${b.totalShares}`} last />
         </div>

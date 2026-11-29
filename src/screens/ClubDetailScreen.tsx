@@ -137,12 +137,18 @@ function OverviewTab({ club, price, ch, holding, onValuation, onPlayer }: {
 
       {/* stadium / club info */}
       <div className="grid grid-cols-2 gap-3 mt-3">
-        <InfoTile icon={Building2} label="Stadium" value={club.stadium || 'n/a'} sub={club.stadiumCapacity > 0 ? `${club.stadiumCapacity.toLocaleString()} cap` : 'n/a'} />
-        <InfoTile icon={MapPin} label="Address" value={club.stadiumAddress || 'n/a'} sub={club.foundedYear > 0 ? `Est. ${club.foundedYear}` : 'n/a'} />
-        <InfoTile icon={Users} label="Avg attendance" value={club.avgAttendance > 0 ? club.avgAttendance.toLocaleString() : 'n/a'} sub={club.stadiumCapacity > 0 && club.avgAttendance > 0 ? `capacity ${Math.round((club.avgAttendance / club.stadiumCapacity) * 100)}%` : 'n/a'} />
-        <InfoTile icon={Calendar} label="Founded" value={club.foundedYear > 0 ? String(club.foundedYear) : 'n/a'} sub={club.foundedYear > 0 ? `${new Date().getFullYear() - club.foundedYear} yrs old` : 'n/a'} />
+        <InfoTile icon={Building2} label="Stadium" value={club.stadium || 'n/a'} sub={club.stadiumCapacity != null ? `${club.stadiumCapacity.toLocaleString()} cap` : 'n/a'} />
+        <InfoTile icon={MapPin} label="Address" value={club.stadiumAddress || 'n/a'} sub={club.foundedYear != null ? `Est. ${club.foundedYear}` : 'n/a'} />
+        <InfoTile icon={Users} label="Avg attendance" value={club.avgAttendance != null ? club.avgAttendance.toLocaleString() : 'n/a'} sub={club.stadiumCapacity != null && club.avgAttendance != null ? `capacity ${Math.round((club.avgAttendance / club.stadiumCapacity) * 100)}%` : 'n/a'} />
+        <InfoTile icon={Calendar} label="Founded" value={club.foundedYear != null ? String(club.foundedYear) : 'n/a'} sub={club.foundedYear != null ? `${new Date().getFullYear() - club.foundedYear} yrs old` : 'n/a'} />
         <InfoTile icon={Calendar} label="Sponsor" value={club.sponsor || 'n/a'} sub="Shirt sponsor" />
       </div>
+      {club.statusNote && (
+        <div className="card mt-3 p-3.5">
+          <p className="text-[10px] uppercase font-semibold tracking-wide text-ink-400 mb-1">Status note</p>
+          <p className="text-xs leading-relaxed text-ink-600 dark:text-ink-300">{club.statusNote}</p>
+        </div>
+      )}
 
       {/* price chart */}
       <div className="card mt-4 p-4">
@@ -207,7 +213,7 @@ function OverviewTab({ club, price, ch, holding, onValuation, onPlayer }: {
       {/* key players — tappable */}
       <section className="mt-5">
         <h2 className="font-display font-bold text-sm flex items-center gap-2 mb-2.5">
-          <Star size={15} className="text-ink-400" /> Key players <span className="text-ink-400 font-normal text-xs">tap to view & trade</span>
+          <          Star size={15} className="text-ink-400" /> Key players <span className="text-ink-400 font-normal text-xs">tap to view</span>
         </h2>
         <div className="space-y-2">
           {club.keyPlayers.map((p) => (

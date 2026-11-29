@@ -32,7 +32,7 @@ interface Row {
 export function PortfolioScreen() {
   const { portfolio, getClub, getPlayer, navigate } = useApp();
 
-  const rows: Row[] = portfolio.holdings.map((h) => {
+  const rows: Row[] = portfolio.holdings.filter((h) => h.kind === 'club').map((h) => {
     if (h.kind === 'club') {
       const club = getClub(h.refId);
       if (!club) return null as unknown as Row;
@@ -57,7 +57,7 @@ export function PortfolioScreen() {
   const up = totalGain >= 0;
 
   const clubCount = rows.filter((r) => r.kind === 'club').length;
-  const playerCount = rows.filter((r) => r.kind === 'player').length;
+  const playerCount = 0;
 
   return (
     <Shell>
