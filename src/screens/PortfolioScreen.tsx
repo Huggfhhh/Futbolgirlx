@@ -2,6 +2,7 @@
 // value + gain/loss, and total portfolio value at the top.
 // Generalized in Prompt 10 to show both kinds of holdings.
 
+import { useState } from 'react';
 import { Wallet, TrendingUp, TrendingDown, ArrowRight, User } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import { Shell, ScreenHeader } from '../components/Shell';
@@ -33,8 +34,9 @@ interface Row {
 }
 
 export function PortfolioScreen() {
-  const { portfolio, getClub, getPlayer, navigate, marketSpread, trades, portfolioLoading, portfolioError, refreshPortfolio, marketError } = useApp();
+  const { portfolio, getClub, getPlayer, navigate, marketSpread, trades, portfolioLoading, portfolioError, refreshPortfolio, marketError, uiMode } = useApp();
   const { user } = useAuth();
+  const [sortBy, setSortBy] = useState<'value' | 'cost' | 'gain' | 'name'>('value');
 
   if (USE_SUPABASE && !user) {
     return (
@@ -104,6 +106,12 @@ export function PortfolioScreen() {
     return { h, player, name: player.name, abbr: player.abbr, c1: player.brandColor, c2: player.brandColor2, cur, value, cost, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : 0, kind: 'player', refId: h.refId };
   }).filter(Boolean) as Row[];
 
+  const visibleRows = uiMode === 'advanced'
+    ? [...rows].sort((a, b) => {
+      if (sortBy === 'name') return a.name.localeCompare(b.name);
+      return b[sortBy].valueOf() - a[sortBy].valueOf();
+    })
+    : rows;
   const holdingsValue = rows.reduce((s, r) => s + r.value, 0);
   const totalCost = rows.reduce((s, r) => s + r.cost, 0);
   const totalValue = portfolio.cash + holdingsValue;
@@ -152,6 +160,22 @@ export function PortfolioScreen() {
           <Wallet size={15} className="text-ink-400" /> Your holdings
           <span className="text-ink-400 font-normal">({rows.length})</span>
         </h2>
+        {uiMode === 'advanced' && rows.length > 0 && (
+          <label className="mb-3 flex items-center justify-between gap-3 text-xs text-ink-500 dark:text-ink-400">
+            Sort holdings
+            <select
+              aria-label="Sort holdings"
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
+              className="min-h-11 rounded-xl bg-ink-100 px-3 font-semibold text-ink-700 dark:bg-ink-800 dark:text-ink-200"
+            >
+              <option value="value">Current value</option>
+              <option value="cost">Cost basis</option>
+              <option value="gain">Unrealised P&amp;L</option>
+              <option value="name">Name</option>
+            </select>
+          </label>
+        )}
 
         {rows.length === 0 ? (
           <div className="card p-8 text-center">
@@ -164,7 +188,7 @@ export function PortfolioScreen() {
           </div>
         ) : (
           <div className="space-y-2.5">
-            {rows.map((r) => {
+            {visibleRows.map((r) => {
               const rowUp = r.gain >= 0;
               const go = () => r.kind === 'club'
                 ? navigate('club-detail', { clubId: r.refId })
@@ -191,6 +215,11 @@ export function PortfolioScreen() {
                       </span>
                       <ChangePill value={r.gainPct} />
                     </div>
+                    {uiMode === 'advanced' && (
+                      <div className="mt-1 text-[11px] text-ink-400">
+                        Cost basis {r.cost.toFixed(2)} FXD · average cost {r.h.avgBuyPrice.toFixed(2)} FXD · unrealised P&amp;L {r.gain >= 0 ? '+' : ''}{r.gain.toFixed(2)} FXD
+                      </div>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-ink-400">Value</p>

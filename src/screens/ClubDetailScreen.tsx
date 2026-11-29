@@ -2,7 +2,7 @@
 // valuation modal, BUY/SELL) + Analytics tab (5 reusable charts, Prompt 12).
 
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Info, MapPin, Calendar, Star, Flame, Building2, Users, GitCompare, BarChart3 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Info, MapPin, Calendar, Star, Flame, Building2, Users, GitCompare, BarChart3, TrendingDown, TrendingUp } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import { Shell, ScreenHeader } from '../components/Shell';
 import { ClubLogo } from '../components/ClubLogo';
@@ -21,7 +21,7 @@ import { fetchPriceHistory, type PriceHistoryRange } from '../data/supabase';
 import { useAuth } from '../state/AuthContext';
 
 export function ClubDetailScreen() {
-  const { selectedClubId, getClub, navigate, portfolio, watchlistIds, toggleWatchlist } = useApp();
+  const { selectedClubId, getClub, navigate, portfolio, watchlistIds, toggleWatchlist, uiMode } = useApp();
   const { user } = useAuth();
   const [valOpen, setValOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
@@ -30,6 +30,8 @@ export function ClubDetailScreen() {
   const [analytics, setAnalytics] = useState<ClubAnalytics | null>(null);
   const [historyRange, setHistoryRange] = useState<PriceHistoryRange>('1M');
   const [history, setHistory] = useState<{ t: number; p: number }[]>([]);
+  const [dailyHistory, setDailyHistory] = useState<{ t: number; p: number }[]>([]);
+  const [dailyHistoryError, setDailyHistoryError] = useState<string | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
@@ -57,6 +59,20 @@ export function ClubDetailScreen() {
       });
     return () => { active = false; };
   }, [selectedClubId, historyRange]);
+
+  useEffect(() => {
+    if (!selectedClubId) return;
+    let active = true;
+    setDailyHistoryError(null);
+    fetchPriceHistory(selectedClubId, '1D')
+      .then((points) => {
+        if (active) setDailyHistory(points);
+      })
+      .catch((error: unknown) => {
+        if (active) setDailyHistoryError(error instanceof Error ? error.message : 'Unable to load 24-hour price history.');
+      });
+    return () => { active = false; };
+  }, [selectedClubId]);
 
   if (!club) {
     return (
@@ -122,9 +138,13 @@ export function ClubDetailScreen() {
             ch={ch}
             holding={holding}
             history={history}
+            dailyHistory={dailyHistory}
+            dailyHistoryError={dailyHistoryError}
             historyRange={historyRange}
             historyLoading={historyLoading}
             historyError={historyError}
+            analytics={analytics}
+            uiMode={uiMode}
             onHistoryRange={setHistoryRange}
             onValuation={() => setValOpen(true)}
             onPlayer={(id) => navigate('player-profile', { playerId: id, clubId: club.id })}
@@ -153,16 +173,26 @@ export function ClubDetailScreen() {
   );
 }
 
-function OverviewTab({ club, price, ch, holding, history, historyRange, historyLoading, historyError, onHistoryRange, onValuation, onPlayer }: {
+function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHistoryError, historyRange, historyLoading, historyError, analytics, uiMode, onHistoryRange, onValuation, onPlayer }: {
   club: ReturnType<typeof useApp>['clubs'][number];
   price: number; ch: number; holding: ReturnType<typeof useApp>['portfolio']['holdings'][number] | undefined;
   history: { t: number; p: number }[];
+  dailyHistory: { t: number; p: number }[];
+  dailyHistoryError: string | null;
   historyRange: PriceHistoryRange;
   historyLoading: boolean;
   historyError: string | null;
+  analytics: ClubAnalytics | null;
+  uiMode: 'simple' | 'advanced';
   onHistoryRange: (range: PriceHistoryRange) => void;
   onValuation: () => void; onPlayer: (id: string) => void;
 }) {
+  const dailyPrices = dailyHistory.map((point) => point.p);
+  const dayStart = dailyPrices[0];
+  const dayChange = dayStart !== undefined ? price - dayStart : null;
+  const liveDailyPrices = dayStart === undefined ? [] : [...dailyPrices, price];
+  const seasonPositions = analytics?.leaguePositions ?? [];
+
   return (
     <>
       {/* hero price card */}
@@ -245,7 +275,7 @@ function OverviewTab({ club, price, ch, holding, history, historyRange, historyL
             const up = absolute >= 0;
             return (
               <>
-                <div className="grid grid-cols-3 gap-2 mb-2">
+                {uiMode === 'advanced' && <div className="grid grid-cols-3 gap-2 mb-2">
                   <div>
                     <p className="text-[10px] uppercase text-ink-400">Change</p>
                     <p className={`text-sm font-bold ${up ? 'text-success-600' : 'text-error-600'}`}>{absolute >= 0 ? '+' : ''}${absolute.toFixed(2)} ({percent >= 0 ? '+' : ''}{percent.toFixed(2)}%)</p>
@@ -258,13 +288,50 @@ function OverviewTab({ club, price, ch, holding, history, historyRange, historyL
                     <p className="text-[10px] uppercase text-ink-400">Range high</p>
                     <p className="text-sm font-bold tabular">${Math.max(...prices).toFixed(2)}</p>
                   </div>
-                </div>
+                </div>}
                 <PriceChart data={liveHistory} color={up ? '#10b981' : '#ef4444'} height={180} />
               </>
             );
           })()
         )}
       </div>
+
+      {uiMode === 'advanced' && (
+        <>
+          <div className="card mt-3 p-4">
+            <h2 className="font-display font-bold text-sm mb-3">24-hour market detail</h2>
+            {dailyHistoryError ? (
+              <p role="alert" className="text-xs text-error-600">{dailyHistoryError}</p>
+            ) : (
+              <div className="grid grid-cols-3 gap-2">
+                <InfoTile icon={TrendingUp} label="24h high" value={liveDailyPrices.length ? `$${Math.max(...liveDailyPrices).toFixed(2)}` : 'n/a'} />
+                <InfoTile icon={TrendingDown} label="24h low" value={liveDailyPrices.length ? `$${Math.min(...liveDailyPrices).toFixed(2)}` : 'n/a'} />
+                <InfoTile
+                  icon={BarChart3}
+                  label="24h change"
+                  value={dayChange === null ? 'n/a' : `${dayChange >= 0 ? '+' : ''}$${dayChange.toFixed(2)}`}
+                  sub={dayChange !== null && dayStart !== 0 ? `${dayChange >= 0 ? '+' : ''}${((dayChange / dayStart) * 100).toFixed(2)}%` : undefined}
+                />
+              </div>
+            )}
+          </div>
+          <div className="card mt-3 p-4">
+            <h2 className="font-display font-bold text-sm mb-3">Season finishing positions</h2>
+            {seasonPositions.length ? (
+              <div className="space-y-2">
+                {seasonPositions.map(({ season, position }) => (
+                  <div key={season} className="flex items-center justify-between text-sm">
+                    <span className="text-ink-500 dark:text-ink-400">{season}</span>
+                    <span className="font-semibold">Position {position}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-ink-400">n/a</p>
+            )}
+          </div>
+        </>
+      )}
 
       {/* shares available */}
       <div className="card mt-4 p-4">

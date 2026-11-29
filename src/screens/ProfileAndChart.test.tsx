@@ -50,11 +50,13 @@ const appMock = vi.hoisted(() => ({
   selectedClubId: 'AC',
   screen: 'club-detail',
   navigate: vi.fn(),
-  portfolio: { cash: 10000, holdings: [] },
+  portfolio: { cash: 10000, holdings: [] as Array<{ kind: 'club'; refId: string; shares: number; avgBuyPrice: number }> },
   portfolioLoading: false,
   portfolioError: null,
   refreshPortfolio: vi.fn(),
   marketSpread: 0.002,
+  uiMode: 'simple' as 'simple' | 'advanced',
+  trades: [],
   dark: false,
   toggleDark: vi.fn(),
   watchlistIds: [] as string[],
@@ -120,6 +122,9 @@ describe('Profile and chart states', () => {
     cleanup();
     vi.clearAllMocks();
     appMock.selectedClubId = 'AC';
+    appMock.uiMode = 'simple';
+    appMock.portfolio.holdings = [];
+    mocks.fetchPriceHistory.mockResolvedValue([]);
   });
 
   it('switches chart ranges and shows the honest empty state', async () => {
@@ -135,6 +140,40 @@ describe('Profile and chart states', () => {
     expect(screen.getByText('Held by players: 2,500 shares')).toBeTruthy();
     expect(screen.getByText('0.3% of float')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Information: Float is the total number/ })).toBeTruthy();
+  });
+
+  it('shows advanced market history and available season positions', async () => {
+    appMock.uiMode = 'advanced';
+    mocks.fetchPriceHistory.mockResolvedValue([
+      { t: Date.parse('2026-11-28T00:00:00Z'), p: 32 },
+      { t: Date.parse('2026-11-29T00:00:00Z'), p: 33 },
+    ]);
+    const { dataService } = await import('../data');
+    vi.mocked(dataService.getAnalytics).mockResolvedValue({
+      leaguePositions: [{ season: 2025, position: 4 }],
+      squadValueTrend: [],
+      playerTurnover: [],
+      attendanceTrend: [],
+      coachTenure: [],
+    });
+
+    render(<ClubDetailScreen />);
+    expect(await screen.findByText('24-hour market detail')).toBeTruthy();
+    expect(screen.getByText('Season finishing positions')).toBeTruthy();
+    expect(screen.getByText('Position 4')).toBeTruthy();
+    expect(screen.getByText('24h high').parentElement?.parentElement?.textContent).toContain('$34.00');
+  });
+
+  it('shows cost basis and unrealised P&L in advanced portfolio mode', async () => {
+    appMock.uiMode = 'advanced';
+    appMock.portfolio.holdings = [{ kind: 'club', refId: 'AC', shares: 5, avgBuyPrice: 10 }];
+    const { PortfolioScreen } = await import('./PortfolioScreen');
+    render(<PortfolioScreen />);
+
+    expect(await screen.findByLabelText('Sort holdings')).toBeTruthy();
+    expect(screen.getByText(/Cost basis 50\.00 FXD/)).toBeTruthy();
+    expect(screen.getByText(/average cost 10\.00 FXD/)).toBeTruthy();
+    expect(screen.getByText(/unrealised P&L \+119\.83 FXD/)).toBeTruthy();
   });
 
   it('renders the reusable chart empty state', () => {
