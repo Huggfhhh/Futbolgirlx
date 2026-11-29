@@ -98,4 +98,22 @@ describe('AppProvider trading state', () => {
     expect(app.portfolio.cash).toBe(10000);
     expect(app.portfolio.holdings).toEqual([]);
   });
+
+  it('persists the selected UI mode under fx2_ui_mode', () => {
+    localStorage.clear();
+    localStorage.setItem('fx2_ui_mode', 'advanced');
+    let app!: ReturnType<typeof useApp>;
+    const Capture = capture((value) => { app = value; });
+    const view = render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
+    expect(app.uiMode).toBe('advanced');
+
+    act(() => app.setUiMode('simple'));
+    expect(localStorage.getItem('fx2_ui_mode')).toBe('simple');
+    view.unmount();
+
+    let reloaded!: ReturnType<typeof useApp>;
+    const ReloadCapture = capture((value) => { reloaded = value; });
+    render(<AuthProvider><AppProvider><ReloadCapture /></AppProvider></AuthProvider>);
+    expect(reloaded.uiMode).toBe('simple');
+  });
 });

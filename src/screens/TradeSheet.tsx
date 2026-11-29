@@ -13,8 +13,7 @@ import { computePrice, costForShares } from '../lib/pricing';
 import { applyTradeImpact, askPrice, bidPrice } from '../lib/market';
 import { USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
-
-const SHOW_QUICK_PICKS = false;
+import { UiModeControl } from '../components/UiModeControl';
 
 export function TradeSheet({
   open, side, entity, onClose,
@@ -26,9 +25,10 @@ export function TradeSheet({
 }) {
   const {
     portfolio, executeTradeByShares, executeSupabaseTrade, marketSpread,
-    marketSupplyDepth, marketImpactCap, pushToast, navigate,
+    marketSupplyDepth, marketImpactCap, pushToast, navigate, uiMode, setUiMode,
   } = useApp();
   const { user } = useAuth();
+  const [tradeSide, setTradeSide] = useState(side);
   const [quantity, setQuantity] = useState('1');
   const quantityRef = useRef('1');
   const [quantityMessage, setQuantityMessage] = useState<string | null>(null);
@@ -40,6 +40,7 @@ export function TradeSheet({
 
   useEffect(() => {
     if (open) {
+      setTradeSide(side);
       quantityRef.current = '1';
       setQuantity('1');
       setQuantityMessage(null);
@@ -58,19 +59,18 @@ export function TradeSheet({
   const isSupabaseClubTrade = USE_SUPABASE && selectedEntity.kind === 'club';
   const mid = computePrice(selectedEntity);
   const price = isSupabaseClubTrade
-    ? (marketSpread === null ? 0 : mid * (side === 'buy' ? 1 + marketSpread / 2 : 1 - marketSpread / 2))
-    : side === 'buy' ? askPrice(selectedEntity) : bidPrice(selectedEntity);
+    ? (marketSpread === null ? 0 : mid * (tradeSide === 'buy' ? 1 + marketSpread / 2 : 1 - marketSpread / 2))
+    : tradeSide === 'buy' ? askPrice(selectedEntity) : bidPrice(selectedEntity);
   const holding = portfolio.holdings.find((h) => h.kind === selectedEntity.kind && h.refId === selectedEntity.id);
   const shares = /^\d+$/.test(quantity) ? Number(quantity) : 0;
   const cost = costForShares(shares, price);
 
   const maxSellShares = holding?.shares ?? 0;
-  const maxSellValue = costForShares(maxSellShares, price);
   const maxBuyShares = maxAffordableShares(portfolio.cash, price, selectedEntity.sharesAvailable);
-  const maximum = side === 'buy' ? maxBuyShares : maxSellShares;
+  const maximum = tradeSide === 'buy' ? maxBuyShares : maxSellShares;
 
   const marketConfigReady = marketSpread !== null && marketSupplyDepth !== null && marketImpactCap !== null;
-  const valid = Number.isInteger(shares) && (!isSupabaseClubTrade || marketConfigReady) && (side === 'buy'
+  const valid = Number.isInteger(shares) && (!isSupabaseClubTrade || marketConfigReady) && (tradeSide === 'buy'
     ? shares >= 1 && shares <= maxBuyShares && cost <= portfolio.cash
     : shares >= 1 && shares <= maxSellShares);
 
@@ -174,12 +174,12 @@ export function TradeSheet({
     setSubmitting(true);
     try {
       const res = isSupabaseClubTrade
-        ? await executeSupabaseTrade(side, selectedEntity.id, shares)
-        : executeTradeByShares(side, selectedEntity.kind, selectedEntity.id, shares);
+        ? await executeSupabaseTrade(tradeSide, selectedEntity.id, shares)
+        : executeTradeByShares(tradeSide, selectedEntity.kind, selectedEntity.id, shares);
       if (res.ok) {
         pushToast({
           tone: 'success',
-          title: `${side === 'buy' ? 'Bought' : 'Sold'} ${res.shares} ${selectedEntity.shortName} ${res.shares === 1 ? 'share' : 'shares'}`,
+          title: `${tradeSide === 'buy' ? 'Bought' : 'Sold'} ${res.shares} ${selectedEntity.shortName} ${res.shares === 1 ? 'share' : 'shares'}`,
           body: `Filled @ $${res.price.toFixed(2)} • Total $${res.total.toFixed(2)} • New cash $${res.newCash.toFixed(2)}`,
         });
         onClose();
@@ -202,16 +202,19 @@ export function TradeSheet({
     <Sheet
       open={open} onClose={onClose}
       title={
-        <span className="flex items-center gap-2">
-          {side === 'buy' ? <ArrowUp size={18} className="text-success-500" /> : <ArrowDown size={18} className="text-error-500" />}
-          {side === 'buy' ? 'Buy' : 'Sell'} {entity.shortName}
+        <span className="grid gap-2">
+          <span className="flex items-center gap-2">
+            {tradeSide === 'buy' ? <ArrowUp size={18} className="text-success-500" /> : <ArrowDown size={18} className="text-error-500" />}
+            Trade {entity.shortName}
+          </span>
+          <UiModeControl value={uiMode} onChange={setUiMode} ariaLabel="Trading mode" />
         </span>
       }
       footer={
         needsLogin
           ? <Button block size="lg" onClick={() => { onClose(); navigate('auth'); }}>Sign in to trade</Button>
-          : <Button block size="lg" variant={side === 'buy' ? 'success' : 'danger'} disabled={!valid || submitting} onClick={() => void confirm()}>
-            {submitting ? 'Submitting…' : side === 'buy' ? `Buy ${shares > 0 ? shares : ''} ${shares === 1 ? 'share' : 'shares'}` : 'Confirm sell'}
+          : <Button block size="lg" variant={tradeSide === 'buy' ? 'success' : 'danger'} disabled={!valid || submitting} onClick={() => void confirm()}>
+            {submitting ? 'Submitting…' : tradeSide === 'buy' ? `Buy ${shares > 0 ? shares : ''} ${shares === 1 ? 'share' : 'shares'}` : 'Confirm sell'}
           </Button>
       }
     >
@@ -221,6 +224,20 @@ export function TradeSheet({
           <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">You can browse the market without an account. Sign in to buy or sell shares.</p>
         </div>
       ) : <>
+      <div role="radiogroup" aria-label="Order side" className="grid grid-cols-2 gap-2 mb-4">
+        {(['buy', 'sell'] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={tradeSide === value}
+            onClick={() => setTradeSide(value)}
+            className={`tap tap-scale min-h-11 rounded-xl font-semibold ${tradeSide === value ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300' : 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300'}`}
+          >
+            {value === 'buy' ? 'Buy' : 'Sell'}
+          </button>
+        ))}
+      </div>
       {/* entity header */}
       <div className="flex items-center gap-3 p-3 rounded-xl bg-ink-50 dark:bg-ink-800/50 mb-4">
         <ClubLogo abbr={entity.abbr} color={entity.brandColor} color2={entity.brandColor2} size={40} />
@@ -242,7 +259,7 @@ export function TradeSheet({
         <Wallet size={14} className="text-ink-400" />
         <span className="text-ink-500 dark:text-ink-400">Cash:</span>
         <span className="font-semibold tabular">${portfolio.cash.toFixed(2)}</span>
-        {side === 'sell' && (
+        {tradeSide === 'sell' && (
           <>
             <span className="text-ink-300">·</span>
             <span className="text-ink-500 dark:text-ink-400">You own:</span>
@@ -299,32 +316,8 @@ export function TradeSheet({
       </div>
       {quantityMessage && <p role="status" className="mt-1.5 text-xs text-warning-600">{quantityMessage}</p>}
 
-      {SHOW_QUICK_PICKS && (
-        <div className="mt-2.5 flex gap-2">
-          {[10, 100].map((q) => (
-            <button
-              key={q}
-              onClick={() => setClampedQuantity(shares + q)}
-              className="tap tap-scale h-9 px-3 rounded-lg text-sm font-semibold bg-ink-100 dark:bg-ink-800 text-ink-600 dark:text-ink-300"
-            >
-              +{q}
-            </button>
-          ))}
-          <button onClick={() => setClampedQuantity(maximum)} className="tap tap-scale h-9 px-3 rounded-lg text-sm font-semibold bg-ink-100 dark:bg-ink-800 text-ink-600 dark:text-ink-300">Max</button>
-        </div>
-      )}
-
-      {SHOW_QUICK_PICKS && side === 'sell' && (
-        <button
-          onClick={() => setClampedQuantity(maximum)}
-          className="tap tap-scale mt-2.5 w-full h-9 rounded-lg bg-ink-100 dark:bg-ink-800 text-sm font-semibold text-ink-600 dark:text-ink-300"
-        >
-          Sell all ({maxSellShares} {label} = ${maxSellValue.toFixed(2)})
-        </button>
-      )}
-
       {/* live calculation */}
-      <div className="mt-4 p-3.5 rounded-2xl border border-ink-100 dark:border-ink-800 space-y-2">
+      {uiMode === 'advanced' && <div className="mt-4 p-3.5 rounded-2xl border border-ink-100 dark:border-ink-800 space-y-2">
         <Row label="Shares" value={`${shares}`} />
         <Row label="Est. price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${price.toFixed(2)}`} />
         <Row label="Estimated total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `$${cost.toFixed(2)}`} strong />
@@ -332,23 +325,28 @@ export function TradeSheet({
         {isSupabaseClubTrade && !marketConfigReady && (
           <p role="alert" className="text-xs text-error-600 font-semibold">Market pricing configuration unavailable; orders are disabled.</p>
         )}
-        {side === 'buy' && shares > entity.sharesAvailable && (
+        {tradeSide === 'buy' && shares > entity.sharesAvailable && (
           <p className="text-xs text-error-600 font-semibold">Only {entity.sharesAvailable} {label} available on the market.</p>
         )}
-        {side === 'buy' && cost > portfolio.cash && (
+        {tradeSide === 'buy' && cost > portfolio.cash && (
           <p className="text-xs text-error-600 font-semibold">Not enough cash. Balance: ${portfolio.cash.toFixed(2)}.</p>
         )}
-        {side === 'sell' && shares > maxSellShares && (
+        {tradeSide === 'sell' && shares > maxSellShares && (
           <p className="text-xs text-error-600 font-semibold">You only own {maxSellShares} {label}.</p>
         )}
-        {!isSupabaseClubTrade && side === 'buy' && valid && (
+        {!isSupabaseClubTrade && tradeSide === 'buy' && valid && (
           <p className="text-xs text-success-600 font-semibold pt-1 border-t border-ink-100 dark:border-ink-800">
             After this buy: {entity.sharesAvailable - shares} left → estimated new price ≈ ${applyTradeImpact(entity, shares, 'buy').price.toFixed(2)}
           </p>
         )}
-      </div>
+      </div>}
 
-      {side === 'buy' && holding && (
+      {uiMode === 'simple' ? (
+        <div className="mt-4 space-y-2">
+          <Row label="Estimated total" value={`$${cost.toFixed(2)}`} strong />
+          <p className="text-xs text-ink-500 dark:text-ink-400 text-center">Instant trade at the quoted price. No buyer needed.</p>
+        </div>
+      ) : tradeSide === 'buy' && holding && (
         <p className="mt-3 text-xs text-ink-400 text-center">
           You already own <Badge tone="brand">{holding.shares} {label}</Badge> @ avg ${holding.avgBuyPrice.toFixed(2)}.
         </p>

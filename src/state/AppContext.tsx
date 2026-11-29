@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { TRADING, PERSIST_STATE, MARKET, USE_SUPABASE } from '../config';
 import type {
   Club, Holding, Player, Portfolio, Screen, Toast, Tradable,
-  TradeRecord, TradeResult, TradeSide, TradableKind,
+  TradeRecord, TradeResult, TradeSide, TradableKind, UiMode,
 } from '../types';
 import { computePrice, costForShares, round2, sharesForAmount } from '../lib/pricing';
 import { applyTradeImpact, askPrice, bidPrice, tickMarket } from '../lib/market';
@@ -35,6 +35,8 @@ interface AppState {
   // theme
   dark: boolean;
   toggleDark: () => void;
+  uiMode: UiMode;
+  setUiMode: (mode: UiMode) => void;
 
   // markets — working copies so trades mutate available shares & price
   clubs: Club[];
@@ -96,6 +98,14 @@ const STORAGE_KEYS = {
   portfolio: 'fx2_portfolio',
 } as const;
 
+function loadUiMode(): UiMode {
+  try {
+    return localStorage.getItem('fx2_ui_mode') === 'advanced' ? 'advanced' : 'simple';
+  } catch {
+    return 'simple';
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const [screen, setScreen] = useState<Screen>(() => loadPersisted<Screen>(STORAGE_KEYS.screen, 'splash'));
@@ -104,6 +114,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useState<boolean>(() => loadPersisted<boolean>(STORAGE_KEYS.onboarded, false));
   const [dark, setDark] = useState<boolean>(() => loadPersisted<boolean>(STORAGE_KEYS.dark, false));
+  const [uiMode, setUiModeState] = useState<UiMode>(loadUiMode);
   const [clubs, setClubs] = useState<Club[]>(() => loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS));
   const [players, setPlayers] = useState<Player[]>(() => loadPersisted<Player[]>(STORAGE_KEYS.players, []));
   const [marketError, setMarketError] = useState<string | null>(null);
@@ -125,6 +136,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => savePersisted(STORAGE_KEYS.screen, screen), [screen]);
   useEffect(() => savePersisted(STORAGE_KEYS.onboarded, onboarded), [onboarded]);
   useEffect(() => savePersisted(STORAGE_KEYS.dark, dark), [dark]);
+  useEffect(() => {
+    try {
+      localStorage.setItem('fx2_ui_mode', uiMode);
+    } catch {
+      // The selected mode still works for this session without storage.
+    }
+  }, [uiMode]);
   useEffect(() => savePersisted(STORAGE_KEYS.clubs, clubs), [clubs]);
   useEffect(() => savePersisted(STORAGE_KEYS.players, players), [players]);
   useEffect(() => {
@@ -298,6 +316,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const completeOnboarding = () => setOnboarded(true);
   const toggleDark = () => setDark((d) => !d);
+  const setUiMode = (mode: UiMode) => setUiModeState(mode);
 
   const getClub = (id: string) => clubs.find((c) => c.id === id) ?? MOCK_CLUBS_BY_ID[id];
   const getPlayer = (id: string) => players.find((p) => p.id === id) ?? NWSL_PLAYERS_BY_ID[id];
@@ -503,14 +522,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppState>(() => ({
     screen, selectedLeagueId, selectedClubId, selectedPlayerId, navigate,
     onboarded, completeOnboarding,
-    dark, toggleDark,
+    dark, toggleDark, uiMode, setUiMode,
     clubs, players, marketError, marketSpread, marketSupplyDepth, marketImpactCap, getClub, getPlayer, getTradable,
     portfolio, cash: portfolio.cash, trades, portfolioLoading, portfolioError, refreshPortfolio,
     watchlistIds, watchlistLoading, toggleWatchlist,
     executeTrade, executeTradeByShares, executeSupabaseTrade,
     toasts, pushToast, dismissToast,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, marketSpread, marketSupplyDepth, marketImpactCap, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, watchlistIds, watchlistLoading, toasts]);
+  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, uiMode, clubs, players, marketError, marketSpread, marketSupplyDepth, marketImpactCap, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, watchlistIds, watchlistLoading, toasts]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -10,6 +10,8 @@ const app = vi.hoisted(() => ({
   marketSpread: 0.002,
   marketSupplyDepth: 5000,
   marketImpactCap: 0.05,
+  uiMode: 'simple' as 'simple' | 'advanced',
+  setUiMode: vi.fn((mode: 'simple' | 'advanced') => { app.uiMode = mode; }),
   pushToast: vi.fn(),
   navigate: vi.fn(),
 }));
@@ -52,6 +54,7 @@ describe('TradeSheet quantity stepper', () => {
     vi.clearAllMocks();
     app.portfolio.cash = 100;
     app.portfolio.holdings = [];
+    app.uiMode = 'simple';
   });
 
   afterEach(() => {
@@ -121,6 +124,7 @@ describe('TradeSheet quantity stepper', () => {
   });
 
   it('disables controls at quantity bounds, exposes labels, and shows estimates', () => {
+    app.uiMode = 'advanced';
     renderSheet();
     const decrease = screen.getByRole('button', { name: 'Decrease shares' });
     const increase = screen.getByRole('button', { name: 'Increase shares' });
@@ -139,8 +143,30 @@ describe('TradeSheet quantity stepper', () => {
     app.portfolio.cash = 1000;
     app.marketSupplyDepth = 1000;
     app.marketImpactCap = 0.03;
+    app.uiMode = 'advanced';
     renderSheet();
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Shares' }), { target: { value: '10' } });
     expect(screen.getByText('1.00%')).toBeTruthy();
+  });
+
+  it('shows accessible mode and side controls and hides advanced estimates in simple mode', () => {
+    renderSheet();
+    expect(screen.getByRole('radiogroup', { name: 'Trading mode' })).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Order side' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Simple' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByText('Estimated price impact')).toBeNull();
+    expect(screen.getByText('Instant trade at the quoted price. No buyer needed.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+    expect(app.setUiMode).toHaveBeenCalledWith('advanced');
+  });
+
+  it('keeps entered shares when switching modes', () => {
+    app.portfolio.cash = 1000;
+    renderSheet();
+    const quantity = screen.getByRole('spinbutton', { name: 'Shares' });
+    fireEvent.change(quantity, { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }));
+    expect((quantity as HTMLInputElement).value).toBe('5');
   });
 });

@@ -20,10 +20,11 @@ import {
   type PortfolioHistoryRange,
 } from '../data/supabase';
 import type { TradeRecord } from '../types';
+import { UiModeControl } from '../components/UiModeControl';
 
 export function ProfileScreen() {
   const { user, displayName, signOut } = useAuth();
-  const { navigate, portfolio, getClub, marketSpread, dark, toggleDark, toggleWatchlist, portfolioLoading, portfolioError, refreshPortfolio } = useApp();
+  const { navigate, portfolio, getClub, marketSpread, dark, toggleDark, uiMode, setUiMode, toggleWatchlist, portfolioLoading, portfolioError, refreshPortfolio } = useApp();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [joinedAt, setJoinedAt] = useState<string | null>(null);
@@ -371,6 +372,10 @@ export function ProfileScreen() {
 
         <section className="mt-5 card p-4">
           <h2 className="font-display font-bold text-sm mb-3 flex items-center gap-2"><Settings size={15} /> Settings</h2>
+          <div className="mb-4">
+            <p className="mb-2 text-sm font-semibold">Trading mode</p>
+            <UiModeControl value={uiMode} onChange={setUiMode} ariaLabel="Trading mode setting" />
+          </div>
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-semibold">{dark ? 'Dark theme' : 'Light theme'}</span>
             <Button size="sm" variant="outline" onClick={toggleDark}>{dark ? 'Switch to light' : 'Switch to dark'}</Button>

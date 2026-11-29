@@ -133,6 +133,7 @@ export interface Portfolio {
 }
 
 export type TradeSide = 'buy' | 'sell';
+export type UiMode = 'simple' | 'advanced';
 
 export interface TradeRecord {
   id: number;
