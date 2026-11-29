@@ -75,6 +75,11 @@ export interface Club extends Tradable {
   displayName: string;
   leagueId: LeagueId;
   city: string;
+  valuationUsd?: number;
+  valuationConfidence?: string;
+  firstSeason?: number | null;
+  finalRank?: number | null;
+  data?: Record<string, unknown>;
   // real-world info (sourced from Wikipedia / club pages)
   stadium: string;
   stadiumCapacity: number | null;

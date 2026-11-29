@@ -15,7 +15,7 @@ import { Flag } from '../components/Flag';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 
 export function LeagueHomeScreen() {
-  const { clubs, navigate, selectedLeagueId } = useApp();
+  const { clubs, navigate, selectedLeagueId, marketError } = useApp();
   const [league, setLeague] = useState<League | null>(null);
   const [tab, setTab] = useState<'standings' | 'market'>('standings');
   const [query, setQuery] = useState('');
@@ -59,6 +59,7 @@ export function LeagueHomeScreen() {
       />
 
       {leagueOpen && <LeagueSwitcher onClose={() => setLeagueOpen(false)} />}
+      {marketError && <p role="alert" className="mx-4 mt-3 rounded-xl bg-error-100 dark:bg-error-500/10 px-3 py-2 text-xs text-error-700 dark:text-error-400">{marketError}</p>}
 
       <div className="sticky top-14 z-20 bg-white/90 dark:bg-ink-950/90 backdrop-blur-lg px-4 pt-3 pb-2">
         <div className="flex gap-1 p-1 bg-ink-100 dark:bg-ink-800 rounded-xl">

@@ -5,7 +5,7 @@
 // the same portfolio list and trade execution path serve clubs and players.
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { TRADING, PERSIST_STATE, MARKET } from '../config';
+import { TRADING, PERSIST_STATE, MARKET, USE_SUPABASE } from '../config';
 import type {
   Club, Holding, Player, Portfolio, Screen, Toast, Tradable,
   TradeResult, TradeSide, TradableKind,
@@ -16,6 +16,8 @@ import {
   MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
 import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
+import { fetchClubsWithLatestPrices, fetchLatestPrices } from '../data/supabase';
+import { getSupabaseClient } from '../lib/supabase';
 
 interface AppState {
   // navigation
@@ -36,6 +38,7 @@ interface AppState {
   // markets — working copies so trades mutate available shares & price
   clubs: Club[];
   players: Player[];
+  marketError: string | null;
   getClub: (id: string) => Club | undefined;
   getPlayer: (id: string) => Player | undefined;
   getTradable: (kind: TradableKind, id: string) => Tradable | undefined;
@@ -88,6 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState<boolean>(() => loadPersisted<boolean>(STORAGE_KEYS.dark, false));
   const [clubs, setClubs] = useState<Club[]>(() => loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS));
   const [players, setPlayers] = useState<Player[]>(() => loadPersisted<Player[]>(STORAGE_KEYS.players, []));
+  const [marketError, setMarketError] = useState<string | null>(null);
   const [portfolio, setPortfolio] = useState<Portfolio>(() => {
     const stored = loadPersisted<Portfolio>(STORAGE_KEYS.portfolio, START_PORTFOLIO);
     return { ...stored, holdings: stored.holdings.filter((holding) => holding.kind === 'club') };
@@ -107,6 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [dark]);
 
   useEffect(() => {
+    if (USE_SUPABASE) return;
     const timer = window.setInterval(() => {
       setClubs((prev) => prev.map((club) => {
         const next = tickMarket(club);
@@ -118,6 +123,71 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }));
     }, MARKET.NOISE_TICK_MS);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!USE_SUPABASE) return;
+
+    let active = true;
+    let pollingTimer: number | undefined;
+    let channelSubscribed = false;
+
+    const reportMarketError = (error: unknown) => {
+      if (active) setMarketError(error instanceof Error ? error.message : 'Unable to load current market data.');
+    };
+
+    const applyPrice = (clubId: string, value: number, timestamp = Date.now()) => {
+      if (!Number.isFinite(value) || value <= 0) return;
+      setClubs((current) => current.map((club) => (
+        club.id === clubId
+          ? { ...club, currentPrice: value, priceHistory: pushTickAt(club.priceHistory, value, timestamp) }
+          : club
+      )));
+    };
+
+    const refreshPrices = async () => {
+      const prices = await fetchLatestPrices();
+      if (!active) return;
+      for (const row of prices) applyPrice(row.club_id, Number(row.price), Date.parse(row.created_at));
+      setMarketError(null);
+    };
+
+    const startPolling = () => {
+      if (!active || pollingTimer !== undefined) return;
+      void refreshPrices().catch(reportMarketError);
+      pollingTimer = window.setInterval(() => {
+        void refreshPrices().catch(reportMarketError);
+      }, 30_000);
+    };
+
+    void fetchClubsWithLatestPrices()
+      .then((loadedClubs) => { if (active) setClubs(loadedClubs); })
+      .catch(reportMarketError);
+
+    const channel = getSupabaseClient()
+      .channel('public-price-ticks')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'price_ticks' }, (payload) => {
+        const tick = payload.new as { club_id?: string; price?: number | string; created_at?: string };
+        if (tick.club_id && tick.price !== undefined) {
+          applyPrice(tick.club_id, Number(tick.price), tick.created_at ? Date.parse(tick.created_at) : Date.now());
+        }
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          channelSubscribed = true;
+          if (pollingTimer !== undefined) window.clearInterval(pollingTimer);
+          pollingTimer = undefined;
+        } else if (channelSubscribed || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          channelSubscribed = false;
+          startPolling();
+        }
+      });
+
+    return () => {
+      active = false;
+      if (pollingTimer !== undefined) window.clearInterval(pollingTimer);
+      void getSupabaseClient().removeChannel(channel);
+    };
   }, []);
 
   const navigate = (next: Screen, opts?: { clubId?: string; leagueId?: string; playerId?: string }) => {
@@ -230,19 +300,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     screen, selectedLeagueId, selectedClubId, selectedPlayerId, navigate,
     onboarded, completeOnboarding,
     dark, toggleDark,
-    clubs, players, getClub, getPlayer, getTradable,
+    clubs, players, marketError, getClub, getPlayer, getTradable,
     portfolio, cash: portfolio.cash,
     executeTrade, executeTradeByShares,
     toasts, pushToast, dismissToast,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, portfolio, toasts]);
+  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, portfolio, toasts]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 function pushTick(history: { t: number; p: number }[], price: number) {
+  return pushTickAt(history, price, Date.now());
+}
+
+function pushTickAt(history: { t: number; p: number }[], price: number, timestamp: number) {
   const next = history.slice(-29);
-  next.push({ t: Date.now(), p: round2(price) });
+  next.push({ t: timestamp, p: round2(price) });
   return next;
 }
 

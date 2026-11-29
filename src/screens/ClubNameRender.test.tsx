@@ -10,6 +10,21 @@ import rawData from '../data/futbolx_data.json';
 
 vi.mock('../lib/supabase', () => ({
   getSupabaseClient: () => ({
+    from: (table: string) => {
+      const result = { data: table === 'clubs' || table === 'latest_prices' ? [] : null, error: null };
+      const query = {
+        select: () => query,
+        eq: () => query,
+        maybeSingle: async () => ({ data: null, error: null }),
+        then: (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject),
+      };
+      return query;
+    },
+    channel: () => {
+      const channel = { on: () => channel, subscribe: () => channel };
+      return channel;
+    },
+    removeChannel: async () => 'ok',
     auth: {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
       getSession: async () => ({ data: { session: null }, error: null }),
