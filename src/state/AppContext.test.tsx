@@ -34,6 +34,7 @@ describe('AppProvider trading state', () => {
     act(() => {
       expect(app.executeTradeByShares('buy', 'club', 'AC', 1000).ok).toBe(false);
       expect(app.executeTradeByShares('sell', 'club', 'BAY', 1).message).toContain('do not own');
+      expect(app.executeTradeByShares('buy', 'player', 'AC-p0', 1).ok).toBe(false);
     });
 
     act(() => {});
@@ -48,5 +49,26 @@ describe('AppProvider trading state', () => {
     const holding = reloaded.portfolio.holdings.find((entry) => entry.kind === 'club' && entry.refId === 'AC')!;
     const netWorth = reloaded.portfolio.cash + bidPrice(reloadedClub) * holding.shares;
     expect(netWorth).toBeGreaterThan(0);
+  });
+
+  it('ignores unversioned localStorage keys and uses fx2 storage', () => {
+    localStorage.clear();
+    localStorage.setItem('fx_screen', JSON.stringify('portfolio'));
+    localStorage.setItem('fx_onboarded', JSON.stringify(true));
+    localStorage.setItem('fx_dark', JSON.stringify(true));
+    localStorage.setItem('fx_portfolio', JSON.stringify({
+      cash: 1,
+      holdings: [{ kind: 'player', refId: 'AC-p0', shares: 999, avgBuyPrice: 1 }],
+    }));
+
+    let app!: ReturnType<typeof useApp>;
+    const Capture = capture((value) => { app = value; });
+    render(<AppProvider><Capture /></AppProvider>);
+
+    expect(app.screen).toBe('splash');
+    expect(app.onboarded).toBe(false);
+    expect(app.dark).toBe(false);
+    expect(app.portfolio.cash).toBe(10000);
+    expect(app.portfolio.holdings).toEqual([]);
   });
 });

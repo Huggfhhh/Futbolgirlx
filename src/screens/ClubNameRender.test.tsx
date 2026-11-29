@@ -22,6 +22,15 @@ function Navigate({ screen }: { screen: 'league-home' | 'club-detail' | 'portfol
 }
 
 describe('official club name hiding', () => {
+  it('shows no official club name in club, stadium or sponsor text on club detail', () => {
+    localStorage.clear();
+    const view = render(<AppProvider><Navigate screen="club-detail" /></AppProvider>);
+    for (const club of rawData.clubs) {
+      expect(view.container.textContent).not.toContain(club.name);
+    }
+    view.unmount();
+  });
+
   it('shows no official club name on market, club, or portfolio screens', () => {
     localStorage.clear();
     for (const screen of ['league-home', 'club-detail', 'portfolio'] as const) {

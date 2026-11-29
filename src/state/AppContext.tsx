@@ -13,8 +13,9 @@ import type {
 import { computePrice, costForShares, round2, sharesForAmount } from '../lib/pricing';
 import { applyTradeImpact, askPrice, bidPrice, tickMarket } from '../lib/market';
 import {
-  MOCK_CLUBS, MOCK_PLAYERS, MOCK_CLUBS_BY_ID, MOCK_PLAYERS_BY_ID,
+  MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
+import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
 
 interface AppState {
   // navigation
@@ -69,24 +70,36 @@ function savePersisted<T>(key: string, val: T) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
 }
 
+const STORAGE_KEYS = {
+  screen: 'fx2_screen',
+  onboarded: 'fx2_onboarded',
+  dark: 'fx2_dark',
+  clubs: 'fx2_clubs',
+  players: 'fx2_players',
+  portfolio: 'fx2_portfolio',
+} as const;
+
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [screen, setScreen] = useState<Screen>(() => loadPersisted<Screen>('fx_screen', 'splash'));
+  const [screen, setScreen] = useState<Screen>(() => loadPersisted<Screen>(STORAGE_KEYS.screen, 'splash'));
   const [selectedLeagueId, setSelectedLeagueId] = useState<string>('nwsl');
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
-  const [onboarded, setOnboarded] = useState<boolean>(() => loadPersisted<boolean>('fx_onboarded', false));
-  const [dark, setDark] = useState<boolean>(() => loadPersisted<boolean>('fx_dark', false));
-  const [clubs, setClubs] = useState<Club[]>(() => loadPersisted<Club[]>('fx_clubs', MOCK_CLUBS));
-  const [players, setPlayers] = useState<Player[]>(() => loadPersisted<Player[]>('fx_players', MOCK_PLAYERS));
-  const [portfolio, setPortfolio] = useState<Portfolio>(() => loadPersisted<Portfolio>('fx_portfolio', START_PORTFOLIO));
+  const [onboarded, setOnboarded] = useState<boolean>(() => loadPersisted<boolean>(STORAGE_KEYS.onboarded, false));
+  const [dark, setDark] = useState<boolean>(() => loadPersisted<boolean>(STORAGE_KEYS.dark, false));
+  const [clubs, setClubs] = useState<Club[]>(() => loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS));
+  const [players, setPlayers] = useState<Player[]>(() => loadPersisted<Player[]>(STORAGE_KEYS.players, []));
+  const [portfolio, setPortfolio] = useState<Portfolio>(() => {
+    const stored = loadPersisted<Portfolio>(STORAGE_KEYS.portfolio, START_PORTFOLIO);
+    return { ...stored, holdings: stored.holdings.filter((holding) => holding.kind === 'club') };
+  });
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  useEffect(() => savePersisted('fx_screen', screen), [screen]);
-  useEffect(() => savePersisted('fx_onboarded', onboarded), [onboarded]);
-  useEffect(() => savePersisted('fx_dark', dark), [dark]);
-  useEffect(() => savePersisted('fx_clubs', clubs), [clubs]);
-  useEffect(() => savePersisted('fx_players', players), [players]);
-  useEffect(() => savePersisted('fx_portfolio', portfolio), [portfolio]);
+  useEffect(() => savePersisted(STORAGE_KEYS.screen, screen), [screen]);
+  useEffect(() => savePersisted(STORAGE_KEYS.onboarded, onboarded), [onboarded]);
+  useEffect(() => savePersisted(STORAGE_KEYS.dark, dark), [dark]);
+  useEffect(() => savePersisted(STORAGE_KEYS.clubs, clubs), [clubs]);
+  useEffect(() => savePersisted(STORAGE_KEYS.players, players), [players]);
+  useEffect(() => savePersisted(STORAGE_KEYS.portfolio, portfolio), [portfolio]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -119,7 +132,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toggleDark = () => setDark((d) => !d);
 
   const getClub = (id: string) => clubs.find((c) => c.id === id) ?? MOCK_CLUBS_BY_ID[id];
-  const getPlayer = (id: string) => players.find((p) => p.id === id) ?? MOCK_PLAYERS_BY_ID[id];
+  const getPlayer = (id: string) => players.find((p) => p.id === id) ?? NWSL_PLAYERS_BY_ID[id];
   const getTradable = (kind: TradableKind, id: string): Tradable | undefined => {
     if (kind === 'club') { const c = getClub(id); return c ? { ...c } : undefined; }
     const p = getPlayer(id);
@@ -149,6 +162,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   function executeTradeByShares(side: TradeSide, kind: TradableKind, refId: string, shares: number): TradeResult {
     const entity = getTradable(kind, refId);
     if (!entity) return fail(side, kind, refId, 'Entity not found.');
+    if (kind === 'player') return fail(side, kind, refId, 'Player trading is disabled for the NWSL.');
     if (shares <= 0) return fail(side, kind, refId, 'Enter an amount greater than zero.');
 
     if (side === 'buy') {
@@ -170,7 +184,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const avg = round2(totalCost / totalShares);
           holdings = prev.holdings.map((x) => (x.kind === kind && x.refId === refId ? { ...x, shares: totalShares, avgBuyPrice: avg } : x));
         } else {
-          holdings = [...prev.holdings, { kind, refId, parentId: kind === 'player' ? (entity as Player).clubId : undefined, shares, avgBuyPrice: price }];
+          holdings = [...prev.holdings, { kind, refId, shares, avgBuyPrice: price }];
         }
         return { cash: round2(prev.cash - total), holdings };
       });
