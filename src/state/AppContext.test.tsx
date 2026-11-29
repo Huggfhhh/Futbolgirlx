@@ -1,7 +1,13 @@
 import { act, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from './AppContext';
+import { AuthProvider } from './AuthContext';
 import { askPrice, bidPrice } from '../lib/market';
+
+vi.mock('../config', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../config')>(),
+  USE_SUPABASE: false,
+}));
 
 vi.mock('../lib/supabase', () => ({
   getSupabaseClient: () => ({
@@ -36,7 +42,7 @@ describe('AppProvider trading state', () => {
     localStorage.clear();
     let app!: ReturnType<typeof useApp>;
     const Capture = capture((value) => { app = value; });
-    const first = render(<AppProvider><Capture /></AppProvider>);
+    const first = render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
 
     const club = app.clubs.find((entry) => entry.id === 'AC')!;
     let result: ReturnType<typeof app.executeTradeByShares>;
@@ -63,7 +69,7 @@ describe('AppProvider trading state', () => {
 
     let reloaded!: ReturnType<typeof useApp>;
     const ReloadCapture = capture((value) => { reloaded = value; });
-    render(<AppProvider><ReloadCapture /></AppProvider>);
+    render(<AuthProvider><AppProvider><ReloadCapture /></AppProvider></AuthProvider>);
     expect(reloaded.portfolio.holdings.find((holding) => holding.kind === 'club' && holding.refId === 'AC')?.shares).toBe(50);
 
     const reloadedClub = reloaded.clubs.find((entry) => entry.id === 'AC')!;
@@ -84,7 +90,7 @@ describe('AppProvider trading state', () => {
 
     let app!: ReturnType<typeof useApp>;
     const Capture = capture((value) => { app = value; });
-    render(<AppProvider><Capture /></AppProvider>);
+    render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
 
     expect(app.screen).toBe('splash');
     expect(app.onboarded).toBe(false);

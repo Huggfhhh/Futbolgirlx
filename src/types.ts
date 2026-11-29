@@ -132,6 +132,16 @@ export interface Portfolio {
 
 export type TradeSide = 'buy' | 'sell';
 
+export interface TradeRecord {
+  id: number;
+  club_id: string;
+  side: TradeSide;
+  qty: number;
+  price: number;
+  total: number;
+  created_at: string;
+}
+
 export interface TradeResult {
   ok: boolean;
   side: TradeSide;

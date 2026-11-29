@@ -17,6 +17,10 @@ import type { Screen } from '../types';
 import { dataService } from '../data';
 import { useEffect } from 'react';
 import type { League } from '../types';
+import { USE_SUPABASE } from '../config';
+import { useAuth } from '../state/AuthContext';
+import { computePrice } from '../lib/pricing';
+import { bidPrice } from '../lib/market';
 
 interface Feature {
   key: Screen;
@@ -45,17 +49,22 @@ const toneClasses: Record<Feature['tone'], string> = {
 };
 
 export function LandingScreen() {
-  const { navigate, portfolio, clubs } = useApp();
+  const { navigate, portfolio, clubs, marketSpread, marketError, portfolioLoading } = useApp();
+  const { user } = useAuth();
   const [leagues, setLeagues] = useState<League[]>([]);
 
   useEffect(() => { dataService.listLeagues().then(setLeagues); }, []);
 
   const liveLeagues = leagues.filter((l) => l.active);
   const soonLeagues = leagues.filter((l) => !l.active);
-  const totalValue = portfolio.cash + portfolio.holdings.reduce((s, h) => {
-    const e = h.kind === 'club' ? clubs.find((c) => c.id === h.refId) : undefined;
-    return s + (e ? e.basePrice * h.shares : 0);
-  }, 0);
+  const canShowPortfolio = !USE_SUPABASE || Boolean(user);
+  const totalValue = canShowPortfolio && !portfolioLoading && (!USE_SUPABASE || marketSpread !== null)
+    ? portfolio.cash + portfolio.holdings.reduce((sum, holding) => {
+      const club = holding.kind === 'club' ? clubs.find((entry) => entry.id === holding.refId) : undefined;
+      const bid = club ? (USE_SUPABASE ? computePrice(club) * (1 - marketSpread! / 2) : bidPrice(club)) : 0;
+      return sum + bid * holding.shares;
+    }, 0)
+    : null;
 
   return (
     <div className="min-h-screen bg-ink-50 dark:bg-ink-950 pb-20">
@@ -124,8 +133,18 @@ export function LandingScreen() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-[11px] text-ink-400 uppercase font-semibold tracking-wide">Portfolio value</p>
-            <p className="font-display font-extrabold text-xl tabular leading-tight">${totalValue.toFixed(2)}</p>
-            <p className="text-[11px] text-ink-400">{portfolio.holdings.length} holdings · ${portfolio.cash.toFixed(0)} cash</p>
+            <p className="font-display font-extrabold text-xl tabular leading-tight">
+              {totalValue === null
+                ? !canShowPortfolio ? 'Sign in to view' : marketError ?? 'Loading portfolio…'
+                : `$${totalValue.toFixed(2)}`}
+            </p>
+            <p className="text-[11px] text-ink-400">
+              {!canShowPortfolio
+                ? 'Your balance and holdings are private'
+                : portfolioLoading || (USE_SUPABASE && marketSpread === null)
+                  ? 'Loading your private portfolio…'
+                  : `${portfolio.holdings.length} holdings · $${portfolio.cash.toFixed(0)} cash`}
+            </p>
           </div>
           <ChevronRight size={18} className="text-ink-300" />
         </button>

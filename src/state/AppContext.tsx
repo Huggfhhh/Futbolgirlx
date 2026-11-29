@@ -4,11 +4,11 @@
 // Holdings are generalized (Prompt 10): a Holding carries `kind` + `refId` so
 // the same portfolio list and trade execution path serve clubs and players.
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TRADING, PERSIST_STATE, MARKET, USE_SUPABASE } from '../config';
 import type {
   Club, Holding, Player, Portfolio, Screen, Toast, Tradable,
-  TradeResult, TradeSide, TradableKind,
+  TradeRecord, TradeResult, TradeSide, TradableKind,
 } from '../types';
 import { computePrice, costForShares, round2, sharesForAmount } from '../lib/pricing';
 import { applyTradeImpact, askPrice, bidPrice, tickMarket } from '../lib/market';
@@ -16,8 +16,9 @@ import {
   MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
 import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
-import { fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketSpread } from '../data/supabase';
+import { fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketSpread, fetchUserPortfolio } from '../data/supabase';
 import { getSupabaseClient } from '../lib/supabase';
+import { useAuth } from './AuthContext';
 
 interface AppState {
   // navigation
@@ -47,6 +48,10 @@ interface AppState {
   // portfolio
   portfolio: Portfolio;
   cash: number;
+  trades: TradeRecord[];
+  portfolioLoading: boolean;
+  portfolioError: string | null;
+  refreshPortfolio: () => Promise<void>;
 
   // trading (kind-aware)
   executeTrade: (side: TradeSide, kind: TradableKind, refId: string, amountDollars: number) => TradeResult;
@@ -85,6 +90,7 @@ const STORAGE_KEYS = {
 } as const;
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
   const [screen, setScreen] = useState<Screen>(() => loadPersisted<Screen>(STORAGE_KEYS.screen, 'splash'));
   const [selectedLeagueId, setSelectedLeagueId] = useState<string>('nwsl');
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
@@ -96,9 +102,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketSpread, setMarketSpread] = useState<number | null>(USE_SUPABASE ? null : MARKET.SPREAD);
   const [portfolio, setPortfolio] = useState<Portfolio>(() => {
+    if (USE_SUPABASE) return START_PORTFOLIO;
     const stored = loadPersisted<Portfolio>(STORAGE_KEYS.portfolio, START_PORTFOLIO);
     return { ...stored, holdings: stored.holdings.filter((holding) => holding.kind === 'club') };
   });
+  const [trades, setTrades] = useState<TradeRecord[]>([]);
+  const [portfolioLoading, setPortfolioLoading] = useState(USE_SUPABASE);
+  const [portfolioError, setPortfolioError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   useEffect(() => savePersisted(STORAGE_KEYS.screen, screen), [screen]);
@@ -106,7 +116,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => savePersisted(STORAGE_KEYS.dark, dark), [dark]);
   useEffect(() => savePersisted(STORAGE_KEYS.clubs, clubs), [clubs]);
   useEffect(() => savePersisted(STORAGE_KEYS.players, players), [players]);
-  useEffect(() => savePersisted(STORAGE_KEYS.portfolio, portfolio), [portfolio]);
+  useEffect(() => {
+    if (USE_SUPABASE) {
+      localStorage.removeItem(STORAGE_KEYS.portfolio);
+      return;
+    }
+    savePersisted(STORAGE_KEYS.portfolio, portfolio);
+  }, [portfolio]);
+
+  const userId = user?.id;
+  const refreshPortfolio = useCallback(async () => {
+    if (!USE_SUPABASE || !userId) return;
+    setPortfolioLoading(true);
+    setPortfolioError(null);
+    try {
+      const result = await fetchUserPortfolio();
+      setPortfolio(result.portfolio);
+      setTrades(result.trades);
+    } catch (loadError) {
+      setPortfolioError(loadError instanceof Error ? loadError.message : 'Unable to load your portfolio.');
+    } finally {
+      setPortfolioLoading(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!USE_SUPABASE || authLoading) return;
+    if (!userId) {
+      setPortfolio(START_PORTFOLIO);
+      setTrades([]);
+      setPortfolioError(null);
+      setPortfolioLoading(false);
+      return;
+    }
+    setPortfolio(START_PORTFOLIO);
+    setTrades([]);
+    void refreshPortfolio();
+  }, [userId, authLoading, refreshPortfolio]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -363,6 +409,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         return { cash: newCash, holdings };
       });
+      setTrades((previous) => [{
+        id: Number((trade as { trade_id?: number }).trade_id ?? Date.now()),
+        club_id: clubId,
+        side,
+        qty: shares,
+        price,
+        total,
+        created_at: new Date().toISOString(),
+      }, ...previous].slice(0, 20));
       setClubs((current) => current.map((entry) => (
         entry.id === clubId
           ? { ...entry, currentPrice: newPrice, priceHistory: pushTick(entry.priceHistory, newPrice) }
@@ -379,11 +434,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     onboarded, completeOnboarding,
     dark, toggleDark,
     clubs, players, marketError, marketSpread, getClub, getPlayer, getTradable,
-    portfolio, cash: portfolio.cash,
+    portfolio, cash: portfolio.cash, trades, portfolioLoading, portfolioError, refreshPortfolio,
     executeTrade, executeTradeByShares, executeSupabaseTrade,
     toasts, pushToast, dismissToast,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, marketSpread, portfolio, toasts]);
+  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, clubs, players, marketError, marketSpread, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, toasts]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,6 +1,6 @@
 import { MOCK_CLUBS_BY_ID } from './mockData';
 import { getSupabaseClient } from '../lib/supabase';
-import type { Club, PricePoint } from '../types';
+import type { Club, Holding, Portfolio, PricePoint, TradeRecord } from '../types';
 
 const CLUB_COLUMNS = 'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,initial_price,anchor_price,final_rank,data';
 
@@ -108,4 +108,44 @@ export async function fetchMarketSpread(): Promise<number> {
   const spread = Number(data?.value);
   if (!Number.isFinite(spread) || spread < 0) throw new Error('Market spread configuration is invalid.');
   return spread;
+}
+
+export async function fetchUserPortfolio(): Promise<{ portfolio: Portfolio; trades: TradeRecord[] }> {
+  const supabase = getSupabaseClient();
+  const [walletResult, holdingsResult, tradesResult] = await Promise.all([
+    supabase.from('wallets').select('cash').maybeSingle(),
+    supabase.from('holdings').select('club_id,qty,avg_cost'),
+    supabase.from('trades').select('id,club_id,side,qty,price,total,created_at').order('created_at', { ascending: false }).limit(20),
+  ]);
+  if (walletResult.error) throw walletResult.error;
+  if (holdingsResult.error) throw holdingsResult.error;
+  if (tradesResult.error) throw tradesResult.error;
+  if (!walletResult.data) throw new Error('Your wallet could not be found.');
+
+  const holdings: Holding[] = (holdingsResult.data ?? []).map((row: { club_id: string; qty: number; avg_cost: number }) => ({
+    kind: 'club',
+    refId: row.club_id,
+    shares: Number(row.qty),
+    avgBuyPrice: Number(row.avg_cost),
+  }));
+  const trades: TradeRecord[] = (tradesResult.data ?? []).map((row: {
+    id: number;
+    club_id: string;
+    side: 'buy' | 'sell';
+    qty: number;
+    price: number;
+    total: number;
+    created_at: string;
+  }) => ({
+    ...row,
+    id: Number(row.id),
+    qty: Number(row.qty),
+    price: Number(row.price),
+    total: Number(row.total),
+  }));
+
+  return {
+    portfolio: { cash: Number(walletResult.data.cash), holdings },
+    trades,
+  };
 }

@@ -10,6 +10,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { Button, Badge, ChangePill } from '../components/ui';
 import { FooterNav } from '../components/BottomNav';
 import { bidPrice } from '../lib/market';
+import { computePrice } from '../lib/pricing';
 import type { Club, Holding, Player } from '../types';
 import { USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
@@ -32,7 +33,7 @@ interface Row {
 }
 
 export function PortfolioScreen() {
-  const { portfolio, getClub, getPlayer, navigate } = useApp();
+  const { portfolio, getClub, getPlayer, navigate, marketSpread, trades, portfolioLoading, portfolioError, refreshPortfolio, marketError } = useApp();
   const { user } = useAuth();
 
   if (USE_SUPABASE && !user) {
@@ -52,11 +53,45 @@ export function PortfolioScreen() {
     );
   }
 
+  if (USE_SUPABASE && portfolioLoading) {
+    return (
+      <Shell>
+        <ScreenHeader title="Portfolio" subtitle="Your holdings & cash" />
+        <p className="p-8 text-center text-sm text-ink-400">Loading your portfolio…</p>
+      </Shell>
+    );
+  }
+
+  if (USE_SUPABASE && marketSpread === null) {
+    return (
+      <Shell>
+        <ScreenHeader title="Portfolio" subtitle="Your holdings & cash" />
+        <p role={marketError ? 'alert' : 'status'} className={`p-8 text-center text-sm ${marketError ? 'text-error-600' : 'text-ink-400'}`}>
+          {marketError ?? 'Loading market pricing…'}
+        </p>
+      </Shell>
+    );
+  }
+
+  if (USE_SUPABASE && portfolioError) {
+    return (
+      <Shell>
+        <ScreenHeader title="Portfolio" subtitle="Your holdings & cash" />
+        <div className="p-8 text-center">
+          <p role="alert" className="text-sm text-error-600">{portfolioError}</p>
+          <Button size="sm" className="mt-4" onClick={() => void refreshPortfolio()}>Retry</Button>
+        </div>
+      </Shell>
+    );
+  }
+
   const rows: Row[] = portfolio.holdings.filter((h) => h.kind === 'club').map((h) => {
     if (h.kind === 'club') {
       const club = getClub(h.refId);
       if (!club) return null as unknown as Row;
-      const cur = bidPrice(club);
+      const cur = USE_SUPABASE
+        ? computePrice(club) * (1 - marketSpread! / 2)
+        : bidPrice(club);
       const value = cur * h.shares;
       const cost = h.avgBuyPrice * h.shares;
       return { h, club, name: club.abbr, abbr: club.abbr, c1: club.brandColor, c2: club.brandColor2, cur, value, cost, gain: value - cost, gainPct: cost > 0 ? ((value - cost) / cost) * 100 : 0, kind: 'club', refId: h.refId };
@@ -165,6 +200,26 @@ export function PortfolioScreen() {
               );
             })}
           </div>
+        )}
+
+        {USE_SUPABASE && trades.length > 0 && (
+          <section className="mt-6">
+            <h2 className="font-display font-bold text-sm mb-2.5">Recent activity</h2>
+            <div className="card divide-y divide-ink-100 dark:divide-ink-800">
+              {trades.map((trade) => (
+                <div key={trade.id} className="px-3.5 py-3 flex items-center justify-between gap-3 text-sm">
+                  <div>
+                    <p className="font-semibold">{trade.side === 'buy' ? 'Bought' : 'Sold'} {trade.qty} {trade.club_id}</p>
+                    <p className="text-xs text-ink-400">{new Date(trade.created_at).toLocaleString()}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold tabular">${trade.total.toFixed(2)}</p>
+                    <p className="text-xs text-ink-400">@ ${trade.price.toFixed(2)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         <FooterNav />
