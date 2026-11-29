@@ -16,7 +16,7 @@ Every check line should show the expected value, and each `ok, ... blocked` noti
 - Starting price = club valuation / 10,000,000 shares (`initial_price`).
 - Long-run anchor = starting price x (1 + position adjustment). The adjustment comes from the **final 2026 regular-season rank**: rank 1 gives +6% and last place gives -6%, linear in between (scaled to the league's `club_count`, so a 12-club league works the same way). **Playoff results do not affect price.**
 - Every tick: small random noise plus a pull toward the anchor. Price and anchor stay between 0.5x and 2x the starting price.
-- Orders: buys fill at the ask, sells at the bid (0.2% total spread). Each order moves the price by `qty / 150000` (max 5%); half of that also moves the anchor.
+- Orders: buys fill at the ask, sells at the bid (0.2% total spread). Each order moves the price by `qty / supply_depth` (max 5%). The long-run anchor rises or falls with total shares held by players; one `supply_depth` of shares held adds 100% before bounds.
 - All numbers live in `market_config`; change them there, not in code.
 
 ## Tickers and leagues

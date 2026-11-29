@@ -62,4 +62,11 @@ select 'B holding qty' as check, qty
 from public.holdings
 where user_id = '00000000-0000-0000-0000-000000000002'
   and club_id = 'KC';
+
+select 'shares_held reconciliation after 400 concurrent buys (expect 0)' as check,
+       count(*) as clubs_with_mismatched_shares_held
+from public.clubs c
+where c.shares_held <> coalesce((
+  select sum(h.qty) from public.holdings h where h.club_id = c.id
+), 0);
 SQL
