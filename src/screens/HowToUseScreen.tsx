@@ -1,10 +1,15 @@
 // How to Use (Section 6 of the spec).
 
+import { useState } from 'react';
 import { Search, ArrowUpCircle, ArrowDownCircle, TrendingUp, Wallet, Info } from 'lucide-react';
 import { ContentPage, Section, P, UL, LI } from './ContentPage';
 import { GLOSSARY } from '../data/glossary';
+import type { GlossaryLevel } from '../data/glossary';
 
 export function HowToUseScreen() {
+  const [glossaryLevel, setGlossaryLevel] = useState<GlossaryLevel>('basic');
+  const glossaryEntries = Object.entries(GLOSSARY).filter(([, entry]) => entry.level === glossaryLevel);
+
   return (
     <ContentPage title="How to Use" subtitle="From signup to your first trade">
       <Section>
@@ -47,7 +52,7 @@ export function HowToUseScreen() {
 
       <Section title="4. Buy shares">
         <P>
-          Tap <span className="inline-flex items-center gap-1 font-semibold text-success-600"><ArrowUpCircle size={14} /> Buy</span> at the bottom. Enter a dollar amount \u2014 you'll see the number of shares that buys at the current price, plus the estimated new price after your order. Confirm to execute. Your cash balance drops and the shares land in your portfolio.
+          Tap <span className="inline-flex items-center gap-1 font-semibold text-success-600"><ArrowUpCircle size={14} /> Buy</span> at the bottom and enter a share count. Advanced mode also lets you size a trade by FXD amount and review estimates before confirming. Your cash balance drops and the shares land in your portfolio.
         </P>
       </Section>
 
@@ -68,11 +73,25 @@ export function HowToUseScreen() {
       </Section>
 
       <Section title="Glossary">
+        <div role="radiogroup" aria-label="Glossary level" className="mb-3 grid grid-cols-2 gap-2">
+          {(['basic', 'advanced'] as const).map((level) => (
+            <button
+              key={level}
+              type="button"
+              role="radio"
+              aria-checked={glossaryLevel === level}
+              onClick={() => setGlossaryLevel(level)}
+              className={`tap tap-scale min-h-11 rounded-xl text-sm font-semibold ${glossaryLevel === level ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300' : 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300'}`}
+            >
+              {level === 'basic' ? 'Basic' : 'Advanced'}
+            </button>
+          ))}
+        </div>
         <dl className="space-y-3">
-          {Object.entries(GLOSSARY).map(([term, definition]) => (
+          {glossaryEntries.map(([term, entry]) => (
             <div key={term}>
               <dt className="font-semibold">{term.replace(/_/g, ' ')}</dt>
-              <dd className="text-sm text-ink-500 dark:text-ink-400">{definition}</dd>
+              <dd className="text-sm text-ink-500 dark:text-ink-400">{entry.text}</dd>
             </div>
           ))}
         </dl>

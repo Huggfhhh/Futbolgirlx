@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Wallet } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import { Sheet } from '../components/Sheet';
-import { Button, Badge } from '../components/ui';
+import { Button, Badge, InfoTip } from '../components/ui';
 import { ClubLogo } from '../components/ClubLogo';
 import type { Tradable, TradeSide } from '../types';
 import { computePrice, costForShares } from '../lib/pricing';
@@ -14,6 +14,7 @@ import { askPrice, bidPrice } from '../lib/market';
 import { MARKET, USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
 import { UiModeControl } from '../components/UiModeControl';
+import type { GlossaryId } from '../data/glossary';
 
 export function TradeSheet({
   open, side, entity, onClose,
@@ -313,27 +314,35 @@ export function TradeSheet({
       </div>}
 
       {uiMode === 'advanced' && (
-        <div role="radiogroup" aria-label="Position size" className="grid grid-cols-2 gap-2 mb-3">
-          {(['shares', 'amount'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={sizingMode === value}
-              onClick={() => setSizingMode(value)}
-              className={`tap tap-scale min-h-11 rounded-xl font-semibold ${sizingMode === value ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300' : 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300'}`}
-            >
-              {value === 'shares' ? 'By shares' : 'By amount (FXD)'}
-            </button>
-          ))}
+        <div className="mb-3">
+          <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-ink-500 dark:text-ink-400">
+            Position size <InfoTip id="position_size" />
+          </p>
+          <div role="radiogroup" aria-label="Position size" className="grid grid-cols-2 gap-2">
+            {(['shares', 'amount'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={sizingMode === value}
+                onClick={() => setSizingMode(value)}
+                className={`tap tap-scale min-h-11 rounded-xl font-semibold ${sizingMode === value ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300' : 'bg-ink-100 text-ink-500 dark:bg-ink-800 dark:text-ink-300'}`}
+              >
+                {value === 'shares' ? 'By shares' : 'By amount (FXD)'}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
       {uiMode === 'advanced' && sizingMode === 'amount' ? (
         <>
-          <label htmlFor="trade-amount" className="block text-xs font-semibold text-ink-500 dark:text-ink-400 uppercase tracking-wide mb-1.5">
-            Amount (FXD)
-          </label>
+          <div className="mb-1.5 flex items-center gap-1">
+            <label htmlFor="trade-amount" className="text-xs font-semibold text-ink-500 dark:text-ink-400 uppercase tracking-wide">
+              Amount (FXD)
+            </label>
+            <InfoTip id="position_size" />
+          </div>
           <input
             id="trade-amount"
             type="text"
@@ -345,7 +354,10 @@ export function TradeSheet({
             onChange={(event) => handleAmountChange(event.target.value)}
             className="w-full h-14 px-3 rounded-2xl bg-ink-100 dark:bg-ink-800 text-center font-display font-extrabold text-2xl tabular focus:outline-none focus:ring-2 focus:ring-primary-400"
           />
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 mb-1 flex items-center gap-1 text-xs text-ink-500 dark:text-ink-400">
+            Quick amounts <InfoTip id="position_size" />
+          </div>
+          <div className="flex gap-2">
             {[0.25, 0.5, 0.75].map((fraction) => (
               <button
                 key={fraction}
@@ -420,32 +432,38 @@ export function TradeSheet({
       </>
       )}
       {uiMode === 'advanced' && tradeSide === 'sell' && (
-        <button
-          type="button"
-          onClick={setSellAll}
-          className="tap tap-scale mt-2 min-h-11 w-full rounded-xl bg-ink-100 text-sm font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300"
-        >
-          Sell all
-        </button>
+        <div className="mt-2 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={setSellAll}
+            className="tap tap-scale min-h-11 flex-1 rounded-xl bg-ink-100 text-sm font-semibold text-ink-600 dark:bg-ink-800 dark:text-ink-300"
+          >
+            Sell all
+          </button>
+          <InfoTip id="position_size" />
+        </div>
       )}
 
       {/* live calculation */}
       {uiMode === 'advanced' && <div className="mt-4 p-3.5 rounded-2xl border border-ink-100 dark:border-ink-800 space-y-2">
-        <Row label="Estimate: fill price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${price.toFixed(2)} FXD`} />
-        <Row label="Estimate: total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${cost.toFixed(2)} FXD`} strong />
-        <Row label="Estimate: spread cost" value={spreadCost === null ? '—' : `${spreadCost.toFixed(2)} FXD`} />
-        <Row label="Estimate: price impact" value={signedImpact === null ? '—' : `${signedImpact >= 0 ? '+' : ''}${signedImpact.toFixed(2)}%`} />
-        <Row label="Estimate: market price after trade" value={estimatedMarketPrice === null ? '—' : `${estimatedMarketPrice.toFixed(2)} FXD`} />
-        <Row label="Estimate: cash after" value={`${cashAfter.toFixed(2)} FXD`} />
-        <Row label="Estimate: holding after" value={`${holdingAfter} shares`} />
+        <Row label="Estimate: fill price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${price.toFixed(2)} FXD`} infoId="estimated_fill" />
+        <Row label="Estimate: total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${cost.toFixed(2)} FXD`} strong infoId="order_preview" />
+        <Row label="Estimate: spread cost" value={spreadCost === null ? '—' : `${spreadCost.toFixed(2)} FXD`} infoId="spread_cost" />
+        <Row label="Estimate: price impact" value={signedImpact === null ? '—' : `${signedImpact >= 0 ? '+' : ''}${signedImpact.toFixed(2)}%`} infoId="price_impact" />
+        <Row label="Estimate: market price after trade" value={estimatedMarketPrice === null ? '—' : `${estimatedMarketPrice.toFixed(2)} FXD`} infoId="price_impact" />
+        <Row label="Estimate: cash after" value={`${cashAfter.toFixed(2)} FXD`} infoId="order_preview" />
+        <Row label="Estimate: holding after" value={`${holdingAfter} shares`} infoId="order_preview" />
         {tradeSide === 'buy'
-          ? <Row label="Estimate: new average cost" value={`${averageCostAfterBuy.toFixed(2)} FXD`} />
-          : <Row label="Estimate: realised gain/loss" value={realisedGainLoss === null ? 'n/a' : `${realisedGainLoss >= 0 ? '+' : ''}${realisedGainLoss.toFixed(2)} FXD`} />
+          ? <Row label="Estimate: new average cost" value={`${averageCostAfterBuy.toFixed(2)} FXD`} infoId="cost_basis" />
+          : <Row label="Estimate: realised gain/loss" value={realisedGainLoss === null ? 'n/a' : `${realisedGainLoss >= 0 ? '+' : ''}${realisedGainLoss.toFixed(2)} FXD`} infoId="realized_pl" />
         }
         {impactEstimate !== null && impactEstimate >= 3 && (
-          <p role="status" className="text-xs font-semibold text-warning-700 dark:text-warning-400">
-            This order would move the price by 3% or more.
-          </p>
+          <div className="flex items-center gap-1">
+            <p role="status" className="text-xs font-semibold text-warning-700 dark:text-warning-400">
+              This order would move the price by 3% or more.
+            </p>
+            <InfoTip id="price_impact" />
+          </div>
         )}
         {isSupabaseClubTrade && !marketConfigReady && (
           <p role="alert" className="text-xs text-error-600 font-semibold">Market pricing configuration unavailable; orders are disabled.</p>
@@ -476,10 +494,10 @@ export function TradeSheet({
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function Row({ label, value, strong, infoId }: { label: string; value: string; strong?: boolean; infoId?: GlossaryId }) {
   return (
     <div className="flex items-center justify-between text-sm">
-      <span className="text-ink-500 dark:text-ink-400">{label}</span>
+      <span className="flex items-center gap-1 text-ink-500 dark:text-ink-400">{label}{infoId && <InfoTip id={infoId} />}</span>
       <span className={`tabular ${strong ? 'font-display font-extrabold text-base' : 'font-semibold'}`}>{value}</span>
     </div>
   );

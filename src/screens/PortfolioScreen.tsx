@@ -8,7 +8,7 @@ import { useApp } from '../state/AppContext';
 import { Shell, ScreenHeader } from '../components/Shell';
 import { ClubLogo } from '../components/ClubLogo';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { Button, Badge, ChangePill } from '../components/ui';
+import { Button, Badge, ChangePill, InfoTip } from '../components/ui';
 import { FooterNav } from '../components/BottomNav';
 import { bidPrice } from '../lib/market';
 import { computePrice } from '../lib/pricing';
@@ -159,10 +159,11 @@ export function PortfolioScreen() {
         <h2 className="font-display font-bold text-sm mt-5 mb-2.5 flex items-center gap-2">
           <Wallet size={15} className="text-ink-400" /> Your holdings
           <span className="text-ink-400 font-normal">({rows.length})</span>
+          {uiMode === 'advanced' && <InfoTip id="cost_basis" />}
         </h2>
         {uiMode === 'advanced' && rows.length > 0 && (
-          <label className="mb-3 flex items-center justify-between gap-3 text-xs text-ink-500 dark:text-ink-400">
-            Sort holdings
+          <div className="mb-3 flex items-center justify-between gap-3 text-xs text-ink-500 dark:text-ink-400">
+            <span className="flex items-center gap-1">Sort holdings <InfoTip id="advanced_mode" /></span>
             <select
               aria-label="Sort holdings"
               value={sortBy}
@@ -174,7 +175,7 @@ export function PortfolioScreen() {
               <option value="gain">Unrealised P&amp;L</option>
               <option value="name">Name</option>
             </select>
-          </label>
+          </div>
         )}
 
         {rows.length === 0 ? (

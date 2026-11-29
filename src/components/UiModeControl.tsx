@@ -1,4 +1,5 @@
 import type { UiMode } from '../types';
+import { InfoTip } from './ui';
 
 const choices: Array<{ value: UiMode; label: string; description: string }> = [
   { value: 'simple', label: 'Simple', description: 'The essentials for a quick trade.' },
@@ -46,9 +47,14 @@ export function UiModeControl({
           </button>
         ))}
       </div>
-      <p className="mt-1 text-[11px] leading-4 text-ink-400" aria-live="polite">
-        {choices.find((choice) => choice.value === value)?.description}
-      </p>
+      <div className="mt-1 grid grid-cols-2 gap-1 text-[10px] leading-4 text-ink-400">
+        {choices.map((choice) => (
+          <p key={choice.value} className="flex items-center gap-1">
+            {choice.description}
+            {choice.value === 'advanced' && <InfoTip id="advanced_mode" />}
+          </p>
+        ))}
+      </div>
     </div>
   );
 }

@@ -139,7 +139,7 @@ describe('Profile and chart states', () => {
     render(<ClubDetailScreen />);
     expect(screen.getByText('Held by players: 2,500 shares')).toBeTruthy();
     expect(screen.getByText('0.3% of float')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Information: Float is the total number/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Information about float: The total number/ })).toBeTruthy();
   });
 
   it('shows advanced market history and available season positions', async () => {

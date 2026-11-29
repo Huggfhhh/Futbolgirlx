@@ -343,7 +343,7 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
         </p>
         <p className="mt-1 flex items-center gap-1 text-xs text-ink-500 dark:text-ink-400">
           {club.totalShares > 0 ? (((club.sharesHeld ?? 0) / club.totalShares) * 100).toFixed(1) : '0.0'}% of float
-          <InfoTip text="Float is the total number of shares a club has in the game." />
+          <InfoTip id="float" />
         </p>
       </div>
 

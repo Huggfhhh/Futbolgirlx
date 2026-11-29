@@ -2,6 +2,7 @@
 
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Info } from 'lucide-react';
+import { GLOSSARY, type GlossaryId } from '../data/glossary';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline' | 'success';
 type Size = 'sm' | 'md' | 'lg';
@@ -75,12 +76,13 @@ export function ChangePill({ value, className = '' }: { value: number; className
   );
 }
 
-export function InfoTip({ text }: { text: string }) {
+export function InfoTip({ id }: { id: GlossaryId }) {
+  const text = GLOSSARY[id].text;
   return (
     <span className="group relative inline-flex align-middle">
       <button
         type="button"
-        aria-label={`Information: ${text}`}
+        aria-label={`Information about ${id.replace(/_/g, ' ')}: ${text}`}
         className="tap tap-scale rounded-full text-ink-400 hover:text-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
       >
         <Info size={14} />
