@@ -3,13 +3,14 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-if SUPABASE_EXPERIMENTAL_STACK=1 npx supabase status >/dev/null 2>&1; then
-  SUPABASE_EXPERIMENTAL_STACK=1 npx supabase db reset >/tmp/futbolx-db-reset.log
-else
+if npx supabase status >/dev/null 2>&1; then
   npx supabase db reset >/tmp/futbolx-db-reset.log
+else
+  npx supabase start >/tmp/futbolx-db-reset.log
+  npx supabase db reset >>/tmp/futbolx-db-reset.log
 fi
 
-CONTAINER=$(docker ps --format '{{.Names}}' | grep 'database' | head -n 1)
+CONTAINER=$(docker ps --format '{{.Names}}' | grep -E '(^|_)db(_|$)|database' | head -n 1)
 if [ -z "$CONTAINER" ]; then
   echo "No running Supabase database container found." >&2
   exit 1
