@@ -17,6 +17,9 @@ declare
   v_expected numeric;
   v_price numeric;
   v_impact numeric;
+  v_trade_id bigint;
+  v_ledger_id bigint;
+  v_rejected boolean;
 begin
   select shares_held, anchor_price into v_start_shares, v_start_anchor
   from public.clubs where id = 'KC';
@@ -60,9 +63,98 @@ begin
     raise exception 'FAIL: instant impact does not match min(cap, qty / supply_depth)';
   end if;
   perform public.execute_trade('KC', 'sell', 100);
+
+  select id into v_trade_id from public.trades
+  where user_id = '20000000-0000-0000-0000-000000000001'
+  order by id limit 1;
+  select id into v_ledger_id from public.ledger
+  where user_id = '20000000-0000-0000-0000-000000000001'
+  order by id limit 1;
+
+  v_rejected := false;
+  begin
+    update public.trades set qty = qty where id = v_trade_id;
+  exception when insufficient_privilege then v_rejected := true;
+    when raise_exception then
+      if sqlerrm = 'trades is append-only' then v_rejected := true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'FAIL: authenticated user updated trades'; end if;
+
+  v_rejected := false;
+  begin
+    delete from public.trades where id = v_trade_id;
+  exception when insufficient_privilege then v_rejected := true;
+    when raise_exception then
+      if sqlerrm = 'trades is append-only' then v_rejected := true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'FAIL: authenticated user deleted trades'; end if;
+
+  v_rejected := false;
+  begin
+    update public.ledger set amount = amount where id = v_ledger_id;
+  exception when insufficient_privilege then v_rejected := true;
+    when raise_exception then
+      if sqlerrm = 'ledger is append-only' then v_rejected := true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'FAIL: authenticated user updated ledger'; end if;
+
+  v_rejected := false;
+  begin
+    delete from public.ledger where id = v_ledger_id;
+  exception when insufficient_privilege then v_rejected := true;
+    when raise_exception then
+      if sqlerrm = 'ledger is append-only' then v_rejected := true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'FAIL: authenticated user deleted ledger'; end if;
 end $$;
 
 reset role;
+do $$
+declare
+  v_trade_id bigint;
+  v_ledger_id bigint;
+  v_rejected boolean;
+begin
+  select id into v_trade_id from public.trades
+  where user_id = '20000000-0000-0000-0000-000000000001'
+  order by id limit 1;
+  select id into v_ledger_id from public.ledger
+  where user_id = '20000000-0000-0000-0000-000000000001'
+  order by id limit 1;
+
+  v_rejected := false;
+  begin
+    update public.trades set qty = qty where id = v_trade_id;
+  exception when raise_exception then
+    if sqlerrm = 'trades is append-only' then v_rejected := true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'FAIL: postgres updated trades outside a cascade'; end if;
+
+  v_rejected := false;
+  begin
+    delete from public.trades where id = v_trade_id;
+  exception when raise_exception then
+    if sqlerrm = 'trades is append-only' then v_rejected := true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'FAIL: postgres deleted trades outside a cascade'; end if;
+
+  v_rejected := false;
+  begin
+    update public.ledger set amount = amount where id = v_ledger_id;
+  exception when raise_exception then
+    if sqlerrm = 'ledger is append-only' then v_rejected := true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'FAIL: postgres updated ledger outside a cascade'; end if;
+
+  v_rejected := false;
+  begin
+    delete from public.ledger where id = v_ledger_id;
+  exception when raise_exception then
+    if sqlerrm = 'ledger is append-only' then v_rejected := true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'FAIL: postgres deleted ledger outside a cascade'; end if;
+end $$;
+
 update public.market_config set value = 0 where key = 'impact_cap';
 
 set local role authenticated;
