@@ -8,8 +8,10 @@ Futfex is a virtual-share market game for women's football clubs. Users trade wi
 | --- | --- | ---: | ---: |
 | NWSL | 2026 | 16 | 10,000,000 |
 | Damallsvenskan | 2027 | 14 | 1,000,000 |
+| WSL | 2026-27 | 14 | 1,000,000 |
 
 Starting price is the club valuation divided by that league's share count. The NWSL float is 10 million shares to match its existing valuation-based prices. Swedish prices use one million shares; for example, a $20 million valuation starts at 20 FXD per share.
+WSL prices use one million shares and a 5x disclosed-revenue valuation for clubs without an independent published valuation. Chelsea uses the published £200 million women's-club valuation from the minority-stake transaction. Clubs with no standalone valuation or revenue filing remain without a starting price until genuine market data is available.
 
 The latest regular-season rank adjusts the long-run starting-price anchor from +6% at first place to -6% at last place, scaled to the league's full club count. Promoted Swedish clubs without a 2026 Damallsvenskan rank use a neutral 0% adjustment. Trading, shares held, the spread, and simulated market ticks work the same way across both leagues. Portfolio holdings and trading history include clubs from both leagues.
 

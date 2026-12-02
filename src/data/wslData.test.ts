@@ -25,4 +25,11 @@ describe('WSL market data', () => {
       asOfDate: '2026-12-02',
     });
   });
+
+  it('prices valued WSL clubs above the Swedish market scale', () => {
+    const valued = WSL_CLUBS.filter((club) => club.initialPrice > 0);
+    expect(valued.length).toBeGreaterThan(0);
+    expect(Math.max(...valued.map((club) => club.initialPrice))).toBeGreaterThan(34);
+    expect(WSL_CLUBS.find((club) => club.id === 'ARS')?.initialPrice).toBe(137.86);
+  });
 });
