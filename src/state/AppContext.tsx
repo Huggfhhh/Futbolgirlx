@@ -397,6 +397,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const entity = getTradable(kind, refId);
     if (!entity) return fail(side, kind, refId, 'Entity not found.');
     if (kind === 'player') return fail(side, kind, refId, 'Player trading is disabled for the NWSL.');
+    if (entity.basePrice <= 0) return fail(side, kind, refId, 'No valuation is available for this club yet.');
     if (shares <= 0) return fail(side, kind, refId, 'Enter an amount greater than zero.');
 
     if (side === 'buy') {
