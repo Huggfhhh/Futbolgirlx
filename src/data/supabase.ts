@@ -317,7 +317,7 @@ export async function exportMyTradesCsv(): Promise<string> {
   return csv;
 }
 
-const CLUB_COLUMNS = 'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data';
+const CLUB_COLUMNS = 'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_source,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data';
 
 interface SupabaseClubRow {
   id: string;
@@ -328,7 +328,7 @@ interface SupabaseClubRow {
   founded: number | null;
   first_season: number | null;
   valuation_usd: number;
-  valuation_confidence: string;
+  valuation_source: 'Forbes 2026' | 'FutbolX valuation';
   float_shares: number;
   shares_held: number;
   base_anchor_price: number;
@@ -356,7 +356,7 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
   const prices = new Map(
     ((priceRows ?? []) as LatestPriceRow[]).map((row) => [row.club_id, row]),
   );
-  return ((clubRows ?? []) as SupabaseClubRow[]).map((row) => {
+  const loadedClubs = ((clubRows ?? []) as SupabaseClubRow[]).map((row): Club => {
     const base = MOCK_CLUBS_BY_ID[row.id];
     const latest = prices.get(row.id);
     const price = Number(latest?.price ?? row.initial_price);
@@ -401,12 +401,13 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       fixtures: base?.fixtures ?? [],
       keyPlayers: base?.keyPlayers ?? [],
       valuationUsd: Number(row.valuation_usd),
-      valuationConfidence: row.valuation_confidence,
+      valuationSource: row.valuation_source,
       firstSeason: row.first_season,
       finalRank: row.final_rank,
       data: row.data,
     };
   });
+  return loadedClubs;
 }
 
 export async function fetchLatestPrices(): Promise<LatestPriceRow[]> {

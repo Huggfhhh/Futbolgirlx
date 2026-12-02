@@ -32,6 +32,7 @@ interface RawClub {
   shirt: string;
   price: number;
   floatShares: number;
+  published: number | null;
   seasons: RawSeason[];
   statusNote: string | null;
   capFull: number | null;
@@ -39,7 +40,6 @@ interface RawClub {
 }
 
 const data = rawData as unknown as { clubs: RawClub[] };
-
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -76,8 +76,28 @@ const DISPLAY_NAMES: Record<string, string> = {
   WAS: 'Washington',
 };
 
+const CITY_POPULATIONS: Record<string, { city: number; stadium: number }> = {
+  NYNJ: { city: 8584629, stadium: 22105 },
+  LA: { city: 3869089, stadium: 3869089 },
+  CHI: { city: 2731585, stadium: 76380 },
+  HOU: { city: 2397315, stadium: 2397315 },
+  SD: { city: 1406106, stadium: 1406106 },
+  BAY: { city: 989814, stadium: 989814 },
+  SEA: { city: 784777, stadium: 784777 },
+  DEN: { city: 740613, stadium: 108658 },
+  WAS: { city: 693645, stadium: 693645 },
+  BOS: { city: 672973, stadium: 18934 },
+  LOU: { city: 641962, stadium: 641962 },
+  POR: { city: 635109, stadium: 635109 },
+  KC: { city: 521220, stadium: 521220 },
+  NC: { city: 506306, stadium: 183582 },
+  ORL: { city: 333888, stadium: 333888 },
+  UTA: { city: 218428, stadium: 92386 },
+};
+
 export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
   const latest = raw.seasons[raw.seasons.length - 1];
+  const populations = CITY_POPULATIONS[raw.id];
   const performanceScore = latest
     ? Math.max(0, Math.min(1, latest.pts / 65))
     : 0.5;
@@ -98,6 +118,8 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     abbr: raw.id,
     leagueId: 'nwsl',
     city: raw.city || 'n/a',
+    cityPopulation: populations?.city,
+    stadiumCityPopulation: populations?.stadium,
     stadium: raw.stadium || 'n/a',
     stadiumCapacity: raw.cap,
     stadiumAddress: raw.city || 'n/a',
@@ -125,6 +147,9 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     points: latest?.pts ?? 0,
     fixtures: [],
     keyPlayers,
+    valuationUsd: raw.price * raw.floatShares,
+    valuationSource: raw.published === null ? 'FutbolX valuation' : 'Forbes 2026',
+    finalRank: latest?.rank ?? null,
   };
 });
 

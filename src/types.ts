@@ -9,7 +9,7 @@ export type LeagueId =
 export type CountryCode = 'us' | 'gb' | 'mx' | 'se' | 'it' | 'pt' | 'es' | 'ca' | 'eu';
 
 /** Whether a league's most recent season is still in progress. */
-export type SeasonStatus = 'live' | 'finished';
+export type SeasonStatus = 'live' | 'finished' | 'upcoming';
 
 export interface League {
   id: LeagueId;
@@ -18,6 +18,7 @@ export interface League {
   country: string;
   countryCode: CountryCode;
   active: boolean;
+  browseable?: boolean;
   seasonStatus: SeasonStatus;
   blurb: string;
   accent: string; // hex
@@ -77,8 +78,10 @@ export interface Club extends Tradable {
   displayName: string;
   leagueId: LeagueId;
   city: string;
+  cityPopulation?: number;
+  stadiumCityPopulation?: number;
   valuationUsd?: number;
-  valuationConfidence?: string;
+  valuationSource?: 'Forbes 2026' | 'FutbolX valuation';
   firstSeason?: number | null;
   finalRank?: number | null;
   data?: Record<string, unknown>;

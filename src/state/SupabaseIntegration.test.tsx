@@ -18,8 +18,8 @@ const supabaseMock = vi.hoisted(() => {
       founded: 2020,
       first_season: 2022,
       valuation_usd: 340000000,
-      valuation_confidence: 'High',
-      float_shares: 1000000,
+      valuation_source: 'Forbes 2026',
+      float_shares: 10000000,
       shares_held: 2500,
       base_anchor_price: 34.952,
       initial_price: 34,
@@ -186,10 +186,11 @@ describe('Supabase integration', () => {
   it('applies Realtime price ticks and never selects or renders the club name', async () => {
     const { app, container } = renderApp();
     await waitFor(() => expect(supabaseMock.selectedFields).toContain(
-      'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data',
+      'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_source,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data',
     ));
     expect(app().getClub('LA')?.currentPrice).toBe(34);
     expect(app().getClub('LA')?.sharesHeld).toBe(2500);
+    expect(app().getClub('LA')?.valuationSource).toBe('Forbes 2026');
     expect(supabaseMock.selectedFields.some((columns) => /(?:^|,)\s*name\s*(?:,|$)/.test(columns))).toBe(false);
     expect(container.textContent).not.toContain('Angel City FC');
 

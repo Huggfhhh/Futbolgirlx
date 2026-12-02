@@ -133,7 +133,8 @@ describe('AppProvider trading state', () => {
     const Capture = capture((value) => { app = value; });
     render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
 
-    expect(app.clubs.map((club) => club.id)).toEqual(['LA', 'NYNJ']);
+    expect(app.clubs.slice(0, 2).map((club) => club.id)).toEqual(['LA', 'NYNJ']);
+    expect(app.clubs.filter((club) => club.leagueId === 'damallsvenskan')).toHaveLength(14);
     expect(app.clubs.flatMap((club) => club.keyPlayers.map((player) => player.id)))
       .toContain('LA-p0');
     expect(app.players[0]).toMatchObject({ id: 'LA-p0', clubId: 'LA' });
@@ -156,5 +157,22 @@ describe('AppProvider trading state', () => {
     const ReloadCapture = capture((value) => { reloaded = value; });
     render(<AuthProvider><AppProvider><ReloadCapture /></AppProvider></AuthProvider>);
     expect(reloaded.uiMode).toBe('simple');
+  });
+
+  it('trades Swedish clubs and keeps holdings available across leagues', () => {
+    localStorage.clear();
+    let app!: ReturnType<typeof useApp>;
+    const Capture = capture((value) => { app = value; });
+    render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
+
+    let swedishTrade!: ReturnType<typeof app.executeTradeByShares>;
+    let nwslTrade!: ReturnType<typeof app.executeTradeByShares>;
+    act(() => {
+      swedishTrade = app.executeTradeByShares('buy', 'club', 'HIF', 1);
+      nwslTrade = app.executeTradeByShares('buy', 'club', 'LA', 1);
+    });
+    expect(swedishTrade.ok).toBe(true);
+    expect(nwslTrade.ok).toBe(true);
+    expect(app.portfolio.holdings.map((holding) => holding.refId)).toEqual(['HIF', 'LA']);
   });
 });

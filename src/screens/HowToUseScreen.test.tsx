@@ -30,6 +30,10 @@ describe('market glossary and explanation', () => {
       text: "A club's base price level reflects its final regular-season position. Playoffs do not count.",
       level: 'basic',
     });
+    expect(GLOSSARY.valuation).toEqual({
+      text: 'An estimate of what a club is worth, used to set its starting price. Published figures are labelled with their source; the rest are FutbolX valuations.',
+      level: 'basic',
+    });
     expect(GLOSSARY.order_preview.text).toBe('An estimate of what your trade will cost and how it will change your holding, shown before you confirm.');
     expect(GLOSSARY.position_size.text).toBe('How many shares, or how much FXD, you put into one trade.');
     expect(GLOSSARY.cost_basis.text).toBe('What you paid in total for the shares you hold.');
@@ -56,7 +60,7 @@ describe('market glossary and explanation', () => {
 
   it('explains the current price factors in a virtual game', () => {
     render(<HowToUseScreen />);
-    expect(screen.getByText(/Valuation sets the starting price; final league position sets the base price level/)).toBeTruthy();
+    expect(screen.getByText(/The valuation glossary explains the starting price estimate and its source/)).toBeTruthy();
     expect(screen.getByText(/This is a game with virtual shares and virtual cash/)).toBeTruthy();
   });
 

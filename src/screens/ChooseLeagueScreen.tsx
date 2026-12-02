@@ -1,4 +1,4 @@
-// Onboarding step 3 — choose a league. NWSL active; others "Coming Soon".
+// Onboarding step 3 — choose from the leagues with an open market.
 
 import { Check, Lock, ChevronRight, FlagOff } from 'lucide-react';
 import { useApp } from '../state/AppContext';
@@ -17,7 +17,7 @@ export function ChooseLeagueScreen() {
 
   const continueToHome = () => {
     completeOnboarding();
-    navigate('landing');
+    navigate('landing', { leagueId: selected });
   };
 
   return (
@@ -25,7 +25,7 @@ export function ChooseLeagueScreen() {
       <header className="safe-top px-5 pt-6 pb-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">Step 3 of 3</p>
         <h1 className="font-display font-extrabold text-2xl mt-1">Choose your league</h1>
-        <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">More leagues coming soon. Start with the NWSL.</p>
+        <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">Choose an open market. More leagues are coming soon.</p>
       </header>
 
       <div className="flex-1 px-5 pt-2 space-y-3 overflow-y-auto pb-28">
@@ -34,9 +34,9 @@ export function ChooseLeagueScreen() {
           return (
             <button
               key={l.id}
-              disabled={!l.active}
-              onClick={() => l.active && setSelected(l.id)}
-              className={`tap tap-scale card p-4 flex items-center gap-4 transition-all w-full text-left ${l.active ? '' : 'opacity-60'} ${isSelected ? 'ring-2 ring-primary-500 shadow-glow' : ''} ${l.active ? 'hover:border-primary-300 dark:hover:border-primary-700' : 'cursor-not-allowed'}`}
+              disabled={!l.active && !l.browseable}
+              onClick={() => (l.active || l.browseable) && setSelected(l.id)}
+              className={`tap tap-scale card p-4 flex items-center gap-4 transition-all w-full text-left ${l.active || l.browseable ? '' : 'opacity-60'} ${isSelected ? 'ring-2 ring-primary-500 shadow-glow' : ''} ${l.active || l.browseable ? 'hover:border-primary-300 dark:hover:border-primary-700' : 'cursor-not-allowed'}`}
             >
               {/* flag + accent bar */}
               <div className="relative shrink-0">
@@ -47,8 +47,10 @@ export function ChooseLeagueScreen() {
                 <div className="flex items-center gap-2">
                   <p className="font-semibold truncate">{l.shortName}</p>
                   {l.active
-                    ? <Badge tone="success">Live</Badge>
-                    : <Badge tone="neutral"><Lock size={10} /> Soon</Badge>}
+                    ? <Badge tone="success">{l.seasonStatus === 'live' ? 'Live' : '2027 market'}</Badge>
+                    : l.browseable
+                      ? <Badge tone="neutral">2027 roster</Badge>
+                      : <Badge tone="neutral"><Lock size={10} /> Soon</Badge>}
                   {!l.active && l.seasonStatus === 'finished' && (
                     <Badge tone="warning">2024 final</Badge>
                   )}
@@ -61,7 +63,7 @@ export function ChooseLeagueScreen() {
                   <Check size={16} />
                 </span>
               )}
-              {!l.active && (
+              {!l.active && !l.browseable && (
                 <span className="text-ink-300 shrink-0"><FlagOff size={16} /></span>
               )}
             </button>

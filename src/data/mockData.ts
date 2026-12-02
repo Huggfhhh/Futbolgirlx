@@ -1,13 +1,12 @@
 import type { Club, ClubAnalytics, League, LeagueId, LeaguePositionPoint, Player, SeasonValue } from '../types';
 import { NWSL_CLUBS, NWSL_CLUBS_BY_ID } from './nwslData';
+import { DAMALLSVENSKAN_CLUBS } from './damallsvenskanData';
 
 export const LEAGUES: League[] = [
   { id: 'nwsl', name: 'National Women\u2019s Soccer League', shortName: 'NWSL', country: 'United States', countryCode: 'us', active: true, seasonStatus: 'live', blurb: 'The top flight of women\u2019s professional soccer in the United States.', accent: '#ec4899' },
   { id: 'wsl', name: 'Women\u2019s Super League', shortName: 'WSL', country: 'England', countryCode: 'gb', active: false, seasonStatus: 'live', blurb: 'England\u2019s top domestic women\u2019s division.', accent: '#0ea5e9' },
-  { id: 'uwcl', name: 'UEFA Women\u2019s Champions League', shortName: 'UWCL', country: 'Europe', countryCode: 'eu', active: false, seasonStatus: 'live', blurb: 'The premier continental club competition in Europe.', accent: '#f43f5e' },
   { id: 'liga-mx-femenil', name: 'Liga MX Femenil', shortName: 'LIGA MX F', country: 'Mexico', countryCode: 'mx', active: false, seasonStatus: 'live', blurb: 'Mexico\u2019s top women\u2019s professional league.', accent: '#10b981' },
-  { id: 'nwsl2', name: 'NWSL x Liga MX Summer Cup', shortName: 'SUMMER CUP', country: 'International', countryCode: 'us', active: false, seasonStatus: 'live', blurb: 'Cross-league summer showcase tournament.', accent: '#f59e0b' },
-  { id: 'damallsvenskan', name: 'Damallsvenskan', shortName: 'DAMALLSV', country: 'Sweden', countryCode: 'se', active: false, seasonStatus: 'finished', blurb: 'Sweden\u2019s top women\u2019s division.', accent: '#0284c7' },
+  { id: 'damallsvenskan', name: 'Damallsvenskan', shortName: 'DAMALLSV', country: 'Sweden', countryCode: 'se', active: true, seasonStatus: 'upcoming', blurb: 'Sweden\u2019s top women\u2019s division.', accent: '#0284c7' },
   { id: 'serie-a-fem', name: 'Serie A Femminile', shortName: 'SERIE A F', country: 'Italy', countryCode: 'it', active: false, seasonStatus: 'finished', blurb: 'Italy\u2019s top women\u2019s division.', accent: '#16a34a' },
   { id: 'liga-bpi', name: 'Liga BPI', shortName: 'LIGA BPI', country: 'Portugal', countryCode: 'pt', active: false, seasonStatus: 'finished', blurb: 'Portugal\u2019s top women\u2019s division.', accent: '#dc2626' },
   { id: 'liga-f', name: 'Liga F', shortName: 'LIGA F', country: 'Spain', countryCode: 'es', active: false, seasonStatus: 'finished', blurb: 'Spain\u2019s top women\u2019s division.', accent: '#f59e0b' },
@@ -15,8 +14,11 @@ export const LEAGUES: League[] = [
   { id: 'nsl', name: 'Northern Super League', shortName: 'NSL', country: 'Canada', countryCode: 'ca', active: false, seasonStatus: 'finished', blurb: 'Canada\u2019s top-tier women\u2019s pro league.', accent: '#be185d' },
 ];
 
-export const MOCK_CLUBS: Club[] = NWSL_CLUBS;
-export const MOCK_CLUBS_BY_ID: Record<string, Club> = NWSL_CLUBS_BY_ID;
+export const MOCK_CLUBS: Club[] = [...NWSL_CLUBS, ...DAMALLSVENSKAN_CLUBS];
+export const MOCK_CLUBS_BY_ID: Record<string, Club> = {
+  ...NWSL_CLUBS_BY_ID,
+  ...Object.fromEntries(DAMALLSVENSKAN_CLUBS.map((club) => [club.id, club])),
+};
 
 export const MOCK_PLAYERS: Player[] = [];
 export const MOCK_PLAYERS_BY_ID: Record<string, Player> = Object.fromEntries(MOCK_PLAYERS.map((player) => [player.id, player]));

@@ -23,7 +23,7 @@ export function HowToUseScreen() {
 
       <Section title="1. Pick a league">
         <P>
-          After the quick walkthrough you'll land on the league picker. The NWSL is live now; other leagues are marked "Coming Soon." Tap the NWSL to enter.
+          Choose a league to browse and trade its clubs. The NWSL and Damallsvenskan markets are available now; other leagues are marked "Coming Soon."
         </P>
       </Section>
 
@@ -44,8 +44,9 @@ export function HowToUseScreen() {
           <LI>A 30-day price history chart.</LI>
           <LI>A "shares available" bar showing how many shares from the club's total float remain available.</LI>
           <LI>The number of shares held by players and what percentage that is of the float.</LI>
-          <LI>Upcoming fixtures and a short list of key players.</LI>
+          <LI>Upcoming fixtures and club information.</LI>
           <LI>A fan buzz index.</LI>
+          <LI>The valuation provenance label: "Forbes 2026" for published figures and "FutbolX valuation" for other estimates.</LI>
           <LI><Info size={14} className="inline mr-1.5 text-primary-500" />The "How is this valued?" button explains exactly how the price is calculated.</LI>
         </UL>
       </Section>
@@ -64,7 +65,7 @@ export function HowToUseScreen() {
 
       <Section title="6. Why prices move">
         <P>
-          Valuation sets the starting price; final league position sets the base price level; how many shares players hold raises or lowers it; trades move it straight away; small random moves happen each minute.
+          The valuation glossary explains the starting price estimate and its source. Final league position sets the base price level; how many shares players hold raises or lowers it; trades move it straight away; small random moves happen each minute.
         </P>
         <UL>
           <LI><TrendingUp size={14} className="inline mr-1.5 text-primary-500" />Bigger orders move the price more, up to 5% per trade.</LI>
@@ -99,7 +100,7 @@ export function HowToUseScreen() {
 
       <Section title="7. Track your portfolio">
         <P>
-          <Wallet size={14} className="inline mr-1.5 text-secondary-500" />The Portfolio tab shows your cash balance, every club you hold shares in, the current value, and your gain or loss since you bought. The total at the top is cash + holdings combined.
+          <Wallet size={14} className="inline mr-1.5 text-secondary-500" />The Portfolio tab shows your cash balance and holdings across leagues, including their current value and gain or loss since you bought. The total at the top is cash + holdings combined.
         </P>
       </Section>
 

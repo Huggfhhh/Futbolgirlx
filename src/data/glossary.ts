@@ -1,4 +1,8 @@
 export const GLOSSARY = {
+  valuation: {
+    text: 'An estimate of what a club is worth, used to set its starting price. Published figures are labelled with their source; the rest are FutbolX valuations.',
+    level: 'basic',
+  },
   demand: {
     text: 'The more shares players hold in a club, the higher its price tends to be. When players sell, the price comes back down.',
     level: 'basic',

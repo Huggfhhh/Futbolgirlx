@@ -117,7 +117,7 @@ function StandingsTable({ clubs, onPick }: { clubs: Club[]; onPick: (id: string)
           </tr>
         </thead>
         <tbody>
-          {clubs.map((c, i) => {
+          {clubs.map((c) => {
             const price = computePrice(c);
             const ch = change24h(c.priceHistory);
             return (
@@ -126,7 +126,7 @@ function StandingsTable({ clubs, onPick }: { clubs: Club[]; onPick: (id: string)
                 onClick={() => onPick(c.id)}
                 className="tap tap-scale border-b border-ink-50 dark:border-ink-800/60 last:border-0 hover:bg-ink-50 dark:hover:bg-ink-800/40 cursor-pointer"
               >
-                <td className="px-3 py-2.5 tabular text-ink-400 font-bold">{i + 1}</td>
+                <td className="px-3 py-2.5 tabular text-ink-400 font-bold">{c.finalRank ?? '—'}</td>
                 <td className="px-1 py-2">
                   <div className="flex items-center gap-2">
                     <ClubLogo abbr={c.abbr} color={c.brandColor} color2={c.brandColor2} size={26} />
@@ -162,16 +162,18 @@ function LeagueSwitcher({ onClose }: { onClose: () => void }) {
         {leagues.map((l) => (
           <button
             key={l.id}
-            disabled={!l.active}
-            onClick={() => { if (l.active) { navigate('league-home', { leagueId: l.id }); onClose(); } }}
-            className={`tap tap-scale w-full flex items-center gap-3 p-2.5 rounded-xl text-left ${l.active ? 'hover:bg-ink-100 dark:hover:bg-ink-800' : 'opacity-50 cursor-not-allowed'} ${selectedLeagueId === l.id ? 'bg-ink-100 dark:bg-ink-800' : ''}`}
+            disabled={!l.active && !l.browseable}
+            onClick={() => { if (l.active || l.browseable) { navigate('league-home', { leagueId: l.id }); onClose(); } }}
+            className={`tap tap-scale w-full flex items-center gap-3 p-2.5 rounded-xl text-left ${l.active || l.browseable ? 'hover:bg-ink-100 dark:hover:bg-ink-800' : 'opacity-50 cursor-not-allowed'} ${selectedLeagueId === l.id ? 'bg-ink-100 dark:bg-ink-800' : ''}`}
           >
             <Flag code={l.countryCode} size={28} />
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-semibold truncate">{l.shortName}</span>
               <span className="block text-[10px] text-ink-400 truncate">{l.country}</span>
             </span>
-            {l.active ? <Badge tone="success">Live</Badge> : <Badge tone="neutral">Soon</Badge>}
+            {l.active
+              ? <Badge tone="success">{l.seasonStatus === 'live' ? 'Live' : '2027 market'}</Badge>
+              : l.browseable ? <Badge tone="neutral">2027</Badge> : <Badge tone="neutral">Soon</Badge>}
           </button>
         ))}
       </div>

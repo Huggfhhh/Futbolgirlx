@@ -1,4 +1,4 @@
-// Club Detail — Overview tab (chart, shares bar, stadium, fixtures, key players,
+// Club Detail — Overview tab (chart, shares bar, stadium, fixtures,
 // valuation modal, BUY/SELL) + Analytics tab (5 reusable charts, Prompt 12).
 
 import { useEffect, useState } from 'react';
@@ -42,7 +42,11 @@ export function ClubDetailScreen() {
   }, [selectedClubId]);
 
   useEffect(() => {
-    if (!selectedClubId) return;
+    if (!selectedClubId) {
+      setHistory([]);
+      setHistoryLoading(false);
+      return;
+    }
     let active = true;
     setHistoryLoading(true);
     setHistoryError(null);
@@ -61,7 +65,10 @@ export function ClubDetailScreen() {
   }, [selectedClubId, historyRange]);
 
   useEffect(() => {
-    if (!selectedClubId) return;
+    if (!selectedClubId) {
+      setDailyHistory([]);
+      return;
+    }
     let active = true;
     setDailyHistoryError(null);
     fetchPriceHistory(selectedClubId, '1D')
@@ -147,7 +154,6 @@ export function ClubDetailScreen() {
             uiMode={uiMode}
             onHistoryRange={setHistoryRange}
             onValuation={() => setValOpen(true)}
-            onPlayer={(id) => navigate('player-profile', { playerId: id, clubId: club.id })}
           />
         ) : (
           <AnalyticsTab club={club} analytics={analytics} />
@@ -167,13 +173,17 @@ export function ClubDetailScreen() {
         </div>
       </div>
 
-      <ValuationModal open={valOpen} onClose={() => setValOpen(false)} />
+      <ValuationModal
+        open={valOpen}
+        onClose={() => setValOpen(false)}
+        source={club.valuationSource}
+      />
       <TradeSheet open={tradeOpen} side={tradeSide} entity={club} onClose={() => setTradeOpen(false)} />
     </Shell>
   );
 }
 
-function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHistoryError, historyRange, historyLoading, historyError, analytics, uiMode, onHistoryRange, onValuation, onPlayer }: {
+function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHistoryError, historyRange, historyLoading, historyError, analytics, uiMode, onHistoryRange, onValuation }: {
   club: ReturnType<typeof useApp>['clubs'][number];
   price: number; ch: number; holding: ReturnType<typeof useApp>['portfolio']['holdings'][number] | undefined;
   history: { t: number; p: number }[];
@@ -185,7 +195,7 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
   analytics: ClubAnalytics | null;
   uiMode: 'simple' | 'advanced';
   onHistoryRange: (range: PriceHistoryRange) => void;
-  onValuation: () => void; onPlayer: (id: string) => void;
+  onValuation: () => void;
 }) {
   const dailyPrices = dailyHistory.map((point) => point.p);
   const dayStart = dailyPrices[0];
@@ -216,6 +226,7 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
           <div>
             <p className="text-xs text-white/80 uppercase tracking-wide font-semibold">Share price</p>
             <p className="font-display font-extrabold text-4xl tabular mt-0.5">${price.toFixed(2)}</p>
+            <p className="mt-1 text-xs text-white/75">{club.valuationSource ?? 'FutbolX valuation'}</p>
           </div>
           <ChangePill value={ch} className="bg-white/20 text-white" />
         </div>
@@ -226,8 +237,11 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
         <InfoTile icon={Building2} label="Stadium" value={club.stadium || 'n/a'} sub={club.stadiumCapacity != null ? `${club.stadiumCapacity.toLocaleString()} cap` : 'n/a'} />
         <InfoTile icon={MapPin} label="Address" value={club.stadiumAddress || 'n/a'} sub={club.foundedYear != null ? `Est. ${club.foundedYear}` : 'n/a'} />
         <InfoTile icon={Users} label="Avg attendance" value={club.avgAttendance != null ? club.avgAttendance.toLocaleString() : 'n/a'} sub={club.stadiumCapacity != null && club.avgAttendance != null ? `capacity ${Math.round((club.avgAttendance / club.stadiumCapacity) * 100)}%` : 'n/a'} />
-        <InfoTile icon={Calendar} label="Founded" value={club.foundedYear != null ? String(club.foundedYear) : 'n/a'} sub={club.foundedYear != null ? `${new Date().getFullYear() - club.foundedYear} yrs old` : 'n/a'} />
         <InfoTile icon={Calendar} label="Sponsor" value={club.sponsor || 'n/a'} sub="Shirt sponsor" />
+        <div className="col-span-2 space-y-3">
+          <InfoTile icon={Users} label="City Pop" value={club.cityPopulation?.toLocaleString('en-US') ?? 'n/a'} />
+          <InfoTile icon={Users} label="Stadium city pop." value={club.stadiumCityPopulation?.toLocaleString('en-US') ?? 'n/a'} />
+        </div>
       </div>
       {club.statusNote && (
         <div className="card mt-3 p-3.5">
@@ -354,7 +368,7 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
         </div>
         <div className="flex-1">
           <p className="font-semibold text-sm">How is this valued?</p>
-          <p className="text-xs text-ink-400">Starting valuation, league position & player demand</p>
+          <p className="text-xs text-ink-400">Valuation source, league position & player demand</p>
         </div>
         <span className="text-ink-400">›</span>
       </button>
@@ -393,34 +407,6 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
         </div>
       </section>
 
-      {/* key players — tappable */}
-      <section className="mt-5">
-        <h2 className="font-display font-bold text-sm flex items-center gap-2 mb-2.5">
-          <          Star size={15} className="text-ink-400" /> Key players <span className="text-ink-400 font-normal text-xs">tap to view</span>
-        </h2>
-        <div className="space-y-2">
-          {club.keyPlayers.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => onPlayer(p.id)}
-              className="tap tap-scale w-full card p-3 flex items-center gap-3 hover:border-primary-300 dark:hover:border-primary-700 text-left"
-            >
-              <div className="w-9 h-9 rounded-lg bg-grad-brand-soft flex items-center justify-center font-display font-extrabold text-primary-600 dark:text-primary-400 text-sm tabular shrink-0">
-                {p.number}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm truncate">{p.name}</p>
-                <p className="text-xs text-ink-400">{p.position} · tap for profile</p>
-              </div>
-              <div className="flex items-center gap-1 text-ink-600 dark:text-ink-300">
-                <Star size={13} className="text-warning-400 fill-warning-400" />
-                <span className="font-bold tabular text-sm">{p.rating.toFixed(1)}</span>
-              </div>
-              <span className="text-ink-300">›</span>
-            </button>
-          ))}
-        </div>
-      </section>
     </>
   );
 }

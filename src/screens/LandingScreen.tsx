@@ -29,7 +29,7 @@ interface Feature {
 }
 
 const features: Feature[] = [
-  { key: 'league-home', title: 'Leagues & Clubs', desc: 'Browse NWSL standings, club prices & trade shares', icon: Trophy, tone: 'brand' },
+  { key: 'league-home', title: 'Leagues & Clubs', desc: 'Browse club tables, details & available market data', icon: Trophy, tone: 'brand' },
   { key: 'compare', title: 'Compare Clubs', desc: 'Overlay price, squad value & position side-by-side', icon: GitCompare, tone: 'sky' },
   { key: 'portfolio', title: 'Your Portfolio', desc: 'Holdings, cash balance & gain/loss tracking', icon: Briefcase, tone: 'success' },
   { key: 'how-to-use', title: 'How to Use', desc: 'A 60-second guide to your first trade', icon: BookOpen, tone: 'warning' },
@@ -54,7 +54,8 @@ export function LandingScreen() {
   useEffect(() => { dataService.listLeagues().then(setLeagues); }, []);
 
   const liveLeagues = leagues.filter((l) => l.active);
-  const soonLeagues = leagues.filter((l) => !l.active);
+  const browseableLeagues = leagues.filter((l) => !l.active && l.browseable);
+  const soonLeagues = leagues.filter((l) => !l.active && !l.browseable);
   const canShowPortfolio = !USE_SUPABASE || Boolean(user);
   const totalValue = canShowPortfolio && !portfolioLoading && (!USE_SUPABASE || marketSpread !== null)
     ? portfolio.cash + portfolio.holdings.reduce((sum, holding) => {
@@ -132,15 +133,18 @@ export function LandingScreen() {
             <button onClick={() => navigate('league-home')} className="tap text-xs font-semibold text-primary-600 dark:text-primary-400">View all ›</button>
           </div>
           <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
-            {liveLeagues.map((l) => (
+            {[...liveLeagues, ...browseableLeagues].map((l) => (
               <button
                 key={l.id}
                 onClick={() => navigate('league-home', { leagueId: l.id })}
+                aria-label={`Browse ${l.name}`}
                 className="tap tap-scale card p-3 min-w-[140px] flex flex-col gap-2 hover:border-primary-300 dark:hover:border-primary-700"
               >
                 <div className="flex items-center gap-2">
                   <Flag code={l.countryCode} size={28} />
-                  <Badge tone="success">Live</Badge>
+                  <Badge tone={l.active ? 'success' : 'neutral'}>
+                    {l.seasonStatus === 'live' ? 'Live' : l.active ? '2027 market' : '2027 roster'}
+                  </Badge>
                 </div>
                 <div>
                   <p className="font-semibold text-sm leading-tight">{l.shortName}</p>
@@ -148,7 +152,7 @@ export function LandingScreen() {
                 </div>
               </button>
             ))}
-            {soonLeagues.slice(0, 5).map((l) => (
+            {soonLeagues.map((l) => (
               <div key={l.id} className="card p-3 min-w-[140px] flex flex-col gap-2 opacity-60">
                 <div className="flex items-center gap-2">
                   <Flag code={l.countryCode} size={28} />
@@ -193,7 +197,7 @@ export function LandingScreen() {
         {/* === Stats strip === */}
         <section className="grid grid-cols-3 gap-2.5">
           <StatPill icon={Users} label="Clubs" value={String(clubs.length)} />
-          <StatPill icon={Sparkles} label="Live leagues" value={String(liveLeagues.length)} />
+          <StatPill icon={Sparkles} label="Open markets" value={String(liveLeagues.length)} />
           <StatPill icon={Trophy} label="Coming soon" value={String(soonLeagues.length)} />
         </section>
 

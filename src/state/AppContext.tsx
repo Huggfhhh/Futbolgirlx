@@ -89,13 +89,26 @@ function renameClubReference(id: string): string {
 }
 
 function loadPersistedClubs(): Club[] {
-  return loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS).map((club) => ({
-    ...club,
-    id: renameClubReference(club.id),
-    shortName: club.shortName === club.id ? renameClubReference(club.shortName) : club.shortName,
-    abbr: club.abbr === club.id ? renameClubReference(club.abbr) : club.abbr,
-    keyPlayers: club.keyPlayers.map((player) => ({ ...player, id: renameClubReference(player.id) })),
-  }));
+  const cachedClubs = loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS).map((club) => {
+    const id = renameClubReference(club.id);
+    const defaults = MOCK_CLUBS_BY_ID[id];
+    const storedClub = defaults?.leagueId === 'damallsvenskan' ? defaults : club;
+    return {
+      ...storedClub,
+      id,
+      shortName: club.shortName === club.id ? renameClubReference(club.shortName) : club.shortName,
+      abbr: club.abbr === club.id ? renameClubReference(club.abbr) : club.abbr,
+      totalShares: defaults?.totalShares ?? club.totalShares,
+      sharesAvailable: Math.max(0, (defaults?.totalShares ?? club.totalShares) - (club.sharesHeld ?? 0)),
+      cityPopulation: club.cityPopulation ?? defaults?.cityPopulation,
+      stadiumCityPopulation: club.stadiumCityPopulation ?? defaults?.stadiumCityPopulation,
+      valuationUsd: defaults?.valuationUsd ?? club.valuationUsd,
+      valuationSource: defaults?.valuationSource ?? club.valuationSource,
+      keyPlayers: club.keyPlayers.map((player) => ({ ...player, id: renameClubReference(player.id) })),
+    };
+  });
+  const cachedIds = new Set(cachedClubs.map((club) => club.id));
+  return [...cachedClubs, ...MOCK_CLUBS.filter((club) => !cachedIds.has(club.id))];
 }
 
 function loadPersistedPlayers(): Player[] {

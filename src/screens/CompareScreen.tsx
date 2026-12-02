@@ -16,9 +16,10 @@ import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 export function CompareScreen() {
   const { clubs, selectedClubId, navigate } = useApp();
   const allClubs = useMemo(() => [...clubs].sort((a, b) => a.abbr.localeCompare(b.abbr)), [clubs]);
-  const [aId, setAId] = useState<string>(selectedClubId ?? allClubs[0]?.id ?? '');
+  const initialAId = allClubs.find((club) => club.id === selectedClubId)?.id ?? allClubs[0]?.id ?? '';
+  const [aId, setAId] = useState<string>(initialAId);
   const [bId, setBId] = useState<string>(() => {
-    const other = allClubs.find((c) => c.id !== (selectedClubId ?? allClubs[0]?.id));
+    const other = allClubs.find((c) => c.id !== initialAId);
     return other?.id ?? allClubs[0]?.id ?? '';
   });
   const [metric, setMetric] = useState<'price' | 'squadValue' | 'leaguePosition'>('price');
