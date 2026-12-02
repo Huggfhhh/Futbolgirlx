@@ -76,7 +76,7 @@ export function ChooseLeagueScreen() {
       <div className="fixed bottom-0 inset-x-0 bg-white/90 dark:bg-ink-950/90 backdrop-blur-lg border-t border-ink-200/70 dark:border-ink-800 safe-bottom px-5 py-3">
         <div className="mx-auto max-w-md">
           <Button block size="lg" onClick={continueToHome} rightIcon={<ChevronRight size={18} />}>
-            Enter futbolgirlx
+            Enter Futfex
           </Button>
         </div>
       </div>

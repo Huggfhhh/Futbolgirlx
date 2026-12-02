@@ -9,13 +9,13 @@ export function DisclaimerScreen() {
       <div className="flex gap-3 p-4 rounded-2xl bg-warning-100 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/20">
         <AlertTriangle size={20} className="text-warning-600 dark:text-warning-400 shrink-0 mt-0.5" />
         <p className="text-sm text-warning-800 dark:text-warning-200 font-medium">
-          futbolgirlx is a virtual trading game. Nothing on this app is real financial advice or a real security.
+          Futfex is a virtual trading game. Nothing on this app is real financial advice or a real security.
         </p>
       </div>
 
       <Section title="No real money">
         <P>
-          All balances, shares, prices, and transactions in futbolgirlx are entirely virtual. You cannot deposit, withdraw, win, or lose any real currency. The "cash" in your portfolio is play money provided to you when you start.
+          All balances, shares, prices, and transactions in Futfex are entirely virtual. You cannot deposit, withdraw, win, or lose any real currency. The "cash" in your portfolio is play money provided to you when you start.
         </P>
       </Section>
 

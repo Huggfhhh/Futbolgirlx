@@ -58,12 +58,12 @@ function makeHistory(basePrice: number, seed: number): PricePoint[] {
 }
 
 const DISPLAY_NAMES: Record<string, string> = {
-  AC: 'Los Angeles',
+  LA: 'Los Angeles',
   BAY: 'Bay Area',
   BOS: 'Greater Boston',
   CHI: 'Chicago',
   DEN: 'Denver',
-  GTH: 'New York / New Jersey',
+  NYNJ: 'New York / New Jersey',
   HOU: 'Houston',
   KC: 'Kansas City',
   NC: 'North Carolina',

@@ -14,7 +14,7 @@ export function HowToUseScreen() {
     <ContentPage title="How to Use" subtitle="From signup to your first trade">
       <Section>
         <P>
-          Here's the 60-second version of how futbolgirlx works, from the moment you open the app to your first trade.
+          Here's the 60-second version of how Futfex works, from the moment you open the app to your first trade.
         </P>
         <P>
           This is a game with virtual shares and virtual cash. No real money changes hands.

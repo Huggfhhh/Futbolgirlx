@@ -77,6 +77,35 @@ const Ctx = createContext<AppState | null>(null);
 
 const START_PORTFOLIO: Portfolio = { cash: TRADING.STARTING_CASH, holdings: [] };
 
+const CLUB_TICKER_RENAMES: Record<string, string> = { AC: 'LA', GTH: 'NYNJ' };
+
+function renameClubReference(id: string): string {
+  const ticker = CLUB_TICKER_RENAMES[id];
+  if (ticker) return ticker;
+  for (const [oldTicker, newTicker] of Object.entries(CLUB_TICKER_RENAMES)) {
+    if (id.startsWith(`${oldTicker}-p`)) return `${newTicker}${id.slice(oldTicker.length)}`;
+  }
+  return id;
+}
+
+function loadPersistedClubs(): Club[] {
+  return loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS).map((club) => ({
+    ...club,
+    id: renameClubReference(club.id),
+    shortName: club.shortName === club.id ? renameClubReference(club.shortName) : club.shortName,
+    abbr: club.abbr === club.id ? renameClubReference(club.abbr) : club.abbr,
+    keyPlayers: club.keyPlayers.map((player) => ({ ...player, id: renameClubReference(player.id) })),
+  }));
+}
+
+function loadPersistedPlayers(): Player[] {
+  return loadPersisted<Player[]>(STORAGE_KEYS.players, []).map((player) => ({
+    ...player,
+    id: renameClubReference(player.id),
+    clubId: renameClubReference(player.clubId),
+  }));
+}
+
 function loadPersisted<T>(key: string, fallback: T): T {
   if (!PERSIST_STATE) return fallback;
   try {
@@ -115,8 +144,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [onboarded, setOnboarded] = useState<boolean>(() => loadPersisted<boolean>(STORAGE_KEYS.onboarded, false));
   const [dark, setDark] = useState<boolean>(() => loadPersisted<boolean>(STORAGE_KEYS.dark, false));
   const [uiMode, setUiModeState] = useState<UiMode>(loadUiMode);
-  const [clubs, setClubs] = useState<Club[]>(() => loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS));
-  const [players, setPlayers] = useState<Player[]>(() => loadPersisted<Player[]>(STORAGE_KEYS.players, []));
+  const [clubs, setClubs] = useState<Club[]>(loadPersistedClubs);
+  const [players, setPlayers] = useState<Player[]>(loadPersistedPlayers);
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketSpread, setMarketSpread] = useState<number | null>(USE_SUPABASE ? null : MARKET.SPREAD);
   const [marketSupplyDepth, setMarketSupplyDepth] = useState<number | null>(USE_SUPABASE ? null : MARKET.SUPPLY_DEPTH);
@@ -124,7 +153,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [portfolio, setPortfolio] = useState<Portfolio>(() => {
     if (USE_SUPABASE) return START_PORTFOLIO;
     const stored = loadPersisted<Portfolio>(STORAGE_KEYS.portfolio, START_PORTFOLIO);
-    return { ...stored, holdings: stored.holdings.filter((holding) => holding.kind === 'club') };
+    return {
+      ...stored,
+      holdings: stored.holdings
+        .filter((holding) => holding.kind === 'club')
+        .map((holding) => ({ ...holding, refId: renameClubReference(holding.refId) })),
+    };
   });
   const [trades, setTrades] = useState<TradeRecord[]>([]);
   const [portfolioLoading, setPortfolioLoading] = useState(USE_SUPABASE);

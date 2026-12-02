@@ -101,7 +101,7 @@ export function WalkthroughScreen() {
 // --- slide visuals ----------------------------------------------------------
 
 function BrowseVisual() {
-  const rows = ['POR', 'KC', 'GTH'].map((id) => NWSL_CLUBS_BY_ID[id]).filter(Boolean).map((club, index) => ({
+  const rows = ['POR', 'KC', 'NYNJ'].map((id) => NWSL_CLUBS_BY_ID[id]).filter(Boolean).map((club, index) => ({
     abbr: club.abbr,
     c1: club.brandColor,
     c2: club.brandColor2,

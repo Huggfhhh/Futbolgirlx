@@ -3,7 +3,7 @@
 import { Home, Briefcase, Moon, Sun, GitCompare, LayoutGrid, UserRound } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import type { Screen } from '../types';
-import { LogoMark } from './Logo';
+import { Logo, Wordmark } from './Logo';
 
 export function BottomNav() {
   const { screen, navigate, dark, toggleDark } = useApp();
@@ -53,12 +53,8 @@ export function FooterNav() {
     <footer className="mt-8 border-t border-ink-200/70 dark:border-ink-800 pt-6 pb-24 px-5">
       <div className="flex items-center gap-2 mb-4">
         <button onClick={() => navigate('landing')} className="tap tap-scale flex items-center gap-2" aria-label="Go to home">
-          <LogoMark size={26} />
-          <span className="font-display font-extrabold text-sm">
-            <span className="text-gradient">futbol</span>
-            <span className="text-ink-900 dark:text-white">girl</span>
-            <span className="text-secondary-500">x</span>
-          </span>
+          <Logo size={26} showWord={false} />
+          <Wordmark className="text-sm" />
         </button>
       </div>
       <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -70,8 +66,8 @@ export function FooterNav() {
         <button className="tap text-ink-500 hover:text-primary-600 dark:text-ink-400 dark:hover:text-primary-400" onClick={() => navigate('portfolio')}>Portfolio</button>
         <button className="tap text-ink-500 hover:text-primary-600 dark:text-ink-400 dark:hover:text-primary-400" onClick={() => navigate('compare')}>Compare</button>
       </nav>
-      <p className="mt-4 text-xs text-ink-400">© {new Date().getFullYear()} futbolgirlx. Not real securities. For entertainment only.</p>
-      <p className="mt-2 text-xs text-ink-400">FutbolX is a free-to-play game using virtual currency. It is not affiliated with, endorsed by, or connected to any league or club.</p>
+      <p className="mt-4 text-xs text-ink-400">© {new Date().getFullYear()} futfex. Not real securities. For entertainment only.</p>
+      <p className="mt-2 text-xs text-ink-400">Futfex is a free-to-play game using virtual currency. It is not affiliated with, endorsed by, or connected to any league or club.</p>
     </footer>
   );
 }

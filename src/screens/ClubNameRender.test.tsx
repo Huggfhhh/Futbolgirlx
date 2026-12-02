@@ -36,7 +36,7 @@ vi.mock('../lib/supabase', () => ({
 function Navigate({ screen }: { screen: 'league-home' | 'club-detail' | 'portfolio' }) {
   const app = useApp();
   useEffect(() => {
-    if (screen === 'club-detail' && app.selectedClubId !== 'AC') app.navigate('club-detail', { clubId: 'AC' });
+    if (screen === 'club-detail' && app.selectedClubId !== 'LA') app.navigate('club-detail', { clubId: 'LA' });
     if (screen === 'league-home' && app.screen !== 'league-home') app.navigate('league-home');
     if (screen === 'portfolio' && app.screen !== 'portfolio') app.navigate('portfolio');
   }, [app, screen]);

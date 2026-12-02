@@ -1,7 +1,7 @@
 // App configuration & feature flags.
 // API keys are intentionally empty stubs — fill in at the end.
 
-export const APP_NAME = 'futbolgirlx';
+export const APP_NAME = 'futfex';
 
 /** Switch the entire data layer between mock JSON and a live API-Football provider. */
 export const USE_MOCK_DATA = true;

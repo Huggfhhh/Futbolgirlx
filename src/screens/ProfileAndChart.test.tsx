@@ -47,7 +47,7 @@ vi.mock('../state/AuthContext', () => ({
 }));
 
 const appMock = vi.hoisted(() => ({
-  selectedClubId: 'AC',
+  selectedClubId: 'LA',
   screen: 'club-detail',
   navigate: vi.fn(),
   portfolio: { cash: 10000, holdings: [] as Array<{ kind: 'club'; refId: string; shares: number; avgBuyPrice: number }> },
@@ -121,7 +121,7 @@ describe('Profile and chart states', () => {
   beforeEach(() => {
     cleanup();
     vi.clearAllMocks();
-    appMock.selectedClubId = 'AC';
+    appMock.selectedClubId = 'LA';
     appMock.uiMode = 'simple';
     appMock.portfolio.holdings = [];
     mocks.fetchPriceHistory.mockResolvedValue([]);
@@ -132,7 +132,7 @@ describe('Profile and chart states', () => {
     render(<ClubDetailScreen />);
     await waitFor(() => expect(screen.getByText('History builds over time')).toBeTruthy());
     fireEvent.click(screen.getByRole('tab', { name: '1W' }));
-    await waitFor(() => expect(mocks.fetchPriceHistory).toHaveBeenCalledWith('AC', '1W'));
+    await waitFor(() => expect(mocks.fetchPriceHistory).toHaveBeenCalledWith('LA', '1W'));
   });
 
   it('shows player-held shares and their percentage of float', () => {
@@ -166,7 +166,7 @@ describe('Profile and chart states', () => {
 
   it('shows cost basis and unrealised P&L in advanced portfolio mode', async () => {
     appMock.uiMode = 'advanced';
-    appMock.portfolio.holdings = [{ kind: 'club', refId: 'AC', shares: 5, avgBuyPrice: 10 }];
+    appMock.portfolio.holdings = [{ kind: 'club', refId: 'LA', shares: 5, avgBuyPrice: 10 }];
     const { PortfolioScreen } = await import('./PortfolioScreen');
     render(<PortfolioScreen />);
 

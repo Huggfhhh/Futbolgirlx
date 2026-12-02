@@ -1,9 +1,9 @@
 club_id,player_name,position,nationality,age,market_value_usd,source_url,as_of_date,notes
-AC,Sveindís Jónsdóttir,FW,ISL,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,March Player of the Month; Best XI of the Month
-AC,Gisele Thompson,DF,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Best XI of the Month (March)
-AC,Sarah Gorden,DF,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Club captain
-AC,Angelina Anderson,GK,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,10 clean sheets (3rd in league)
-AC,Evelyn Shores,unknown,unknown,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,8 assists (joint 4th in league)
+LA,Sveindís Jónsdóttir,FW,ISL,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,March Player of the Month; Best XI of the Month
+LA,Gisele Thompson,DF,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Best XI of the Month (March)
+LA,Sarah Gorden,DF,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Club captain
+LA,Angelina Anderson,GK,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,10 clean sheets (3rd in league)
+LA,Evelyn Shores,unknown,unknown,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,8 assists (joint 4th in league)
 BAY,Jordan Silkowitz,GK,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,7 clean sheets
 BAY,Abby Dahlkemper,unknown,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Club captain
 BAY,Tess Boade,unknown,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Club captain
@@ -21,11 +21,11 @@ DEN,Lindsey Heaps,unknown,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026
 DEN,Abby Smith,GK,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,5 clean sheets; Best XI of the Month (March)
 DEN,Yazmeen Ryan,unknown,unknown,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,6 assists
 DEN,Delanie Sheehan,unknown,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,"Assist of the Week, week 9"
-GTH,Rose Lavelle,MF,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,"Best XI of the Month (April, July); Player of the Week"
-GTH,Esther González,FW,ESP,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Player of the Week; Best XI of the Month (July)
-GTH,Ann-Katrin Berger,GK,GER,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,11 clean sheets; best goalkeeper award leader
-GTH,Jaedyn Shaw,unknown,unknown,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,11 goals (joint 8th in league)
-GTH,Guro Reiten,DF,unknown,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,6 assists; Best XI of the Month (July); scored on Shield-clinching day
+NYNJ,Rose Lavelle,MF,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,"Best XI of the Month (April, July); Player of the Week"
+NYNJ,Esther González,FW,ESP,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Player of the Week; Best XI of the Month (July)
+NYNJ,Ann-Katrin Berger,GK,GER,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,11 clean sheets; best goalkeeper award leader
+NYNJ,Jaedyn Shaw,unknown,unknown,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,11 goals (joint 8th in league)
+NYNJ,Guro Reiten,DF,unknown,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,6 assists; Best XI of the Month (July); scored on Shield-clinching day
 HOU,Jane Campbell,GK,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Club captain; 5 clean sheets
 HOU,Kiki Van Zanten,FW,JAM,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,Player of the Week; Best XI of the Month (April)
 HOU,Kat Rader,MF,USA,unknown,unknown,https://en.wikipedia.org/wiki/2026_National_Women%27s_Soccer_League_season,2026-11-21,"Rookie of the Month (May, August); Best XI of the Month"

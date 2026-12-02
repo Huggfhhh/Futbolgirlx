@@ -1,7 +1,7 @@
 club_id,season,played,wins,draws,losses,goals_for,goals_against,points,final_rank,playoff_result,source_url,as_of_date,notes
-AC,2024,26,7,6,13,29,42,24,12,DNQ,https://rsssf.org/tablesu/usa-wom2024.html,2026-11-21,"3-point deduction (21 pts from results, 24 published)"
-AC,2025,26,7,6,13,31,41,27,11,DNQ,https://rsssf.org/tablesu/usa-wom2025.html,2026-11-21,
-AC,2026,30,15,7,8,54,32,52,5,Quarterfinal,https://rsssf.org/tablesu/usa-wom2026.html,2026-11-21,
+LA,2024,26,7,6,13,29,42,24,12,DNQ,https://rsssf.org/tablesu/usa-wom2024.html,2026-11-21,"3-point deduction (21 pts from results, 24 published)"
+LA,2025,26,7,6,13,31,41,27,11,DNQ,https://rsssf.org/tablesu/usa-wom2025.html,2026-11-21,
+LA,2026,30,15,7,8,54,32,52,5,Quarterfinal,https://rsssf.org/tablesu/usa-wom2026.html,2026-11-21,
 BAY,2024,26,11,1,14,31,41,34,7,Quarterfinal,https://rsssf.org/tablesu/usa-wom2024.html,2026-11-21,
 BAY,2025,26,4,8,14,26,41,20,13,DNQ,https://rsssf.org/tablesu/usa-wom2025.html,2026-11-21,
 BAY,2026,30,7,6,17,30,47,27,14,DNQ,https://rsssf.org/tablesu/usa-wom2026.html,2026-11-21,
@@ -14,9 +14,9 @@ CHI,2026,30,5,2,23,17,71,17,16,DNQ,https://rsssf.org/tablesu/usa-wom2026.html,20
 DEN,2024,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,did not play,https://rsssf.org/tablesu/usa-wom2024.html,2026-11-21,"Expansion club, first season 2026"
 DEN,2025,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,did not play,https://rsssf.org/tablesu/usa-wom2025.html,2026-11-21,"Expansion club, first season 2026"
 DEN,2026,30,11,8,11,53,42,41,10,DNQ,https://rsssf.org/tablesu/usa-wom2026.html,2026-11-21,
-GTH,2024,26,17,5,4,41,20,56,3,Semifinal,https://rsssf.org/tablesu/usa-wom2024.html,2026-11-21,
-GTH,2025,26,9,9,8,35,25,36,8,Champion,https://rsssf.org/tablesu/usa-wom2025.html,2026-11-21,
-GTH,2026,30,18,7,5,39,23,61,1,Semifinal,https://rsssf.org/tablesu/usa-wom2026.html,2026-11-21,
+NYNJ,2024,26,17,5,4,41,20,56,3,Semifinal,https://rsssf.org/tablesu/usa-wom2024.html,2026-11-21,
+NYNJ,2025,26,9,9,8,35,25,36,8,Champion,https://rsssf.org/tablesu/usa-wom2025.html,2026-11-21,
+NYNJ,2026,30,18,7,5,39,23,61,1,Semifinal,https://rsssf.org/tablesu/usa-wom2026.html,2026-11-21,
 HOU,2024,26,5,5,16,20,42,20,14,DNQ,https://rsssf.org/tablesu/usa-wom2024.html,2026-11-21,
 HOU,2025,26,8,6,12,27,39,30,10,DNQ,https://rsssf.org/tablesu/usa-wom2025.html,2026-11-21,
 HOU,2026,30,9,6,15,38,44,33,12,DNQ,https://rsssf.org/tablesu/usa-wom2026.html,2026-11-21,Tied with BOS on 33 pts; order as published

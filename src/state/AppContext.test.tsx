@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from './AppContext';
 import { AuthProvider } from './AuthContext';
 import { askPrice, bidPrice } from '../lib/market';
+import { MOCK_CLUBS } from '../data/mockData';
+import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
 
 vi.mock('../config', async (importOriginal) => ({
   ...await importOriginal<typeof import('../config')>(),
@@ -44,24 +46,24 @@ describe('AppProvider trading state', () => {
     const Capture = capture((value) => { app = value; });
     const first = render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
 
-    const club = app.clubs.find((entry) => entry.id === 'AC')!;
+    const club = app.clubs.find((entry) => entry.id === 'LA')!;
     let result: ReturnType<typeof app.executeTradeByShares>;
     act(() => {
-      result = app.executeTradeByShares('buy', 'club', 'AC', 100);
+      result = app.executeTradeByShares('buy', 'club', 'LA', 100);
     });
     expect(result!.price).toBe(askPrice(club));
     expect(result!.ok).toBe(true);
 
     act(() => {
-      const current = app.clubs.find((entry) => entry.id === 'AC')!;
-      const sell = app.executeTradeByShares('sell', 'club', 'AC', 50);
+      const current = app.clubs.find((entry) => entry.id === 'LA')!;
+      const sell = app.executeTradeByShares('sell', 'club', 'LA', 50);
       expect(sell.price).toBe(bidPrice(current));
     });
 
     act(() => {
-      expect(app.executeTradeByShares('buy', 'club', 'AC', 1000).ok).toBe(false);
+      expect(app.executeTradeByShares('buy', 'club', 'LA', 1000).ok).toBe(false);
       expect(app.executeTradeByShares('sell', 'club', 'BAY', 1).message).toContain('do not own');
-      expect(app.executeTradeByShares('buy', 'player', 'AC-p0', 1).ok).toBe(false);
+      expect(app.executeTradeByShares('buy', 'player', 'LA-p0', 1).ok).toBe(false);
     });
 
     act(() => {});
@@ -70,10 +72,10 @@ describe('AppProvider trading state', () => {
     let reloaded!: ReturnType<typeof useApp>;
     const ReloadCapture = capture((value) => { reloaded = value; });
     render(<AuthProvider><AppProvider><ReloadCapture /></AppProvider></AuthProvider>);
-    expect(reloaded.portfolio.holdings.find((holding) => holding.kind === 'club' && holding.refId === 'AC')?.shares).toBe(50);
+    expect(reloaded.portfolio.holdings.find((holding) => holding.kind === 'club' && holding.refId === 'LA')?.shares).toBe(50);
 
-    const reloadedClub = reloaded.clubs.find((entry) => entry.id === 'AC')!;
-    const holding = reloaded.portfolio.holdings.find((entry) => entry.kind === 'club' && entry.refId === 'AC')!;
+    const reloadedClub = reloaded.clubs.find((entry) => entry.id === 'LA')!;
+    const holding = reloaded.portfolio.holdings.find((entry) => entry.kind === 'club' && entry.refId === 'LA')!;
     const netWorth = reloaded.portfolio.cash + bidPrice(reloadedClub) * holding.shares;
     expect(netWorth).toBeGreaterThan(0);
   });
@@ -85,7 +87,7 @@ describe('AppProvider trading state', () => {
     localStorage.setItem('fx_dark', JSON.stringify(true));
     localStorage.setItem('fx_portfolio', JSON.stringify({
       cash: 1,
-      holdings: [{ kind: 'player', refId: 'AC-p0', shares: 999, avgBuyPrice: 1 }],
+      holdings: [{ kind: 'player', refId: 'LA-p0', shares: 999, avgBuyPrice: 1 }],
     }));
 
     let app!: ReturnType<typeof useApp>;
@@ -97,6 +99,45 @@ describe('AppProvider trading state', () => {
     expect(app.dark).toBe(false);
     expect(app.portfolio.cash).toBe(10000);
     expect(app.portfolio.holdings).toEqual([]);
+  });
+
+  it('renames legacy ticker references in locally cached clubs, players, and holdings', () => {
+    localStorage.clear();
+    const oldIds = [['AC', 'LA'], ['GTH', 'NYNJ']] as const;
+    const cachedClubs = oldIds.map(([oldId, newId]) => {
+      const club = MOCK_CLUBS.find((entry) => entry.id === newId)!;
+      return {
+        ...club,
+        id: oldId,
+        shortName: oldId,
+        abbr: oldId,
+        keyPlayers: club.keyPlayers.map((player) => ({
+          ...player,
+          id: player.id.replace(newId, oldId),
+        })),
+      };
+    });
+    const cachedPlayer = Object.values(NWSL_PLAYERS_BY_ID).find((player) => player.clubId === 'LA')!;
+    localStorage.setItem('fx2_clubs', JSON.stringify(cachedClubs));
+    localStorage.setItem('fx2_players', JSON.stringify([{
+      ...cachedPlayer,
+      id: cachedPlayer.id.replace('LA', 'AC'),
+      clubId: 'AC',
+    }]));
+    localStorage.setItem('fx2_portfolio', JSON.stringify({
+      cash: 10000,
+      holdings: oldIds.map(([oldId]) => ({ kind: 'club', refId: oldId, shares: 1, avgBuyPrice: 10 })),
+    }));
+
+    let app!: ReturnType<typeof useApp>;
+    const Capture = capture((value) => { app = value; });
+    render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
+
+    expect(app.clubs.map((club) => club.id)).toEqual(['LA', 'NYNJ']);
+    expect(app.clubs.flatMap((club) => club.keyPlayers.map((player) => player.id)))
+      .toContain('LA-p0');
+    expect(app.players[0]).toMatchObject({ id: 'LA-p0', clubId: 'LA' });
+    expect(app.portfolio.holdings.map((holding) => holding.refId)).toEqual(['LA', 'NYNJ']);
   });
 
   it('persists the selected UI mode under fx2_ui_mode', () => {

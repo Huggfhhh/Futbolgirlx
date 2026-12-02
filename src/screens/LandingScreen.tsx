@@ -1,17 +1,15 @@
 // Landing Home — the central hub of the app.
-// Tappable logo at the top returns to the initial splash/onboarding page.
+// The app-wide top nav gives quick access back to the home screen.
 // Feature cards jump into each major area, and the bottom nav gives full
 // page-to-page navigation. Acts as a "you are here" map of the app.
 
 import { useState } from 'react';
 import {
   Home, GitCompare, Briefcase, Info, BookOpen, ShieldAlert,
-  Trophy, ArrowRight, TrendingUp, Users, Sparkles, ChevronRight, RotateCcw,
+  Trophy, ArrowRight, TrendingUp, Users, Sparkles, ChevronRight,
 } from 'lucide-react';
 import { useApp } from '../state/AppContext';
-import { Logo } from '../components/Logo';
 import { Flag } from '../components/Flag';
-import { BottomNav } from '../components/BottomNav';
 import { Button, Badge } from '../components/ui';
 import type { Screen } from '../types';
 import { dataService } from '../data';
@@ -35,7 +33,7 @@ const features: Feature[] = [
   { key: 'compare', title: 'Compare Clubs', desc: 'Overlay price, squad value & position side-by-side', icon: GitCompare, tone: 'sky' },
   { key: 'portfolio', title: 'Your Portfolio', desc: 'Holdings, cash balance & gain/loss tracking', icon: Briefcase, tone: 'success' },
   { key: 'how-to-use', title: 'How to Use', desc: 'A 60-second guide to your first trade', icon: BookOpen, tone: 'warning' },
-  { key: 'about', title: 'About futbolgirlx', desc: 'What this is and why we built it', icon: Info, tone: 'accent' },
+  { key: 'about', title: 'About Futfex', desc: 'What this is and why we built it', icon: Info, tone: 'accent' },
   { key: 'disclaimer', title: 'Disclaimer', desc: 'Virtual game — not real securities', icon: ShieldAlert, tone: 'neutral' },
 ];
 
@@ -68,40 +66,18 @@ export function LandingScreen() {
 
   return (
     <div className="min-h-screen bg-ink-50 dark:bg-ink-950 pb-20">
-      {/* === Top bar with tappable logo -> initial splash page === */}
-      <header className="sticky top-0 z-30 bg-white/90 dark:bg-ink-950/90 backdrop-blur-lg border-b border-ink-200/70 dark:border-ink-800 safe-top">
-        <div className="px-4 h-16 flex items-center justify-between">
-          <button
-            onClick={() => navigate('splash')}
-            className="tap tap-scale flex items-center gap-2.5"
-            aria-label="Go to start page"
-          >
-            <Logo size={34} />
-          </button>
-          <button
-            onClick={() => navigate('splash')}
-            className="tap tap-scale inline-flex items-center gap-1.5 text-xs font-semibold text-ink-500 dark:text-ink-400 hover:text-primary-600 dark:hover:text-primary-400 px-2.5 py-1.5 rounded-lg hover:bg-ink-100 dark:hover:bg-ink-800"
-            aria-label="Return to start"
-          >
-            <RotateCcw size={13} /> Start
-          </button>
-        </div>
-      </header>
-
       <div className="px-4 pt-5 space-y-5">
         {/* === Hero welcome === */}
         <section className="rounded-3xl p-5 bg-grad-brand text-white relative overflow-hidden shadow-card-lg">
           <div className="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/10 blur-2xl" />
           <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full bg-secondary-400/20 blur-2xl" />
-          <div className="relative">
-            <p className="text-xs text-white/80 uppercase tracking-wider font-semibold">Welcome back to</p>
-            <h1 className="font-display font-extrabold text-3xl mt-0.5">
-              futbol<span className="text-white/90">girl</span><span className="text-secondary-200">x</span>
-            </h1>
-            <p className="text-sm text-white/90 mt-1.5 max-w-[16rem]">
+          <div className="relative text-center">
+            <h1 className="font-display font-extrabold text-3xl">futfex</h1>
+            <p className="text-xs text-white/80 tracking-wide font-medium mt-0.5">female football exchange</p>
+            <p className="text-sm text-white/90 mt-2.5 max-w-[16rem] mx-auto">
               Trade virtual shares in women's football clubs. See demand move the market.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Button
                 size="sm"
                 variant="secondary"
@@ -222,11 +198,9 @@ export function LandingScreen() {
         </section>
 
         <p className="text-[11px] text-ink-400 text-center pt-1">
-          Tap the logo at the top anytime to return to the start page.
+          Tap the Futfex brand at the top anytime to return home.
         </p>
       </div>
-
-      <BottomNav />
     </div>
   );
 }

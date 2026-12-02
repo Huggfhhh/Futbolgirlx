@@ -1,4 +1,4 @@
-# FutbolX database (Supabase)
+# Futfex database (Supabase)
 
 Files, in order: `migrations/20261122000001_schema.sql`, `migrations/20261122000002_trading.sql`, `seed.sql`, then `tests/smoke.sql`.
 **These files have not been run yet.** Run the smoke test before building on them.

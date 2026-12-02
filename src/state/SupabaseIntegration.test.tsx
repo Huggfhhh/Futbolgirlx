@@ -10,7 +10,7 @@ import type { TradeResult } from '../types';
 const supabaseMock = vi.hoisted(() => {
   const rows: Record<string, unknown[]> = {
     clubs: [{
-      id: 'AC',
+      id: 'LA',
       league_id: 'NWSL',
       display_name: 'Los Angeles',
       city: 'Los Angeles CA',
@@ -27,7 +27,7 @@ const supabaseMock = vi.hoisted(() => {
       final_rank: 5,
       data: {},
     }],
-    latest_prices: [{ club_id: 'AC', price: 34, created_at: '2026-11-29T08:00:00Z' }],
+    latest_prices: [{ club_id: 'LA', price: 34, created_at: '2026-11-29T08:00:00Z' }],
     market_config: [
       { key: 'spread', value: 0.002 },
       { key: 'supply_depth', value: 5000 },
@@ -132,17 +132,17 @@ describe('Supabase integration', () => {
 
     let result!: TradeResult;
     await act(async () => {
-      result = await app().executeSupabaseTrade('buy', 'AC', 2);
+      result = await app().executeSupabaseTrade('buy', 'LA', 2);
     });
 
     expect(supabaseMock.client.rpc).toHaveBeenCalledWith('execute_trade', {
-      p_club: 'AC',
+      p_club: 'LA',
       p_side: 'buy',
       p_qty: 2,
     });
     expect(result).toMatchObject({ ok: true, price: 34.017, total: 68.034, newCash: 9931.966, newPrice: 34.1 });
     expect(app().portfolio.cash).toBe(9931.966);
-    expect(app().portfolio.holdings).toContainEqual({ kind: 'club', refId: 'AC', shares: 2, avgBuyPrice: 34.017 });
+    expect(app().portfolio.holdings).toContainEqual({ kind: 'club', refId: 'LA', shares: 2, avgBuyPrice: 34.017 });
   });
 
   it('maps every expected database trade error to a clear message', async () => {
@@ -158,7 +158,7 @@ describe('Supabase integration', () => {
       supabaseMock.setRpcResult(null, { message: databaseError });
       let result!: TradeResult;
       await act(async () => {
-        result = await app().executeSupabaseTrade('sell', 'AC', 1);
+        result = await app().executeSupabaseTrade('sell', 'LA', 1);
       });
       expect(result).toMatchObject({ ok: false, message });
     }
@@ -168,7 +168,7 @@ describe('Supabase integration', () => {
     const { app } = renderApp();
     let result!: TradeResult;
     await act(async () => {
-      result = await app().executeSupabaseTrade('buy', 'AC', 1.5);
+      result = await app().executeSupabaseTrade('buy', 'LA', 1.5);
     });
     expect(result).toMatchObject({ ok: false, message: 'Enter a whole number of shares greater than zero.' });
     expect(supabaseMock.client.rpc).not.toHaveBeenCalled();
@@ -176,7 +176,7 @@ describe('Supabase integration', () => {
 
   it('blocks logged-out users from trading in the trade sheet', async () => {
     const { app } = renderApp(
-      <TradeSheet open side="buy" entity={MOCK_CLUBS_BY_ID.AC} onClose={() => {}} />,
+      <TradeSheet open side="buy" entity={MOCK_CLUBS_BY_ID.LA} onClose={() => {}} />,
     );
     await waitFor(() => expect(app().marketSpread).toBe(0.002));
     fireEvent.click(screen.getByRole('button', { name: 'Sign in to trade' }));
@@ -188,18 +188,18 @@ describe('Supabase integration', () => {
     await waitFor(() => expect(supabaseMock.selectedFields).toContain(
       'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_confidence,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data',
     ));
-    expect(app().getClub('AC')?.currentPrice).toBe(34);
-    expect(app().getClub('AC')?.sharesHeld).toBe(2500);
+    expect(app().getClub('LA')?.currentPrice).toBe(34);
+    expect(app().getClub('LA')?.sharesHeld).toBe(2500);
     expect(supabaseMock.selectedFields.some((columns) => /(?:^|,)\s*name\s*(?:,|$)/.test(columns))).toBe(false);
     expect(container.textContent).not.toContain('Angel City FC');
 
     await act(async () => {
       supabaseMock.emitTick({
-        club_id: 'AC',
+        club_id: 'LA',
         price: 35.25,
         created_at: '2026-11-29T08:30:00Z',
       });
     });
-    expect(app().getClub('AC')?.currentPrice).toBe(35.25);
+    expect(app().getClub('LA')?.currentPrice).toBe(35.25);
   });
 });

@@ -1,4 +1,4 @@
-// Shared domain types for futbolgirlx.
+// Shared domain types for Futfex.
 // Clubs AND players are both tradable entities (Prompts 9-10).
 
 export type LeagueId =
