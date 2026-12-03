@@ -14,10 +14,10 @@ describe('market engine', () => {
   });
 
   it('applies price impact and caps it at 5%', () => {
-    expect(priceImpact(100)).toBe(0.02);
-    expect(priceImpact(75_000)).toBe(0.05);
-    expect(priceImpact(150_000)).toBe(0.05);
-    expect(priceImpact(300_000)).toBe(0.05);
+    expect(priceImpact(100, 10)).toBe(0.01);
+    expect(priceImpact(500, 10)).toBe(0.05);
+    expect(priceImpact(750, 10)).toBe(0.05);
+    expect(priceImpact(1500, 10)).toBe(0.05);
   });
 
   it('moves the local anchor with held shares and restores it when they are sold', () => {
@@ -26,6 +26,15 @@ describe('market engine', () => {
     const sold = applyTradeImpact({ ...entity, sharesHeld: 100 }, 100, 'sell');
     expect(bought.anchor).toBeGreaterThan(entity.baseAnchorPrice);
     expect(sold.anchor).toBe(entity.baseAnchorPrice);
+  });
+
+  it('scales depth by club value so equal FXD exposure moves anchors equally', () => {
+    const depthValue = 100_000;
+    const cheapClub = { ...club(), initialPrice: 0.096, basePrice: 0.096, anchorPrice: 0.096, currentPrice: 0.096, sharesHeld: 0, baseAnchorPrice: 0.096 };
+    const expensiveClub = { ...club(), initialPrice: 32.5, basePrice: 32.5, anchorPrice: 32.5, currentPrice: 32.5, sharesHeld: 0, baseAnchorPrice: 32.5 };
+    const cheap = applyTradeImpact(cheapClub, 32_500, 'buy', depthValue);
+    const expensive = applyTradeImpact(expensiveClub, 96, 'buy', depthValue);
+    expect(cheap.anchor / cheapClub.baseAnchorPrice).toBeCloseTo(expensive.anchor / expensiveClub.baseAnchorPrice, 4);
   });
 
   it('keeps price and anchor within 0.5x and 2x initial', () => {

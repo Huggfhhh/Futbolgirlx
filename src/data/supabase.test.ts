@@ -69,7 +69,7 @@ describe('Supabase data layer', () => {
     const builder = queryResult({
       data: [
         { key: 'spread', value: '0.002' },
-        { key: 'supply_depth', value: '5000' },
+        { key: 'supply_depth_value', value: '100000' },
         { key: 'impact_cap', value: '0.05' },
       ],
     });
@@ -77,12 +77,12 @@ describe('Supabase data layer', () => {
 
     await expect(fetchMarketConfig()).resolves.toEqual({
       spread: 0.002,
-      supplyDepth: 5000,
+      supplyDepthValue: 100000,
       impactCap: 0.05,
     });
     await expect(fetchMarketConfig()).resolves.toEqual({
       spread: 0.002,
-      supplyDepth: 5000,
+      supplyDepthValue: 100000,
       impactCap: 0.05,
     });
     expect(supabaseMock.from).toHaveBeenCalledTimes(1);

@@ -1,4 +1,4 @@
-import { MOCK_CLUBS_BY_ID } from './mockData';
+import { MOCK_CLUBS, MOCK_CLUBS_BY_ID } from './mockData';
 import { getSupabaseClient } from '../lib/supabase';
 import type { Club, Holding, Portfolio, PricePoint, TradeRecord } from '../types';
 
@@ -27,7 +27,7 @@ export interface ProfileRow {
 
 export interface MarketConfig {
   spread: number;
-  supplyDepth: number;
+  supplyDepthValue: number;
   impactCap: number;
 }
 
@@ -422,7 +422,11 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       data: row.data,
     };
   });
-  return loadedClubs;
+  const loadedClubIds = new Set(loadedClubs.map((club) => club.id));
+  return [
+    ...loadedClubs,
+    ...MOCK_CLUBS.filter((club) => !loadedClubIds.has(club.id)),
+  ];
 }
 
 export async function fetchLatestPrices(): Promise<LatestPriceRow[]> {
@@ -452,18 +456,18 @@ async function loadMarketConfig(): Promise<MarketConfig> {
     ((data ?? []) as Array<{ key: string; value: number | string }>).map((row) => [row.key, Number(row.value)]),
   );
   const spread = values.get('spread');
-  const supplyDepth = values.get('supply_depth');
+  const supplyDepthValue = values.get('supply_depth_value');
   const impactCap = values.get('impact_cap');
   if (spread === undefined || !Number.isFinite(spread) || spread < 0) {
     throw new Error('Market spread configuration is invalid.');
   }
-  if (supplyDepth === undefined || !Number.isFinite(supplyDepth) || supplyDepth <= 0) {
+  if (supplyDepthValue === undefined || !Number.isFinite(supplyDepthValue) || supplyDepthValue <= 0) {
     throw new Error('Market supply depth configuration is invalid.');
   }
   if (impactCap === undefined || !Number.isFinite(impactCap) || impactCap < 0) {
     throw new Error('Market impact cap configuration is invalid.');
   }
-  return { spread, supplyDepth, impactCap };
+  return { spread, supplyDepthValue, impactCap };
 }
 
 export async function fetchUserPortfolio(): Promise<{ portfolio: Portfolio; trades: TradeRecord[] }> {

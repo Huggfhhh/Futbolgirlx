@@ -187,10 +187,6 @@ const clubs: SwedishClub[] = [
   },
 ];
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 function round6(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
@@ -202,10 +198,10 @@ function makeHistory(price: number, seed: number): Club['priceHistory'] {
     const wave = Math.sin(seed * 0.7 + index * 0.55);
     return {
       t: now - elapsed * 24 * 60 * 60 * 1000,
-      p: round2(price * (1 + wave * 0.025)),
+      p: round6(price * (1 + wave * 0.025)),
     };
   }).map((point, index, history) => (
-    index === history.length - 1 ? { ...point, p: round2(price) } : point
+    index === history.length - 1 ? { ...point, p: round6(price) } : point
   ));
 }
 

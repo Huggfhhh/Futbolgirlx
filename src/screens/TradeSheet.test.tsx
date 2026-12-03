@@ -8,7 +8,7 @@ const app = vi.hoisted(() => ({
   })),
   executeSupabaseTrade: vi.fn(),
   marketSpread: 0.002,
-  marketSupplyDepth: 5000,
+  marketSupplyDepthValue: 100_000,
   marketImpactCap: 0.05,
   uiMode: 'simple' as 'simple' | 'advanced',
   setUiMode: vi.fn((mode: 'simple' | 'advanced') => { app.uiMode = mode; }),
@@ -55,7 +55,7 @@ describe('TradeSheet quantity stepper', () => {
     app.portfolio.cash = 100;
     app.portfolio.holdings = [];
     app.uiMode = 'simple';
-    app.marketSupplyDepth = 5000;
+    app.marketSupplyDepthValue = 100_000;
     app.marketImpactCap = 0.05;
     app.setUiMode.mockClear();
   });
@@ -150,7 +150,7 @@ describe('TradeSheet quantity stepper', () => {
     expect((increase as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByText('Estimate: total')).toBeTruthy();
     expect(screen.getByText('Estimate: price impact')).toBeTruthy();
-    expect(screen.getByText('+0.02%')).toBeTruthy();
+    expect(screen.getByText('+0.01%')).toBeTruthy();
     fireEvent.change(input, { target: { value: '9' } });
     expect((increase as HTMLButtonElement).disabled).toBe(true);
     expect((decrease as HTMLButtonElement).disabled).toBe(false);
@@ -158,7 +158,7 @@ describe('TradeSheet quantity stepper', () => {
 
   it('estimates instant impact from configured supply depth and cap', () => {
     app.portfolio.cash = 1000;
-    app.marketSupplyDepth = 1000;
+    app.marketSupplyDepthValue = 10_000;
     app.marketImpactCap = 0.03;
     app.uiMode = 'advanced';
     renderSheet();
@@ -217,11 +217,10 @@ describe('TradeSheet quantity stepper', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Shares' }), { target: { value: '10' } });
 
     expect(screen.getByText('Estimate: fill price per share')).toBeTruthy();
-    expect(screen.getAllByText('10.01 FXD')).toHaveLength(2);
+    expect(screen.getAllByText('10.01 FXD')).toHaveLength(3);
     expect(screen.getByText('100.10 FXD')).toBeTruthy();
     expect(screen.getByText('0.10 FXD')).toBeTruthy();
-    expect(screen.getByText('Estimate: price impact').parentElement?.textContent).toContain('+0.20%');
-    expect(screen.getByText('10.02 FXD')).toBeTruthy();
+    expect(screen.getByText('Estimate: price impact').parentElement?.textContent).toContain('+0.10%');
     expect(screen.getByText('899.90 FXD')).toBeTruthy();
     expect(screen.getByText('15 shares')).toBeTruthy();
     expect(screen.getByText('9.34 FXD')).toBeTruthy();
@@ -230,7 +229,7 @@ describe('TradeSheet quantity stepper', () => {
   it('shows sell preview calculations and warns on high impact', () => {
     app.portfolio.cash = 1000;
     app.portfolio.holdings = [{ kind: 'club', refId: 'KC', shares: 10, avgBuyPrice: 9.5 }];
-    app.marketSupplyDepth = 100;
+    app.marketSupplyDepthValue = 2_000;
     app.marketImpactCap = 0.05;
     app.uiMode = 'advanced';
     renderSheet('sell');

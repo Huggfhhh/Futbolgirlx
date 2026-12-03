@@ -30,7 +30,7 @@ begin
   end if;
   select round(greatest(c.initial_price * public.cfg('price_floor_mult'),
       least(c.initial_price * public.cfg('price_cap_mult'),
-        c.base_anchor_price * (1 + c.shares_held / public.cfg('supply_depth')))), 6)
+        c.base_anchor_price * (1 + c.shares_held / public.club_depth(c.id)))), 6)
   into v_expected from public.clubs c where id = 'KC';
   if (select anchor_price from public.clubs where id = 'KC') <> v_expected then
     raise exception 'FAIL: buy anchor does not match formula';
@@ -49,7 +49,7 @@ begin
   perform public.execute_trade('KC', 'sell', 50);
   select round(greatest(c.initial_price * public.cfg('price_floor_mult'),
       least(c.initial_price * public.cfg('price_cap_mult'),
-        c.base_anchor_price * (1 + c.shares_held / public.cfg('supply_depth')))), 6)
+        c.base_anchor_price * (1 + c.shares_held / public.club_depth(c.id)))), 6)
   into v_expected from public.clubs c where id = 'KC';
   if (select anchor_price from public.clubs where id = 'KC') <> v_expected then
     raise exception 'FAIL: mixed-order anchor does not match formula';
@@ -57,10 +57,10 @@ begin
   perform public.execute_trade('KC', 'sell', 50);
 
   select price into v_price from public.latest_prices where club_id = 'KC';
-  v_impact := least(public.cfg('impact_cap'), 100 / public.cfg('supply_depth'));
+  v_impact := least(public.cfg('impact_cap'), 100 / public.club_depth('KC'));
   perform public.execute_trade('KC', 'buy', 100);
   if (select price from public.latest_prices where club_id = 'KC') <> round(v_price * (1 + v_impact), 6) then
-    raise exception 'FAIL: instant impact does not match min(cap, qty / supply_depth)';
+    raise exception 'FAIL: instant impact does not match min(cap, qty / club_depth)';
   end if;
   perform public.execute_trade('KC', 'sell', 100);
 
@@ -184,7 +184,7 @@ end $$;
 
 reset role;
 update public.market_config set value = 0.05 where key = 'impact_cap';
-update public.market_config set value = 1 where key = 'supply_depth';
+update public.market_config set value = 1 where key = 'supply_depth_value';
 update public.clubs set position_adj = -1 where id = (
   select id from public.clubs where id <> 'KC' limit 1
 );
@@ -211,7 +211,7 @@ begin
     raise exception 'FAIL: anchor did not clamp at 0.5x initial price';
   end if;
 
-  update public.market_config set value = 5000 where key = 'supply_depth';
+  update public.market_config set value = 100000 where key = 'supply_depth_value';
   perform public.recompute_anchors();
 
   if exists (

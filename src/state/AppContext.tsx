@@ -11,7 +11,7 @@ import type {
   TradeRecord, TradeResult, TradeSide, TradableKind, UiMode,
 } from '../types';
 import { computePrice, costForShares, round2, sharesForAmount } from '../lib/pricing';
-import { applyTradeImpact, askPrice, bidPrice, tickMarket } from '../lib/market';
+import { applyTradeImpact, askPrice, bidPrice, roundPrice, tickMarket } from '../lib/market';
 import {
   MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
@@ -43,7 +43,7 @@ interface AppState {
   players: Player[];
   marketError: string | null;
   marketSpread: number | null;
-  marketSupplyDepth: number | null;
+  marketSupplyDepthValue: number | null;
   marketImpactCap: number | null;
   getClub: (id: string) => Club | undefined;
   getPlayer: (id: string) => Player | undefined;
@@ -180,7 +180,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [players, setPlayers] = useState<Player[]>(loadPersistedPlayers);
   const [marketError, setMarketError] = useState<string | null>(null);
   const [marketSpread, setMarketSpread] = useState<number | null>(USE_SUPABASE ? null : MARKET.SPREAD);
-  const [marketSupplyDepth, setMarketSupplyDepth] = useState<number | null>(USE_SUPABASE ? null : MARKET.SUPPLY_DEPTH);
+  const [marketSupplyDepthValue, setMarketSupplyDepthValue] = useState<number | null>(USE_SUPABASE ? null : MARKET.SUPPLY_DEPTH_VALUE);
   const [marketImpactCap, setMarketImpactCap] = useState<number | null>(USE_SUPABASE ? null : MARKET.IMPACT_CAP);
   const [portfolio, setPortfolio] = useState<Portfolio>(() => {
     if (USE_SUPABASE) return START_PORTFOLIO;
@@ -364,7 +364,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void fetchMarketConfig()
       .then((config) => {
         setMarketSpread(config.spread);
-        setMarketSupplyDepth(config.supplyDepth);
+        setMarketSupplyDepthValue(config.supplyDepthValue);
         setMarketImpactCap(config.impactCap);
       })
       .catch((configError: unknown) => {
@@ -426,7 +426,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (total > portfolio.cash) return fail(side, kind, refId, 'Not enough cash for this order.');
 
       const newAvail = entity.sharesAvailable - shares;
-      const impact = applyTradeImpact(entity, shares, 'buy');
+      const impact = applyTradeImpact(entity, shares, 'buy', marketSupplyDepthValue ?? MARKET.SUPPLY_DEPTH_VALUE);
       updateMarket(kind, refId, newAvail, impact.price, impact.anchor, (entity.sharesHeld ?? 0) + shares);
 
       setPortfolio((prev) => {
@@ -452,7 +452,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (shares > h.shares) return fail(side, kind, refId, 'You cannot sell more shares than you own.');
 
       const newAvail = Math.min(entity.totalShares, entity.sharesAvailable + shares);
-      const impact = applyTradeImpact(entity, shares, 'sell');
+      const impact = applyTradeImpact(entity, shares, 'sell', marketSupplyDepthValue ?? MARKET.SUPPLY_DEPTH_VALUE);
       updateMarket(kind, refId, newAvail, impact.price, impact.anchor, Math.max(0, (entity.sharesHeld ?? 0) - shares));
 
       setPortfolio((prev) => {
@@ -590,13 +590,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     screen, selectedLeagueId, selectedClubId, selectedPlayerId, navigate,
     onboarded, completeOnboarding,
     dark, toggleDark, uiMode, setUiMode,
-    clubs, players, marketError, marketSpread, marketSupplyDepth, marketImpactCap, getClub, getPlayer, getTradable,
+    clubs, players, marketError, marketSpread, marketSupplyDepthValue, marketImpactCap, getClub, getPlayer, getTradable,
     portfolio, cash: portfolio.cash, trades, portfolioLoading, portfolioError, refreshPortfolio,
     watchlistIds, watchlistLoading, toggleWatchlist,
     executeTrade, executeTradeByShares, executeSupabaseTrade,
     toasts, pushToast, dismissToast,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, uiMode, clubs, players, marketError, marketSpread, marketSupplyDepth, marketImpactCap, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, watchlistIds, watchlistLoading, toasts]);
+  }), [screen, selectedLeagueId, selectedClubId, selectedPlayerId, onboarded, dark, uiMode, clubs, players, marketError, marketSpread, marketSupplyDepthValue, marketImpactCap, portfolio, trades, portfolioLoading, portfolioError, refreshPortfolio, watchlistIds, watchlistLoading, toasts]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -607,7 +607,7 @@ function pushTick(history: { t: number; p: number }[], price: number) {
 
 function pushTickAt(history: { t: number; p: number }[], price: number, timestamp: number) {
   const next = history.slice(-29);
-  next.push({ t: timestamp, p: round2(price) });
+  next.push({ t: timestamp, p: roundPrice(price) });
   return next;
 }
 

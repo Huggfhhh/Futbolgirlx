@@ -10,7 +10,7 @@ import { Button, Badge, InfoTip } from '../components/ui';
 import { ClubLogo } from '../components/ClubLogo';
 import type { Tradable, TradeSide } from '../types';
 import { computePrice, costForShares } from '../lib/pricing';
-import { askPrice, bidPrice } from '../lib/market';
+import { askPrice, bidPrice, priceImpact } from '../lib/market';
 import { MARKET, USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
 import { UiModeControl } from '../components/UiModeControl';
@@ -26,7 +26,7 @@ export function TradeSheet({
 }) {
   const {
     portfolio, executeTradeByShares, executeSupabaseTrade, marketSpread,
-    marketSupplyDepth, marketImpactCap, pushToast, navigate, uiMode, setUiMode,
+    marketSupplyDepthValue, marketImpactCap, pushToast, navigate, uiMode, setUiMode,
   } = useApp();
   const { user } = useAuth();
   const [tradeSide, setTradeSide] = useState(side);
@@ -80,7 +80,7 @@ export function TradeSheet({
   const cost = costForShares(shares, price);
   const unspent = Math.max(0, amountValue - cost);
 
-  const marketConfigReady = marketSpread !== null && marketSupplyDepth !== null && marketImpactCap !== null;
+  const marketConfigReady = marketSpread !== null && marketSupplyDepthValue !== null && marketImpactCap !== null;
   const valid = Number.isInteger(shares) && (!isSupabaseClubTrade || marketConfigReady) && (tradeSide === 'buy'
     ? shares >= 1 && shares <= maxBuyShares && cost <= portfolio.cash
     : shares >= 1 && shares <= maxSellShares);
@@ -222,8 +222,8 @@ export function TradeSheet({
   const label = entity.kind === 'player' ? 'player shares' : 'shares';
   const atMinimum = shares <= 1;
   const atMaximum = maximum === 0 || shares >= maximum;
-  const impactEstimate = marketSupplyDepth !== null && marketImpactCap !== null
-    ? Math.min(marketImpactCap, shares / marketSupplyDepth) * 100
+  const impactEstimate = marketSupplyDepthValue !== null && marketImpactCap !== null
+    ? priceImpact(shares, selectedEntity.initialPrice, marketSupplyDepthValue) * 100
     : null;
   const signedImpact = impactEstimate === null ? null : impactEstimate * (tradeSide === 'buy' ? 1 : -1);
   const estimatedMarketPrice = impactEstimate === null

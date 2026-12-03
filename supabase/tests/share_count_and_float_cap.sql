@@ -32,21 +32,49 @@ set local role authenticated;
 
 do $$
 declare
-  v_base_anchor numeric;
+  v_kc_initial numeric;
+  v_kc_base_anchor numeric;
+  v_kc_qty bigint;
+  v_swedish_initial numeric;
+  v_swedish_base_anchor numeric;
+  v_swedish_qty bigint;
+  v_kc_spend numeric;
+  v_swedish_spend numeric;
   v_difference numeric;
 begin
-  select base_anchor_price into v_base_anchor
+  select initial_price, base_anchor_price into v_kc_initial, v_kc_base_anchor
+  from public.clubs where id = 'KC';
+  select initial_price, base_anchor_price into v_swedish_initial, v_swedish_base_anchor
   from public.clubs where id = 'AIK';
 
-  perform public.execute_trade('AIK', 'buy', 100);
-  perform public.execute_trade('AIK', 'sell', 100);
+  v_kc_qty := round(3120 / v_kc_initial)::bigint;
+  v_swedish_qty := round(3120 / v_swedish_initial)::bigint;
+  perform public.execute_trade('KC', 'buy', v_kc_qty);
+  perform public.execute_trade('AIK', 'buy', v_swedish_qty);
 
-  if (select shares_held from public.clubs where id = 'AIK') <> 0 then
+  select total into v_kc_spend from public.trades
+  where user_id = '50000000-0000-0000-0000-000000000001' and club_id = 'KC' and side = 'buy';
+  select total into v_swedish_spend from public.trades
+  where user_id = '50000000-0000-0000-0000-000000000001' and club_id = 'AIK' and side = 'buy';
+  if abs(v_kc_spend - v_swedish_spend) > 0.01 then
+    raise exception 'FAIL: equivalent FXD orders spent different amounts (% vs %)', v_kc_spend, v_swedish_spend;
+  end if;
+
+  if round((select anchor_price / v_kc_base_anchor - 1 from public.clubs where id = 'KC'), 4)
+     <> round((select anchor_price / v_swedish_base_anchor - 1 from public.clubs where id = 'AIK'), 4) then
+    raise exception 'FAIL: equal FXD holdings moved the long-run level by different percentages';
+  end if;
+
+  perform public.execute_trade('KC', 'sell', v_kc_qty);
+  perform public.execute_trade('AIK', 'sell', v_swedish_qty);
+  if (select anchor_price from public.clubs where id = 'KC') <> v_kc_base_anchor
+     or (select anchor_price from public.clubs where id = 'AIK') <> v_swedish_base_anchor then
+    raise exception 'FAIL: buy then sell did not restore the long-run level exactly';
+  end if;
+  if exists (select 1 from public.clubs where id in ('KC', 'AIK') and shares_held <> 0) then
     raise exception 'FAIL: buy then sell left shares held';
   end if;
-  if (select anchor_price from public.clubs where id = 'AIK') <> v_base_anchor then
-    raise exception 'FAIL: buy then sell did not restore the long-run level';
-  end if;
+
   select difference into v_difference
   from public.wallet_reconciliation
   where user_id = '50000000-0000-0000-0000-000000000001';
@@ -56,27 +84,91 @@ begin
 end
 $$;
 
-select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-000000000002', true);
 reset role;
-insert into public.holdings (user_id, club_id, qty, avg_cost)
-values ('50000000-0000-0000-0000-000000000002', 'AIK', 10000000, 0.1);
+update public.wallets set cash = 5000000000
+where user_id = '50000000-0000-0000-0000-000000000002';
+insert into public.ledger (user_id, kind, amount, balance_after)
+values (
+  '50000000-0000-0000-0000-000000000002',
+  'grant',
+  4999990000,
+  5000000000
+);
+
+select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-000000000002', true);
 set local role authenticated;
 
 do $$
+declare
+  v_club text;
+  v_float bigint;
+  v_held bigint;
+  v_cash numeric;
+  v_price numeric;
+  v_trade_count bigint;
+  v_holding_qty bigint;
+  v_ledger_count bigint;
+  v_order integer;
+  v_rejected boolean;
 begin
-  begin
-    perform public.execute_trade('AIK', 'buy', 1);
-    raise exception 'FAIL: buy past the float was allowed';
-  exception when raise_exception then
-    if sqlerrm <> 'not enough shares available' then
-      raise;
+  foreach v_club in array array['KC', 'AIK', 'FUL'] loop
+    select float_shares into v_float from public.clubs where id = v_club;
+    if v_float <> 10000000 then
+      raise exception 'FAIL: unexpected float for %: %', v_club, v_float;
     end if;
-  end;
+    for v_order in 1..(v_float / 100000)::integer loop
+      perform public.execute_trade(v_club, 'buy', 100000);
+    end loop;
+
+    select shares_held into v_held from public.clubs where id = v_club;
+    if v_held <> v_float then
+      raise exception 'FAIL: did not buy the entire float for %', v_club;
+    end if;
+    select cash into v_cash from public.wallets
+    where user_id = '50000000-0000-0000-0000-000000000002';
+    select price into v_price from public.latest_prices where club_id = v_club;
+    select count(*) into v_trade_count from public.trades
+    where user_id = '50000000-0000-0000-0000-000000000002' and club_id = v_club;
+    select qty into v_holding_qty from public.holdings
+    where user_id = '50000000-0000-0000-0000-000000000002' and club_id = v_club;
+    select count(*) into v_ledger_count from public.ledger
+    where user_id = '50000000-0000-0000-0000-000000000002';
+
+    v_rejected := false;
+    begin
+      perform public.execute_trade(v_club, 'buy', 1);
+    exception when raise_exception then
+      if sqlerrm = 'not enough shares available' then
+        v_rejected := true;
+      else
+        raise;
+      end if;
+    end;
+    if not v_rejected then
+      raise exception 'FAIL: buy past the float was allowed for %', v_club;
+    end if;
+
+    if (select shares_held from public.clubs where id = v_club) <> v_float
+       or (select cash from public.wallets
+           where user_id = '50000000-0000-0000-0000-000000000002') <> v_cash
+       or (select price from public.latest_prices where club_id = v_club) <> v_price
+       or (select count(*) from public.trades
+           where user_id = '50000000-0000-0000-0000-000000000002' and club_id = v_club) <> v_trade_count
+       or (select qty from public.holdings
+           where user_id = '50000000-0000-0000-0000-000000000002' and club_id = v_club) <> v_holding_qty
+       or (select count(*) from public.ledger
+           where user_id = '50000000-0000-0000-0000-000000000002') <> v_ledger_count then
+      raise exception 'FAIL: rejected buy changed market, wallet, or trade state for %', v_club;
+    end if;
+  end loop;
 end
 $$;
 
 select 'reconciliation difference (expect 0)' as check, difference
 from public.wallet_reconciliation
-where user_id = '50000000-0000-0000-0000-000000000001';
+where user_id in (
+  '50000000-0000-0000-0000-000000000001',
+  '50000000-0000-0000-0000-000000000002'
+);
 
 rollback;

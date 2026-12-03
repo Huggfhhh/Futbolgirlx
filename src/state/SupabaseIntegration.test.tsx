@@ -60,7 +60,7 @@ const supabaseMock = vi.hoisted(() => {
     ],
     market_config: [
       { key: 'spread', value: 0.002 },
-      { key: 'supply_depth', value: 5000 },
+      { key: 'supply_depth_value', value: 100000 },
       { key: 'impact_cap', value: 0.05 },
     ],
     wallets: [{ cash: 10000 }],
@@ -156,7 +156,7 @@ describe('Supabase integration', () => {
     const { app } = renderApp();
     await waitFor(() => {
       expect(app().marketSpread).toBe(0.002);
-      expect(app().marketSupplyDepth).toBe(5000);
+      expect(app().marketSupplyDepthValue).toBe(100000);
       expect(app().marketImpactCap).toBe(0.05);
     });
 
