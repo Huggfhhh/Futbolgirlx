@@ -7,13 +7,13 @@ describe('mock league availability', () => {
 
     expect(LEAGUES.length).toBe(clubLeagueIds.size);
     expect(LEAGUES.every((league) => clubLeagueIds.has(league.id))).toBe(true);
-    expect(LEAGUES.some((league) => league.id === 'wsl')).toBe(false);
-    expect(MOCK_CLUBS.some((club) => club.leagueId === 'wsl')).toBe(false);
+    expect(LEAGUES.some((league) => league.id === 'wsl')).toBe(true);
+    expect(MOCK_CLUBS.some((club) => club.leagueId === 'wsl')).toBe(true);
   });
 
-  it('makes WSL selectable only when database club rows include it', () => {
+  it('makes seeded WSL clubs selectable', () => {
     const availableLeagues = leaguesForClubLeagueIds(['nwsl', 'damallsvenskan', 'wsl']);
     expect(availableLeagues.map((league) => league.id)).toContain('wsl');
-    expect(LEAGUES.map((league) => league.id)).not.toContain('wsl');
+    expect(LEAGUES.map((league) => league.id)).toContain('wsl');
   });
 });

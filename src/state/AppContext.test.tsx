@@ -143,14 +143,14 @@ describe('AppProvider trading state', () => {
 
   it('does not restore cached clubs from a league without seeded club data', () => {
     localStorage.clear();
-    const staleWslClub = { ...MOCK_CLUBS[0], leagueId: 'wsl' as const };
-    localStorage.setItem('fx2_clubs', JSON.stringify([staleWslClub]));
+    const staleLeagueClub = { ...MOCK_CLUBS[0], leagueId: 'liga-mx-femenil' as const };
+    localStorage.setItem('fx2_clubs', JSON.stringify([staleLeagueClub]));
 
     let app!: ReturnType<typeof useApp>;
     const Capture = capture((value) => { app = value; });
     render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
 
-    expect(app.clubs.some((club) => club.leagueId === 'wsl')).toBe(false);
+    expect(app.clubs.some((club) => club.leagueId === 'liga-mx-femenil')).toBe(false);
   });
 
   it('persists the selected UI mode under fx2_ui_mode', () => {

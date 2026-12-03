@@ -1,6 +1,7 @@
 import type { Club, ClubAnalytics, League, LeagueId, LeaguePositionPoint, Player, SeasonValue } from '../types';
 import { NWSL_CLUBS, NWSL_CLUBS_BY_ID } from './nwslData';
 import { DAMALLSVENSKAN_CLUBS } from './damallsvenskanData';
+import { WSL_CLUBS } from './wslData';
 
 const leagueDefinitions: League[] = [
   { id: 'nwsl', name: 'National Women\u2019s Soccer League', shortName: 'NWSL', country: 'United States', countryCode: 'us', active: true, seasonStatus: 'live', blurb: 'The top flight of women\u2019s professional soccer in the United States.', accent: '#ec4899' },
@@ -14,7 +15,7 @@ const leagueDefinitions: League[] = [
   { id: 'nsl', name: 'Northern Super League', shortName: 'NSL', country: 'Canada', countryCode: 'ca', active: false, seasonStatus: 'finished', blurb: 'Canada\u2019s top-tier women\u2019s pro league.', accent: '#be185d' },
 ];
 
-export const MOCK_CLUBS: Club[] = [...NWSL_CLUBS, ...DAMALLSVENSKAN_CLUBS];
+export const MOCK_CLUBS: Club[] = [...NWSL_CLUBS, ...WSL_CLUBS, ...DAMALLSVENSKAN_CLUBS];
 export function leaguesForClubLeagueIds(leagueIds: Iterable<string>): League[] {
   const availableLeagueIds = new Set(leagueIds);
   return leagueDefinitions.filter((league) => availableLeagueIds.has(league.id));
@@ -23,6 +24,7 @@ export function leaguesForClubLeagueIds(leagueIds: Iterable<string>): League[] {
 export const LEAGUES: League[] = leaguesForClubLeagueIds(MOCK_CLUBS.map((club) => club.leagueId));
 export const MOCK_CLUBS_BY_ID: Record<string, Club> = {
   ...NWSL_CLUBS_BY_ID,
+  ...Object.fromEntries(WSL_CLUBS.map((club) => [club.id, club])),
   ...Object.fromEntries(DAMALLSVENSKAN_CLUBS.map((club) => [club.id, club])),
 };
 
