@@ -19,8 +19,8 @@ begin
     where c.league_id = 'WSL'
       and (
         c.id !~ '^[A-Z0-9]{2,5}$'
-        or c.float_shares <> 1000000
-        or c.initial_price <> round(c.valuation_usd::numeric / c.float_shares, 6)
+        or c.float_shares <> 10000000
+        or c.initial_price <> round(c.valuation_usd::numeric / 10000000, 6)
         or c.anchor_price <> c.base_anchor_price
         or not exists (select 1 from public.latest_prices lp where lp.club_id = c.id)
       )
@@ -29,12 +29,16 @@ begin
   end if;
 
   select count(*) into v_count
-  from public.price_ticks t
-  join public.clubs c on c.id = t.club_id
+  from public.clubs c
   where c.league_id = 'WSL'
-    and t.source = 'seed';
+    and exists (
+      select 1 from public.price_ticks t
+      where t.club_id = c.id
+        and t.source = 'seed'
+        and t.price = c.initial_price
+    );
   if v_count <> 14 then
-    raise exception 'Expected one initial seed tick per WSL club, got %', v_count;
+    raise exception 'Expected each WSL club to have a seed tick at the new initial price, got %', v_count;
   end if;
 
   if exists (

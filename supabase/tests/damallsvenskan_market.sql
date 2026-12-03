@@ -15,8 +15,8 @@ begin
     where c.league_id = 'DAMALLSVENSKAN'
       and (
         c.valuation_source <> 'FutbolX valuation'
-        or c.float_shares <> 1000000
-        or c.initial_price <> c.valuation_usd::numeric / c.float_shares
+      or c.float_shares <> 10000000
+      or c.initial_price <> round(c.valuation_usd::numeric / 10000000, 6)
         or not exists (select 1 from public.latest_prices lp where lp.club_id = c.id)
       )
   ) then
