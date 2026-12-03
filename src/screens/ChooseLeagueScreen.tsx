@@ -9,11 +9,15 @@ import type { League } from '../types';
 import { useEffect, useState } from 'react';
 
 export function ChooseLeagueScreen() {
-  const { navigate, completeOnboarding, selectedLeagueId } = useApp();
+  const { navigate, completeOnboarding, selectedLeagueId, clubs } = useApp();
   const [leagues, setLeagues] = useState<League[]>([]);
   const [selected, setSelected] = useState<string>(selectedLeagueId);
 
-  useEffect(() => { dataService.listLeagues().then(setLeagues); }, []);
+  const clubLeagueIds = [...new Set(clubs.map((club) => club.leagueId))].sort().join(',');
+  useEffect(() => {
+    const availableLeagueIds = clubLeagueIds.split(',').filter(Boolean);
+    void dataService.listLeagues(availableLeagueIds).then(setLeagues);
+  }, [clubLeagueIds]);
 
   const continueToHome = () => {
     completeOnboarding();

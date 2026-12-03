@@ -9,11 +9,11 @@ import { USE_MOCK_DATA } from '../config';
 import {
   mockClubsForLeague, MOCK_CLUBS, MOCK_CLUBS_BY_ID, MOCK_ANALYTICS,
   MOCK_PLAYERS, MOCK_PLAYERS_BY_ID, mockPlayersForClub,
-  LEAGUES as MOCK_LEAGUES,
+  LEAGUES as MOCK_LEAGUES, leaguesForClubLeagueIds,
 } from './mockData';
 
 export interface DataService {
-  listLeagues(): Promise<League[]>;
+  listLeagues(availableLeagueIds?: Iterable<string>): Promise<League[]>;
   listClubs(leagueId: string): Promise<Club[]>;
   getClub(clubId: string): Promise<Club | null>;
   listPlayers(clubId: string): Promise<Player[]>;
@@ -26,7 +26,9 @@ export interface DataService {
 // ---- Mock provider ------------------------------------------------------------
 
 const MockProvider: DataService = {
-  async listLeagues() { return MOCK_LEAGUES; },
+  async listLeagues(availableLeagueIds) {
+    return availableLeagueIds ? leaguesForClubLeagueIds(availableLeagueIds) : MOCK_LEAGUES;
+  },
   async listClubs(leagueId) { return mockClubsForLeague(leagueId as League['id']); },
   async getClub(clubId) { return MOCK_CLUBS_BY_ID[clubId] ?? null; },
   async listPlayers(clubId) { return mockPlayersForClub(clubId); },
@@ -41,9 +43,9 @@ const MockProvider: DataService = {
 // Keys are empty stubs for now. Swap the implementation bodies when keys are set.
 
 const LiveProvider: DataService = {
-  async listLeagues() {
-    // TODO: fetch NWSL from API-Football `/leagues`. Map to League; hardcode gating.
-    return MOCK_LEAGUES;
+  async listLeagues(availableLeagueIds) {
+    // League access follows the clubs actually supplied by the active data source.
+    return availableLeagueIds ? leaguesForClubLeagueIds(availableLeagueIds) : MOCK_LEAGUES;
   },
   async listClubs() {
     // TODO: teams + standings + fixtures from API-Football; buzz from DeepSeek.

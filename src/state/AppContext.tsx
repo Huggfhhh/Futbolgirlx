@@ -77,7 +77,23 @@ const Ctx = createContext<AppState | null>(null);
 
 const START_PORTFOLIO: Portfolio = { cash: TRADING.STARTING_CASH, holdings: [] };
 
-const CLUB_TICKER_RENAMES: Record<string, string> = { AC: 'LA', GTH: 'NYNJ' };
+const CLUB_TICKER_RENAMES: Record<string, string> = {
+  AC: 'LA',
+  GTH: 'NYNJ',
+  CHE: 'FUL',
+  MCI: 'BRD',
+  LCL: 'BRM',
+  MUN: 'LEI',
+  TOT: 'LEY',
+  ARS: 'HOL',
+  BHA: 'CRW',
+  AVL: 'AST',
+  WHU: 'DAG',
+  LIV: 'SHL',
+  EVE: 'WAL',
+  BIR: 'BOR',
+  CRY: 'SUT',
+};
 
 function renameClubReference(id: string): string {
   const ticker = CLUB_TICKER_RENAMES[id];

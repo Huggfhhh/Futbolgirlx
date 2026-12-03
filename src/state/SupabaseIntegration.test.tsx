@@ -26,8 +26,38 @@ const supabaseMock = vi.hoisted(() => {
       anchor_price: 34.952,
       final_rank: 5,
       data: {},
+    }, {
+      id: 'FUL',
+      league_id: 'WSL',
+      display_name: 'London (Fulham)',
+      city: 'London (Fulham)',
+      stadium: 'Stamford Bridge',
+      capacity: 40044,
+      founded: null,
+      first_season: null,
+      valuation_usd: 256000000,
+      valuation_source: 'FutbolX valuation',
+      float_shares: 1000000,
+      shares_held: 0,
+      base_anchor_price: 271360,
+      initial_price: 256,
+      anchor_price: 271.36,
+      final_rank: 1,
+      data: {
+        played: 11,
+        points: 27,
+        wins: 8,
+        draws: 3,
+        losses: 0,
+        goalDifference: 24,
+        stadiumStatus: 'owned',
+        stadiumOwner: 'Chelsea Pitch Owners / BlueCo',
+      },
     }],
-    latest_prices: [{ club_id: 'LA', price: 34, created_at: '2026-11-29T08:00:00Z' }],
+    latest_prices: [
+      { club_id: 'LA', price: 34, created_at: '2026-11-29T08:00:00Z' },
+      { club_id: 'FUL', price: 256, created_at: '2026-11-29T08:00:00Z' },
+    ],
     market_config: [
       { key: 'spread', value: 0.002 },
       { key: 'supply_depth', value: 5000 },
@@ -186,13 +216,22 @@ describe('Supabase integration', () => {
   it('applies Realtime price ticks and never selects or renders the club name', async () => {
     const { app, container } = renderApp();
     await waitFor(() => expect(supabaseMock.selectedFields).toContain(
-      'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_source,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data',
+      'id,league_id,display_name,city,stadium,capacity,founded,first_season,valuation_usd,valuation_source,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data',
     ));
     expect(app().getClub('LA')?.currentPrice).toBe(34);
     expect(app().getClub('LA')?.sharesHeld).toBe(2500);
     expect(app().getClub('LA')?.valuationSource).toBe('Forbes 2026');
     expect(supabaseMock.selectedFields.some((columns) => /(?:^|,)\s*name\s*(?:,|$)/.test(columns))).toBe(false);
     expect(container.textContent).not.toContain('Angel City FC');
+    expect(app().getClub('FUL')).toMatchObject({
+      leagueId: 'wsl',
+      displayName: 'London (Fulham)',
+      stadium: 'Stamford Bridge',
+      points: 27,
+      wins: 8,
+      draws: 3,
+      played: 11,
+    });
 
     await act(async () => {
       supabaseMock.emitTick({

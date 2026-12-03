@@ -51,7 +51,11 @@ export function LandingScreen() {
   const { user } = useAuth();
   const [leagues, setLeagues] = useState<League[]>([]);
 
-  useEffect(() => { dataService.listLeagues().then(setLeagues); }, []);
+  const clubLeagueIds = [...new Set(clubs.map((club) => club.leagueId))].sort().join(',');
+  useEffect(() => {
+    const availableLeagueIds = clubLeagueIds.split(',').filter(Boolean);
+    void dataService.listLeagues(availableLeagueIds).then(setLeagues);
+  }, [clubLeagueIds]);
 
   const liveLeagues = leagues.filter((l) => l.active);
   const browseableLeagues = leagues.filter((l) => !l.active && l.browseable);

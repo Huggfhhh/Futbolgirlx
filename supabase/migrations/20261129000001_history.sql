@@ -53,13 +53,19 @@ begin
     (array_agg(p.price order by p.created_at desc, p.id desc))[1],
     count(*)::int
   from public.price_ticks p
-  where (p.created_at at time zone 'UTC')::date >= coalesce(
-          (select max(c.day)
-             from public.price_candles_daily c
-            where c.club_id = p.club_id),
-          (select min((t.created_at at time zone 'UTC')::date)
-             from public.price_ticks t
-            where t.club_id = p.club_id)
+  where (p.created_at at time zone 'UTC')::date >= (
+          select coalesce(
+            (select min((t.created_at at time zone 'UTC')::date)
+               from public.price_ticks t
+               left join public.price_candles_daily c
+                 on c.club_id = t.club_id
+                and c.day = (t.created_at at time zone 'UTC')::date
+              where t.club_id = p.club_id
+                and c.club_id is null),
+            (select max(c.day)
+               from public.price_candles_daily c
+              where c.club_id = p.club_id)
+          )
         )
     and (p.created_at at time zone 'UTC')::date <=
         (now() at time zone 'UTC')::date
@@ -91,9 +97,9 @@ begin
   select
     w.user_id,
     v_taken_at,
-    w.cash,
+    round(w.cash, 4),
     coalesce(round(sum(h.qty * lp.price * (1 - v_spread / 2)), 4), 0),
-    w.cash + coalesce(round(sum(h.qty * lp.price * (1 - v_spread / 2)), 4), 0)
+    round(w.cash + coalesce(round(sum(h.qty * lp.price * (1 - v_spread / 2)), 4), 0), 4)
   from public.wallets w
   left join public.holdings h on h.user_id = w.user_id
   left join public.latest_prices lp on lp.club_id = h.club_id

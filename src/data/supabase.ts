@@ -317,13 +317,14 @@ export async function exportMyTradesCsv(): Promise<string> {
   return csv;
 }
 
-const CLUB_COLUMNS = 'id,league_id,display_name,city,capacity,founded,first_season,valuation_usd,valuation_source,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data';
+const CLUB_COLUMNS = 'id,league_id,display_name,city,stadium,capacity,founded,first_season,valuation_usd,valuation_source,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data';
 
 interface SupabaseClubRow {
   id: string;
   league_id: string;
   display_name: string;
   city: string | null;
+  stadium: string | null;
   capacity: number | null;
   founded: number | null;
   first_season: number | null;
@@ -362,6 +363,20 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
     const price = Number(latest?.price ?? row.initial_price);
     const history: PricePoint[] = base?.priceHistory.slice(-29) ?? [];
     history.push({ t: latest ? Date.parse(latest.created_at) : Date.now(), p: price });
+    const dataNumber = (field: string, fallback: number): number => {
+      const value = row.data[field];
+      return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+    };
+    const points = dataNumber('points', base?.points ?? 0);
+    const goalDifference = dataNumber(
+      'goalDifference',
+      (base?.goalsFor ?? 0) - (base?.goalsAgainst ?? 0),
+    );
+    const stadiumStatus = row.data.stadiumStatus;
+    const stadiumOwner = row.data.stadiumOwner;
+    const statusNote = typeof stadiumStatus === 'string' && typeof stadiumOwner === 'string'
+      ? `${stadiumStatus}; ${stadiumOwner}.`
+      : null;
 
     return {
       ...base,
@@ -373,13 +388,13 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       abbr: row.id,
       leagueId: row.league_id.toLowerCase() as Club['leagueId'],
       city: row.city ?? base?.city ?? 'n/a',
-      stadium: base?.stadium ?? 'n/a',
+      stadium: row.stadium ?? base?.stadium ?? 'n/a',
       stadiumCapacity: row.capacity,
       stadiumAddress: base?.stadiumAddress ?? row.city ?? 'n/a',
       sponsor: base?.sponsor ?? 'n/a',
       foundedYear: row.founded,
       avgAttendance: base?.avgAttendance ?? null,
-      statusNote: base?.statusNote ?? null,
+      statusNote: base?.statusNote ?? statusNote,
       basePrice: Number(row.initial_price),
       initialPrice: Number(row.initial_price),
       anchorPrice: Number(row.anchor_price),
@@ -388,16 +403,16 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       sharesHeld: Number(row.shares_held),
       totalShares: Number(row.float_shares),
       sharesAvailable: Number(row.float_shares),
-      performanceScore: base?.performanceScore ?? 0.5,
+      performanceScore: base?.performanceScore ?? Math.min(1, points / 27),
       priceHistory: history,
       buzz: base?.buzz ?? 50,
-      played: base?.played ?? 0,
-      wins: base?.wins ?? 0,
-      draws: base?.draws ?? 0,
-      losses: base?.losses ?? 0,
-      goalsFor: base?.goalsFor ?? 0,
+      played: dataNumber('played', base?.played ?? 0),
+      wins: dataNumber('wins', base?.wins ?? 0),
+      draws: dataNumber('draws', base?.draws ?? 0),
+      losses: dataNumber('losses', base?.losses ?? 0),
+      goalsFor: base?.goalsFor ?? goalDifference,
       goalsAgainst: base?.goalsAgainst ?? 0,
-      points: base?.points ?? 0,
+      points,
       fixtures: base?.fixtures ?? [],
       keyPlayers: base?.keyPlayers ?? [],
       valuationUsd: Number(row.valuation_usd),

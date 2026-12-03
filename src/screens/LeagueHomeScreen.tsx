@@ -20,10 +20,13 @@ export function LeagueHomeScreen() {
   const [tab, setTab] = useState<'standings' | 'market'>('standings');
   const [query, setQuery] = useState('');
   const [leagueOpen, setLeagueOpen] = useState(false);
+  const clubLeagueIds = [...new Set(clubs.map((club) => club.leagueId))].sort().join(',');
 
   useEffect(() => {
-    dataService.listLeagues().then((ls) => setLeague(ls.find((l) => l.id === selectedLeagueId) ?? ls[0] ?? null));
-  }, [selectedLeagueId]);
+    const availableLeagueIds = clubLeagueIds.split(',').filter(Boolean);
+    void dataService.listLeagues(availableLeagueIds)
+      .then((ls) => setLeague(ls.find((l) => l.id === selectedLeagueId) ?? ls[0] ?? null));
+  }, [clubLeagueIds, selectedLeagueId]);
 
   const sorted = useMemo(() => {
     const list = clubs.filter((c) => c.leagueId === selectedLeagueId);
@@ -36,6 +39,7 @@ export function LeagueHomeScreen() {
     return sorted.filter((c) =>
       c.abbr.toLowerCase().includes(q)
       || c.shortName.toLowerCase().includes(q)
+      || c.name.toLowerCase().includes(q)
       || c.city.toLowerCase().includes(q)
       || (!HIDE_OFFICIAL_CLUB_NAMES && c.displayName.toLowerCase().includes(q)),
     );
@@ -58,7 +62,7 @@ export function LeagueHomeScreen() {
         }
       />
 
-      {leagueOpen && <LeagueSwitcher onClose={() => setLeagueOpen(false)} />}
+      {leagueOpen && <LeagueSwitcher onClose={() => setLeagueOpen(false)} clubLeagueIds={clubLeagueIds} />}
       {marketError && <p role="alert" className="mx-4 mt-3 rounded-xl bg-error-100 dark:bg-error-500/10 px-3 py-2 text-xs text-error-700 dark:text-error-400">{marketError}</p>}
 
       <div className="sticky top-14 z-20 bg-white/90 dark:bg-ink-950/90 backdrop-blur-lg px-4 pt-3 pb-2">
@@ -151,10 +155,13 @@ function StandingsTable({ clubs, onPick }: { clubs: Club[]; onPick: (id: string)
   );
 }
 
-function LeagueSwitcher({ onClose }: { onClose: () => void }) {
+function LeagueSwitcher({ onClose, clubLeagueIds }: { onClose: () => void; clubLeagueIds: string }) {
   const { navigate, selectedLeagueId } = useApp();
   const [leagues, setLeagues] = useState<League[]>([]);
-  useEffect(() => { dataService.listLeagues().then(setLeagues); }, []);
+  useEffect(() => {
+    const availableLeagueIds = clubLeagueIds.split(',').filter(Boolean);
+    void dataService.listLeagues(availableLeagueIds).then(setLeagues);
+  }, [clubLeagueIds]);
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} />
