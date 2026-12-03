@@ -1,6 +1,6 @@
 import type { Club } from '../types';
 
-const SHARE_COUNT = 1_000_000;
+const SHARE_COUNT = 10_000_000;
 const USD_PER_SEK = 0.097761;
 const RANK_ADJUSTMENT = 0.06;
 
@@ -191,6 +191,10 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+function round6(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
+}
+
 function makeHistory(price: number, seed: number): Club['priceHistory'] {
   const now = Date.now();
   return Array.from({ length: 30 }, (_, index) => {
@@ -213,7 +217,7 @@ function positionAdjustment(rank: number | null): number {
 
 export const DAMALLSVENSKAN_CLUBS: Club[] = clubs.map((club, index) => {
   const season = club.season2026;
-  const basePrice = club.valuationUsd / SHARE_COUNT;
+  const basePrice = round6(club.valuationUsd / SHARE_COUNT);
   const adjustment = positionAdjustment(season?.rank ?? null);
   const city = club.city;
   const venueStatus = `${club.stadiumStatus}; ${club.stadiumOwner}`;
@@ -240,7 +244,7 @@ export const DAMALLSVENSKAN_CLUBS: Club[] = clubs.map((club, index) => {
     brandColor2: '#FECB00',
     basePrice,
     initialPrice: basePrice,
-    anchorPrice: round2(basePrice * (1 + adjustment)),
+    anchorPrice: round6(basePrice * (1 + adjustment)),
     currentPrice: basePrice,
     totalShares: SHARE_COUNT,
     sharesAvailable: SHARE_COUNT,

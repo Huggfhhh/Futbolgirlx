@@ -44,6 +44,8 @@ describe('market engine', () => {
     expect(NWSL_CLUBS).toHaveLength(16);
     expect(new Set(NWSL_CLUBS.map((club) => club.id)).size).toBe(16);
     expect(NWSL_CLUBS.every((club) => club.basePrice > 0 && (club.currentPrice ?? 0) > 0)).toBe(true);
+    expect(NWSL_CLUBS.every((club) => club.totalShares === 10_000_000)).toBe(true);
+    expect(NWSL_CLUBS.every((club) => club.valuationUsd === club.initialPrice * 10_000_000)).toBe(true);
   });
 
   it('bounds arbitrary prices', () => {

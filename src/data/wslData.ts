@@ -1,6 +1,6 @@
 import type { Club } from '../types';
 
-const SHARE_COUNT = 1_000_000;
+const SHARE_COUNT = 10_000_000;
 const USD_PER_GBP = 1.28;
 const REVENUE_VALUATION_MULTIPLE = 5;
 const RANK_ADJUSTMENT = 0.06;
@@ -62,6 +62,10 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+function round6(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
+}
+
 function revenueValuation(revenueGbp: number): number {
   return Math.round(revenueGbp * REVENUE_VALUATION_MULTIPLE * USD_PER_GBP);
 }
@@ -78,7 +82,7 @@ export const WSL_CLUBS: Club[] = clubs.map((club) => {
   const valuationMethod = club.valuationUsd || club.revenueGbp
     ? club.valuationMethod
     : `FutbolX game valuation at $${(valuationUsd ?? 0) / 1_000_000}m; no published standalone valuation or sufficient revenue filing was supplied`;
-  const basePrice = valuationUsd ? round2(valuationUsd / SHARE_COUNT) : 0;
+  const basePrice = valuationUsd ? round6(valuationUsd / SHARE_COUNT) : 0;
   const adjustment = positionAdjustment(club.rank);
   return {
     kind:'club',

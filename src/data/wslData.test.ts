@@ -12,6 +12,8 @@ describe('WSL market data', () => {
       expect(club.priceHistory).toEqual([]);
       expect(club.initialPrice).toBeGreaterThan(0);
       expect(club.valuationUsd).toBeGreaterThan(0);
+      expect(club.totalShares).toBe(10_000_000);
+      expect(club.initialPrice).toBe(Math.round((club.valuationUsd! / 10_000_000) * 1_000_000) / 1_000_000);
     }
   });
 
@@ -27,7 +29,7 @@ describe('WSL market data', () => {
   it('prices valued WSL clubs above the Swedish market scale', () => {
     const valued = WSL_CLUBS.filter((club) => club.initialPrice > 0);
     expect(valued.length).toBeGreaterThan(0);
-    expect(Math.max(...valued.map((club) => club.initialPrice))).toBeGreaterThan(34);
-    expect(WSL_CLUBS.find((club) => club.id === 'HOL')?.initialPrice).toBe(137.86);
+    expect(Math.max(...valued.map((club) => club.initialPrice))).toBeGreaterThan(20);
+    expect(WSL_CLUBS.find((club) => club.id === 'HOL')?.initialPrice).toBe(13.7856);
   });
 });

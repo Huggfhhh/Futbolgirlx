@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DAMALLSVENSKAN_CLUBS } from './damallsvenskanData';
 
 describe('Damallsvenskan market data', () => {
-  it('seeds 14 uniquely ticked clubs at valuation divided by one million shares', () => {
+  it('seeds 14 uniquely ticked clubs at valuation divided by ten million shares', () => {
     expect(DAMALLSVENSKAN_CLUBS).toHaveLength(14);
     expect(new Set(DAMALLSVENSKAN_CLUBS.map((club) => club.id)).size).toBe(14);
 
     for (const club of DAMALLSVENSKAN_CLUBS) {
-      expect(club.totalShares).toBe(1_000_000);
-      expect(club.initialPrice).toBe(club.valuationUsd! / 1_000_000);
+      expect(club.totalShares).toBe(10_000_000);
+      expect(club.initialPrice).toBe(Math.round((club.valuationUsd! / 10_000_000) * 1_000_000) / 1_000_000);
       expect(club.valuationSource).toBe('FutbolX valuation');
       expect(club.data?.source).toBe('Supplied by project owner');
     }

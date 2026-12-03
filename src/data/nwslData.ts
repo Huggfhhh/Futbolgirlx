@@ -40,6 +40,8 @@ interface RawClub {
 }
 
 const data = rawData as unknown as { clubs: RawClub[] };
+const SHARE_COUNT = 10_000_000;
+
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -96,6 +98,10 @@ const CITY_POPULATIONS: Record<string, { city: number; stadium: number }> = {
 };
 
 export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
+  if (raw.floatShares !== SHARE_COUNT) {
+    throw new Error(`NWSL source must define ${SHARE_COUNT} shares for ${raw.id}`);
+  }
+
   const latest = raw.seasons[raw.seasons.length - 1];
   const populations = CITY_POPULATIONS[raw.id];
   const performanceScore = latest
@@ -133,8 +139,8 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     initialPrice: raw.price,
     anchorPrice: round2(raw.price * (1 + 0.06 * (8.5 - (latest?.rank ?? 8.5)) / 7.5)),
     currentPrice: raw.price,
-    totalShares: raw.floatShares,
-    sharesAvailable: raw.floatShares,
+    totalShares: SHARE_COUNT,
+    sharesAvailable: SHARE_COUNT,
     performanceScore,
     priceHistory: makeHistory(raw.price, index + 1),
     buzz: 50,
@@ -147,7 +153,7 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     points: latest?.pts ?? 0,
     fixtures: [],
     keyPlayers,
-    valuationUsd: raw.price * raw.floatShares,
+    valuationUsd: raw.price * SHARE_COUNT,
     valuationSource: raw.published === null ? 'FutbolX valuation' : 'Forbes 2026',
     finalRank: latest?.rank ?? null,
   };
