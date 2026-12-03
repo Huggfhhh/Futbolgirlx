@@ -8,26 +8,26 @@ Scope: local repository and local Supabase stack only. The hosted Supabase proje
 
 | # | Check | Status | One-line reason |
 |---|---|---|---|
-| 1 | Recent commits and topics | PASS | Listed 25 commits and grouped them below. |
-| 2 | Swedish/WSL file inventory | PASS | Inventory completed; WSL mock/CSV coverage and the lack of a WSL DB seed are noted. |
+| 1 | Recent commits and topics | PASS | Listed the current last 25 commits and grouped them below. |
+| 2 | Swedish/WSL file inventory | PASS | Inventory includes Swedish source, data, migration, seed and tests; WSL files remain but are excluded from app data. |
 | 3 | Migration inventory | PASS | All six migrations are listed in order with their league/club/pricing effects. |
 | 4 | `npx supabase db reset` | PASS | All six migrations and `supabase/seed.sql` applied without error. |
-| 5 | SQL tests and concurrency runner | PASS | Direct local psql runs passed every SQL test file; concurrency runner reported 0 deadlocks and 0 reconciliation mismatches. |
-| 6 | typecheck, lint, test, build, check:names | PASS | Typecheck/build/names passed; lint had one warning; 69 tests passed. |
-| 7 | Swedish club buy/sell and tick rollback | PASS | HIF buy/sell reconciled with difference `0.0000`; rollback succeeded; tick added 30 ticks to both league club sets. |
-| 8 | Complete local database club table | PARTIAL | 30 seeded clubs are complete; WSL has 14 mock/CSV clubs but no local database league or club rows. |
-| 9 | League/ticker/rank completeness | PARTIAL | NWSL and Damallsvenskan league counts match, all seeded tickers are valid/unique; WSL is absent and two Swedish promoted clubs have null final rank by design. |
+| 5 | SQL tests and concurrency runner | PARTIAL | All SQL files and concurrency runner passed on reruns; `supply_pricing.sql` failed once on a random tick-tolerance assertion, then passed three reset/retries. |
+| 6 | typecheck, lint, test, build, check:names | PASS | Typecheck/build/default name scan passed; lint had one warning; 13 files and 71 tests passed. |
+| 7 | Swedish club buy/sell and tick rollback | PASS | Buying/selling all 10 HIF shares restored anchor/shares; ledger difference `0.0000`; one tick was added for all 30 clubs; rolled back. |
+| 8 | Complete local database club table | PARTIAL | Table covers all 30 seeded NWSL/Swedish clubs; WSL is intentionally hidden and remains absent from DB. |
+| 9 | League/ticker/rank completeness | PARTIAL | Both seeded league counts match and all tickers are valid/unique; WSL has no DB seed and Swedish tickers mostly abbreviate club names. |
 | 10 | Price consistency | PASS | NWSL is 10m shares, Damallsvenskan is 1m; all 30 database initial prices equal valuation/float shares and every initial price is two-decimal-readable. |
-| 11 | CSV/JSON data completeness | PARTIAL | CSV/JSON row and null counts recorded; Swedish CSV ticker IDs match seed, NWSL CSV IDs match seed, WSL CSV IDs do not match any local seed ticker. |
-| 12 | Swedish characters | PASS | Swedish names/stadiums containing å, ä, ö were stored in the local database; the existing club render test checks a Swedish stadium. |
-| 13 | Brand and rendering | PARTIAL | Futfex renders in source/index metadata and provenance copy; visual rendering was not judged, and the owner must inspect a phone browser. |
-| 14 | Official-name scanners/build output | FAIL | Normal name check passes only a 16-name NWSL-focused source list; strict check fails with 216 hits, and built output contains 178 official-name/stadium/sponsor/player terms across both/all league data. |
+| 11 | CSV/JSON data completeness | PARTIAL | Row/null counts are recorded; NWSL and Swedish IDs match seed; WSL IDs do not because WSL has no DB seed. |
+| 12 | Swedish characters | PARTIAL | CSV and DB preserve å/ä/ö; current render assertions do not explicitly check an accented character in DOM text. |
+| 13 | Brand and rendering | FAIL | Futfex appears in app source; tagline is only in `index.html` metadata and is not verified on every screen. Visuals were not judged. |
+| 14 | Official-name scanners/build output | FAIL | Default scanner passes across 44 club names; strict scan finds 329 hits. Built JS contains all 16 NWSL names and 14 Swedish names plus 14 stadium names; WSL terms were absent. |
 | 15 | Valuation grades | PASS | No valuation confidence/High/Low grade was found in visible source label logic. Database provenance/grade fields remain, but no UI label was found. |
-| 16 | League switching and screen isolation | PARTIAL | Tests prove NWSL/Damallsvenskan switching and Swedish detail; WSL exists only as browseable mock data and has no database trade path. |
-| 17 | Glossary/copy | PARTIAL | Glossary matches valuation, position, float, impact, and spread; About copy says WSL is upcoming despite WSL being browseable in mock UI. |
-| 18 | RLS and append-only/security | PASS | RLS is enabled on all 12 public tables; anon/auth cannot execute admin tick functions; direct wallet/trade/ledger writes are blocked and append-only tests passed. |
-| 19 | Secrets and `.env` | PASS | `.env` is ignored and untracked; no exact JWT, Supabase secret-key, or API-key value pattern was found in branch history. Ignored local runtime/temp and the built bundle contain key-like generated values and are reported without values. |
-| 20 | Cron schedules | FAIL | The migration cron calls are commented examples and no `cron.job` exists in the local database. |
+| 16 | League switching and screen isolation | PARTIAL | Tests cover NWSL and Sweden, and the switcher derives available leagues from club data; WSL is excluded. No phone-browser end-to-end check was done. |
+| 17 | Glossary/copy | PASS | Glossary/how-to copy matches valuation, rank, holdings, impact and spread; WSL is now hidden while About calls it upcoming. |
+| 18 | RLS and append-only/security | FAIL | RLS is enabled and functions/triggers are protected, but authenticated has SELECT grants on wallets, holdings, trades, ledger and profiles, contrary to the checklist’s no-grants requirement. |
+| 19 | Secrets and `.env` | PASS | `.env` is ignored/untracked and was not read; value-pattern scans found no matches in tracked worktree files or branch history. |
+| 20 | Cron schedules | PARTIAL | Five schedules are now documented in manual ops SQL and order rollup before prune; pg_cron is absent locally, so jobs are not active/verified. |
 | 21 | Hosted database verification | NOT CHECKED | Hosted Supabase was intentionally not accessed or changed; a read-only SQL block is provided below. |
 
 ## Part A: What exists
@@ -42,18 +42,20 @@ git log --oneline -25 --name-status
 
 Real output excerpt:
 ```text
+15a6212 Document Supabase cron schedules
+166ab84 Hide unseeded WSL clubs from app
+6a1481f Scan official names across league sources
+ea46576 Add platform and Swedish league audit report
 1e936c5 Raise WSL valuation prices
 b578a26 Add WSL roster data
 de6aee8 Add Damallsvenskan market
-1cad320 Rename club tickers and rebrand to Futfex
-ba41904 new
-4138200 Add wrangler config
 ```
 
 Grouped by topic:
 
 | Group | Commits |
 |---|---|
+| Current audit fixes | `15a6212 Document Supabase cron schedules`, `166ab84 Hide unseeded WSL clubs from app`, `6a1481f Scan official names across league sources`, `ea46576 Add platform and Swedish league audit report` |
 | Swedish league | `de6aee8 Add Damallsvenskan market` |
 | WSL/valuation | `1e936c5 Raise WSL valuation prices`, `b578a26 Add WSL roster data` |
 | Rebrand/ticker cleanup | `1cad320 Rename club tickers and rebrand to Futfex` |
@@ -67,6 +69,10 @@ Grouped by topic:
 
 Full list:
 ```text
+15a6212 Document Supabase cron schedules
+166ab84 Hide unseeded WSL clubs from app
+6a1481f Scan official names across league sources
+ea46576 Add platform and Swedish league audit report
 1e936c5 Raise WSL valuation prices
 b578a26 Add WSL roster data
 de6aee8 Add Damallsvenskan market
@@ -88,10 +94,6 @@ af1863c Add chart profile loading empty and error tests
 8647e12 Add profile portfolio performance activity and settings screen
 9825003 Build club price chart ranges and history states
 c2eb0af Add typed history portfolio trade and watchlist data APIs
-3245acc Add price history and portfolio snapshot database support
-366092f Test Supabase trading and market integration
-e794a21 Load private Supabase portfolios
-cc36423 Execute club trades through Supabase RPC
 ```
 
 ### 2. Swedish league file inventory
@@ -100,39 +102,54 @@ cc36423 Execute club trades through Supabase RPC
 |---|---|---|
 | `data/clubs_se_2027.csv` | CSV | 14 Swedish 2027 club records; complete tickers/stadium/status/finances/valuation columns; 3 club-revenue and 2 women-revenue/women-result nulls, 7 notes nulls. |
 | `data/standings_se_2026.csv` | CSV | 14-row 2026 standings source; outcome is null for 8 of 14 clubs. IFE/IFKG appear as promoted in the 2027 club file and are not in this 2026 standings source. |
-| `src/data/damallsvenskanData.ts` | Source | Builds 14 mock/in-memory Swedish clubs at 1m shares. Used in tests and app mock state. |
+| `src/data/damallsvenskanData.ts` | Source | Builds 14 Swedish mock clubs at 1m shares; included in app mock data. |
 | `src/data/damallsvenskanData.test.ts` | Test | Confirms 14 clubs, 1m shares, ranked vs promoted anchors. Passes. |
 | `supabase/migrations/20261202000002_damallsvenskan_market.sql` | Migration | Creates/updates Swedish league and 14 seeded rows, sets 1m float shares, computes initial/anchor prices and initial seed ticks. |
 | `supabase/tests/damallsvenskan_market.sql` | SQL test | Checks migration behavior and WSL/Swedish market state. Passes directly with `psql`. |
 | `src/screens/ClubNameRender.test.tsx` | Test | Tests Swedish standings/market/detail and provenance label. Passes. |
 | `src/state/AppContext.test.tsx` | Test | Tests Swedish mock clubs and cross-league holdings. Passes. |
-| `src/data/mockData.ts` | Source | Registers Damallsvenskan and combines it with NWSL/WSL clubs. |
+| `src/data/futbolx_data.json` | JSON | NWSL source data adapted alongside the Swedish league; not a Swedish data source. |
+| `src/data/nwslData.ts` | Source | Adapts NWSL records, floats and pricing for the same multi-league model. |
+| `src/data/mockData.ts` | Source | Registers NWSL and Damallsvenskan mock clubs; WSL is now excluded. |
+| `src/data/supabase.ts` | Source | Maps local Supabase club/league rows and mock defaults. |
+| `src/types.ts` | Source | Adds/uses league ID and shared club data types. |
 | `src/screens/LeagueHomeScreen.tsx` | Source | League switcher and standings/market rendering. |
 | `src/screens/HowToUseScreen.tsx` | Copy | Says NWSL and Damallsvenskan are available now. |
 | `src/screens/ChooseLeagueScreen.tsx` | Source | League selection UI. |
 | `src/screens/ClubDetailScreen.tsx` | Source | Swedish detail/stadium/valuation/provenance rendering. |
-| `src/data/supabase.ts` | Source | Reads club/league/trading records from Supabase. |
+| `src/screens/LandingScreen.tsx` | Source | Renders only available league data returned by the data service. |
+| `src/screens/CompareScreen.tsx` | Source | Supports cross-league club comparisons. |
+| `src/screens/ValuationModal.tsx` | Source/copy | Displays valuation source/provenance guidance. |
 | `src/data/glossary.ts` | Copy | Pricing/glossary rules. |
 | `README.md` | Documentation | Swedish valuation and pricing documentation. |
+| `supabase/README.md` | Documentation | Documents local database setup and market data. |
+| `supabase/seed.sql` | Seed | Supplies base database seed records; the Swedish migration adds the Swedish rows. |
+| `supabase/migrations/20261202000001_rename_tickers.sql` | Migration | Renames legacy NWSL IDs AC/GTH to LA/NYNJ. |
+| `src/screens/AboutScreen.tsx` | Copy | Product and supported/upcoming league description. |
+| `src/screens/HowToUseScreen.test.tsx` | Test | Checks help/glossary copy. |
+| `src/state/SupabaseIntegration.test.tsx` | Test | Tests integration with Supabase-backed club data. |
 
-WSL files are also relevant to the cross-league audit:
+WSL files remain in the repository but are not imported into mock UI data:
 
 | File | Type | Purpose/status |
 |---|---|---|
 | `data/clubs_wsl_2027.csv` | CSV | 14 WSL club records, but `valuation_usd` is null for 10 of 14 and `valuation_method` for 2. |
-| `src/data/wslData.ts` | Source | Builds 14 in-memory WSL clubs and adds a 1m-share price model/fallbacks. |
-| `src/data/wslData.test.ts` | Test | Confirms 14 unique tickers and positive in-memory prices. Passes. |
-| `src/screens/LeagueHomeScreen.tsx` | UI | WSL is browseable in mock mode. |
-| `supabase/migrations/20261202000002_damallsvenskan_market.sql` | Migration | Does not insert WSL clubs. |
-| `supabase/seed.sql` | Seed | Seeds NWSL only among currently seeded leagues; no WSL league/club rows. |
+| `src/data/wslData.ts` | Source | Holds 14 WSL records and local price calculations; no longer imported into the UI/data-service bundle. |
+| `src/data/wslData.test.ts` | Test | Tests WSL source calculations; the data is not activated in mock app state. |
+| `src/data/mockData.ts` | Source | Filters available leagues by existing mock club records; no WSL clubs are included. |
+| `src/data/index.ts` | Source | No longer exports the WSL clubs into UI consumers. |
+| `src/data/mockData.test.ts` | Test | Confirms listed leagues have club data and WSL is absent. |
+| `src/state/AppContext.tsx` | Source | Drops persisted clubs for leagues with no currently available club records. |
+| `src/state/AppContext.test.tsx` | Test | Confirms cached WSL clubs are not restored into UI state. |
+| `src/screens/ClubNameRender.test.tsx` | Test | Confirms the home page lists NWSL and Damallsvenskan, not WSL. |
+| `supabase/seed.sql` | Seed | No WSL league/club rows are seeded. |
 
 Looks unfinished or duplicated/unused:
 
-- WSL has a CSV and TypeScript mock implementation plus test coverage, but no Supabase migration/seed rows. It cannot be traded through the database in the audited local stack.
+- WSL has a CSV and TypeScript data/test files but no Supabase migration/seed rows. The recent UI fix now hides it; the WSL source module is unused by app code.
 - Swedish standings and club CSVs use overlapping club/name sources; the standings file includes 14 2026 clubs including Växjö/IK Uppsala, while the 2027 club file replaces some promoted clubs and uses tickers. This is intentional if the 2026-to-2027 replacement is complete, but it was not independently corroborated.
-- `ClubNameRender.test.tsx` and `ClubNameRender.test.tsx` are not duplicated; no duplicate test file was found.
 - `valuation_confidence` is left in the schema/seed for NWSL and Damallsvenskan, but the UI was searched and no grade label was found.
-- `.git/COMMIT_EDITMSG` is not an application file and was not changed as part of this audit.
+- WSL remains as a local CSV/mock data source even though the app currently exposes no WSL market.
 
 ### 3. Migration list and pricing effects
 
@@ -175,19 +192,20 @@ PASS: reset recreated the database, applied every migration, and seeded.
 
 ### 5. Supabase tests
 
-Files run directly in the local database with `docker exec ... psql ... -f`:
+Files run directly in the local database with `docker exec ... psql ... -f`; the concurrency runner runs its paired SQL sessions:
 
 | File | Result | Key output |
 |---|---|---|
-| `supabase/tests/damallsvenskan_market.sql` | PASS | `DO` completed with no error. |
+| `supabase/tests/damallsvenskan_market.sql` | PASS | Exit 0; `DO` completed with no error. |
 | `supabase/tests/history_and_snapshots.sql` | PASS | `snapshot idempotent within hour | 0`; `snapshot net worth formula | 0`; append-only rollup/snapshot/prune notices. |
 | `supabase/tests/security_and_concurrency.sql` | PASS | `tick rows per club (expect 1) | 0`; `tick price bounds violations (expect 0) | 0`; `ROLLBACK`. |
 | `supabase/tests/smoke.sql` | PASS | holding 6; reconciliation difference `0.0000`; oversell/insufficient-cash/direct-wallet/tick blockers emitted. |
-| `supabase/tests/supply_pricing.sql` | PASS | `execute_trade` completed; `ROLLBACK`. |
+| `supabase/tests/supply_pricing.sql` | PARTIAL (flaky) | Failed once with `FAIL: tick prices outside anchor tolerance or price bounds`; after three local resets, passed all three retries and rolled back. |
 | `supabase/tests/concurrency_a.sql`/`concurrency_b.sql` | PASS | Runner used both sessions: 0 deadlock errors. |
 
-Concurrency runner key lines:
+Concurrency runner command and real output:
 ```text
+bash supabase/tests/run_concurrency_test.sh
 === deadlock check ===
 deadlock errors: 0
 wallet reconciliation differences (expect 0) | 0
@@ -197,46 +215,44 @@ B holding qty | 200
 shares_held reconciliation after 400 concurrent buys (expect 0) | 0
 ```
 
-An initial `npx supabase db test` attempt was not authoritative because that CLI invocation could not resolve the test container; every SQL file was rerun directly against the reset local PostgreSQL container and these are the reported results.
+The concurrency runner and SQL scripts used the local PostgreSQL container; no hosted database was contacted. `supply_pricing.sql` has a random tick loop and demonstrated one transient failure followed by three passes, so its status is not reported as unconditionally stable.
 
 ### 6. Application checks
 
 | Command | Result | Evidence |
 |---|---|---|
 | `npm run typecheck` | PASS | Exit 0, no diagnostics. |
-| `npm run lint` | PASS with warning | Exit 0; 1 warning: Fast refresh in `src/state/AppContext.tsx:627`; 0 errors. |
-| `npm test` | PASS | 12 test files passed; 69 tests passed. |
+| `npm run lint` | PASS with warning | Exit 0; 1 warning: Fast refresh in `src/state/AppContext.tsx:630`; 0 errors. |
+| `npm test` | PASS | 13 test files passed; 71 tests passed. |
 | `npm run build` | PASS | 1579 modules transformed; production bundle built. |
-| `npm run check:names` | PASS | `OK: none of 16 official names found in src/components, src/screens, src/App.tsx, index.html`. |
-| `npm run check:names -- --strict` | FAIL | 216 official-name hits. The script reports `src/state/SupabaseIntegration.test.tsx` and `dist/assets/index-DCT2H8MK.js`, among others. |
+| `npm run check:names` | PASS | `OK: none of 44 official names found in src/components, src/screens, src/App.tsx, index.html`. |
+| `python3 scripts/test_check_no_official_names.py` | PASS | `Ran 1 test ... OK`; test includes NWSL, Swedish and WSL names. |
+| `npm run check:names -- --strict` | FAIL | `FAIL: 329 official name(s) found`; strict mode scans source data and built output as well as UI. |
 
 Build excerpt:
 ```text
-✓ 1579 modules transformed.
-✓ built in 4.11s
+✓ 1578 modules transformed.
+✓ built in 15.75s
 ```
 
 Test excerpt:
 ```text
-Test Files  12 passed (12)
-Tests       69 passed (69)
+Test Files  13 passed (13)
+Tests       71 passed (71)
 ```
 
 ### 7. Swedish club trade
 
-The rollback test used HIF:
+The rollback test used HIF, buying and then selling all 10 shares:
 
 ```text
 id | anchor_price | shares_held
-HIF | 13.281733 | 0
-buy 10 -> new_market_price 12.665280
-sell 4 -> new_market_price 12.655148
-HIF | 13.297671 | 6
-qty=6, avg_cost=12.652640
-wallet ledger difference | 0.0000
-ledger/trades count | 2 / 3
-ticks_before | 432
-ticks_after | 462
+before | HIF | anchor 13.281733 | shares_held 0
+buy 10 | HIF | anchor 13.308296 | shares_held 10
+sell 10 | HIF | anchor 13.281733 | shares_held 0
+wallet reconciliation difference | 0.0000
+ticks_before | 32
+ticks_after | 62
 ```
 
 After `tick_prices()`:
@@ -247,49 +263,48 @@ NWSL           | 16 clubs | 16 clubs_with_tick
 ```
 
 The entire transaction was rolled back. The local stack was subsequently reset.
+Cash after the round trip was `$9999.9998`; the `0.0002` difference from the `$10000` starting balance is consistent with four-decimal trade-total rounding and spread. Both trades and corresponding ledger entries reconciled.
 
 ## Part C: Data completeness
 
 ### 8. Full local database club table
 
-Query evidence: `npx supabase db reset` final clean state, then joined latest tick data.
+Query evidence: local reset followed by `clubs` joined to `latest_prices`. The database `display_name` values are the intended city labels, not official club names. `-` means no noted exception.
 
-Flag column is described in the table where relevant. `-` means no requested flag.
-
-| League | Ticker | Display name | Valuation USD | Source | Float | Initial | Anchor | Base level | Rank | Position adj | Capacity | Stadium | Shares held | Latest | Flags |
+| League | Ticker | Display name (city) | Valuation USD | Source | Float | Initial | Anchor | Base anchor | Rank | Position adj | Capacity | Stadium | Shares held | Latest | Flags |
 |---|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|---|
-| DAMALLSVENSKAN | BKH | BK Häcken FF | 17020000 | FutbolX valuation | 1000000 | 17.020000 | 18.041200 | 18.041200 | 1 | 0.06000 | NULL | yes | 0 | 17.020000 | Capacity null |
-| DAMALLSVENSKAN | PIF | Piteå IF DFF | 6850000 | FutbolX valuation | 1000000 | 6.850000 | 6.691902 | 6.691902 | 10 | -0.02308 | NULL | yes | 0 | 6.850000 | Capacity null |
-| DAMALLSVENSKAN | IFKN | IFK Norrköping | 1660000 | FutbolX valuation | 1000000 | 1.660000 | 1.606365 | 1.606365 | 11 | -0.03231 | NULL | yes | 0 | 1.660000 | Capacity null |
-| DAMALLSVENSKAN | FCR | FC Rosengård | 15220000 | FutbolX valuation | 1000000 | 15.220000 | 14.587761 | 14.587761 | 12 | -0.04154 | NULL | yes | 0 | 15.220000 | Capacity null |
-| DAMALLSVENSKAN | HIF | Hammarby Fotboll | 12640000 | FutbolX valuation | 1000000 | 12.640000 | 13.281733 | 13.281733 | 2 | 0.05077 | NULL | yes | 0 | 12.640000 | Capacity null |
-| DAMALLSVENSKAN | MFF | Malmö FF | 2190000 | FutbolX valuation | 1000000 | 2.190000 | 2.280973 | 2.280973 | 3 | 0.04154 | NULL | yes | 0 | 2.190000 | Capacity null |
-| DAMALLSVENSKAN | AIK | AIK Fotboll | 960000 | FutbolX valuation | 1000000 | 0.960000 | 0.991018 | 0.991018 | 4 | 0.03231 | NULL | yes | 0 | 0.960000 | Capacity null |
-| DAMALLSVENSKAN | KDF | Kristianstads DFF | 5630000 | FutbolX valuation | 1000000 | 5.630000 | 5.759940 | 5.759940 | 5 | 0.02308 | NULL | yes | 0 | 5.630000 | Capacity null |
-| DAMALLSVENSKAN | VIT | Vittsjö GIK | 4670000 | FutbolX valuation | 1000000 | 4.670000 | 4.734680 | 4.734680 | 6 | 0.01385 | NULL | yes | 0 | 4.670000 | Capacity null |
-| DAMALLSVENSKAN | BPK | IF Brommapojkarna | 1720000 | FutbolX valuation | 1000000 | 1.720000 | 1.727946 | 1.727946 | 7 | 0.00462 | NULL | yes | 0 | 1.720000 | Capacity null |
-| DAMALLSVENSKAN | DIF | Djurgårdens IF | 3660000 | FutbolX valuation | 1000000 | 3.660000 | 3.643091 | 3.643091 | 8 | -0.00462 | NULL | yes | 0 | 3.660000 | Capacity null |
-| DAMALLSVENSKAN | ESK | Eskilstuna United DFF | 3150000 | FutbolX valuation | 1000000 | 3.150000 | 3.106373 | 3.106373 | 9 | -0.01385 | NULL | yes | 0 | 3.150000 | Capacity null |
-| DAMALLSVENSKAN | IFE | IF Elfsborg | 1780000 | FutbolX valuation | 1000000 | 1.780000 | 1.780000 | 1.780000 | NULL | 0.00000 | NULL | yes | 0 | 1.780000 | Promoted/null rank; capacity null |
-| DAMALLSVENSKAN | IFKG | IFK Göteborg | 8350000 | FutbolX valuation | 1000000 | 8.350000 | 8.350000 | 8.350000 | NULL | 0.00000 | NULL | yes | 0 | 8.350000 | Promoted/null rank; capacity null |
-| NWSL | NYNJ | NJ/NY Gotham FC | 190000000 | Forbes 2026 | 10000000 | 19.000000 | 20.140000 | 20.140000 | 1 | 0.06000 | 25000 | yes | 0 | 19.000000 | - |
-| NWSL | DEN | Denver Summit FC | 180000000 | FutbolX valuation | 10000000 | 18.000000 | 17.784000 | 17.784000 | 10 | -0.01200 | 12000 | yes | 0 | 18.000000 | - |
-| NWSL | ORL | Orlando Pride | 150000000 | Forbes 2026 | 10000000 | 15.000000 | 14.700000 | 14.700000 | 11 | -0.02000 | 25500 | yes | 0 | 15.000000 | - |
-| NWSL | HOU | Houston Dash | 146000000 | Forbes 2026 | 10000000 | 14.600000 | 14.191200 | 14.191200 | 12 | -0.02800 | 7000 | yes | 0 | 14.600000 | - |
-| NWSL | BOS | Boston Legacy FC | 130000000 | FutbolX valuation | 10000000 | 13.000000 | 12.532000 | 12.532000 | 13 | -0.03600 | 20000 | yes | 0 | 13.000000 | - |
-| NWSL | BAY | Bay FC | 230000000 | Forbes 2026 | 10000000 | 23.000000 | 21.988000 | 21.988000 | 14 | -0.04400 | 18000 | yes | 0 | 23.000000 | - |
-| NWSL | LOU | Racing Louisville FC | 140000000 | Forbes 2026 | 10000000 | 14.000000 | 13.272000 | 13.272000 | 15 | -0.05200 | 11700 | yes | 0 | 14.000000 | - |
-| NWSL | CHI | Chicago Stars FC | 144000000 | Forbes 2026 | 10000000 | 14.400000 | 13.536000 | 13.536000 | 16 | -0.06000 | 12023 | yes | 0 | 14.400000 | - |
-| NWSL | SD | San Diego Wave FC | 225000000 | Forbes 2026 | 10000000 | 22.500000 | 23.670000 | 23.670000 | 2 | 0.05200 | 35000 | yes | 0 | 22.500000 | - |
-| NWSL | WAS | Washington Spirit | 215000000 | Forbes 2026 | 10000000 | 21.500000 | 22.446000 | 22.446000 | 3 | 0.04400 | 20000 | yes | 0 | 21.500000 | - |
-| NWSL | KC | Kansas City Current | 325000000 | Forbes 2026 | 10000000 | 32.500000 | 33.670000 | 33.670000 | 4 | 0.03600 | 11500 | yes | 0 | 32.500000 | - |
-| NWSL | LA | Angel City FC | 340000000 | Forbes 2026 | 10000000 | 34.000000 | 34.952000 | 34.952000 | 5 | 0.02800 | 22000 | yes | 0 | 34.000000 | - |
-| NWSL | POR | Portland Thorns FC | 205000000 | Forbes 2026 | 10000000 | 20.500000 | 20.910000 | 20.910000 | 6 | 0.02000 | 25218 | yes | 0 | 20.500000 | - |
-| NWSL | UTA | Utah Royals | 142000000 | Forbes 2026 | 10000000 | 14.200000 | 14.370400 | 14.370400 | 7 | 0.01200 | 20213 | yes | 0 | 14.200000 | - |
-| NWSL | SEA | Seattle Reign FC | 195000000 | Forbes 2026 | 10000000 | 19.500000 | 19.578000 | 19.578000 | 8 | 0.00400 | 10000 | yes | 0 | 19.500000 | - |
-| NWSL | NC | North Carolina Courage | 155000000 | Forbes 2026 | 10000000 | 15.500000 | 15.438000 | 15.438000 | 9 | -0.00400 | 10000 | yes | 0 | 15.500000 | - |
+| DAMALLSVENSKAN | BKH | Gothenburg | 17020000 | FutbolX valuation | 1000000 | 17.020000 | 18.041200 | 18.041200 | 1 | 0.06000 | NULL | yes | 0 | 17.020000 | Capacity null |
+| DAMALLSVENSKAN | PIF | Piteå | 6850000 | FutbolX valuation | 1000000 | 6.850000 | 6.691902 | 6.691902 | 10 | -0.02308 | NULL | yes | 0 | 6.850000 | Capacity null |
+| DAMALLSVENSKAN | IFKN | Norrköping | 1660000 | FutbolX valuation | 1000000 | 1.660000 | 1.606365 | 1.606365 | 11 | -0.03231 | NULL | yes | 0 | 1.660000 | Capacity null |
+| DAMALLSVENSKAN | FCR | Malmö | 15220000 | FutbolX valuation | 1000000 | 15.220000 | 14.587761 | 14.587761 | 12 | -0.04154 | NULL | yes | 0 | 15.220000 | Capacity null |
+| DAMALLSVENSKAN | HIF | Stockholm | 12640000 | FutbolX valuation | 1000000 | 12.640000 | 13.281733 | 13.281733 | 2 | 0.05077 | NULL | yes | 0 | 12.640000 | Capacity null |
+| DAMALLSVENSKAN | MFF | Malmö | 2190000 | FutbolX valuation | 1000000 | 2.190000 | 2.280973 | 2.280973 | 3 | 0.04154 | NULL | yes | 0 | 2.190000 | Capacity null |
+| DAMALLSVENSKAN | AIK | Solna | 960000 | FutbolX valuation | 1000000 | 0.960000 | 0.991018 | 0.991018 | 4 | 0.03231 | NULL | yes | 0 | 0.960000 | Capacity null |
+| DAMALLSVENSKAN | KDF | Kristianstad | 5630000 | FutbolX valuation | 1000000 | 5.630000 | 5.759940 | 5.759940 | 5 | 0.02308 | NULL | yes | 0 | 5.630000 | Capacity null |
+| DAMALLSVENSKAN | VIT | Vittsjö | 4670000 | FutbolX valuation | 1000000 | 4.670000 | 4.734680 | 4.734680 | 6 | 0.01385 | NULL | yes | 0 | 4.670000 | Capacity null |
+| DAMALLSVENSKAN | BPK | Stockholm | 1720000 | FutbolX valuation | 1000000 | 1.720000 | 1.727946 | 1.727946 | 7 | 0.00462 | NULL | yes | 0 | 1.720000 | Capacity null |
+| DAMALLSVENSKAN | DIF | Stockholm | 3660000 | FutbolX valuation | 1000000 | 3.660000 | 3.643091 | 3.643091 | 8 | -0.00462 | NULL | yes | 0 | 3.660000 | Capacity null |
+| DAMALLSVENSKAN | ESK | Eskilstuna | 3150000 | FutbolX valuation | 1000000 | 3.150000 | 3.106373 | 3.106373 | 9 | -0.01385 | NULL | yes | 0 | 3.150000 | Capacity null |
+| DAMALLSVENSKAN | IFE | Borås | 1780000 | FutbolX valuation | 1000000 | 1.780000 | 1.780000 | 1.780000 | NULL | 0.00000 | NULL | yes | 0 | 1.780000 | Promoted/null rank; capacity null |
+| DAMALLSVENSKAN | IFKG | Gothenburg | 8350000 | FutbolX valuation | 1000000 | 8.350000 | 8.350000 | 8.350000 | NULL | 0.00000 | NULL | yes | 0 | 8.350000 | Promoted/null rank; capacity null |
+| NWSL | LA | Los Angeles | 340000000 | Forbes 2026 | 10000000 | 34.000000 | 34.952000 | 34.952000 | 5 | 0.02800 | 22000 | yes | 0 | 34.000000 | - |
+| NWSL | BAY | Bay Area | 230000000 | Forbes 2026 | 10000000 | 23.000000 | 21.988000 | 21.988000 | 14 | -0.04400 | 18000 | yes | 0 | 23.000000 | - |
+| NWSL | BOS | Boston | 130000000 | FutbolX valuation | 10000000 | 13.000000 | 12.532000 | 12.532000 | 13 | -0.03600 | 20000 | yes | 0 | 13.000000 | - |
+| NWSL | CHI | Chicago | 144000000 | Forbes 2026 | 10000000 | 14.400000 | 13.536000 | 13.536000 | 16 | -0.06000 | 12023 | yes | 0 | 14.400000 | - |
+| NWSL | DEN | Denver | 180000000 | FutbolX valuation | 10000000 | 18.000000 | 17.784000 | 17.784000 | 10 | -0.01200 | 12000 | yes | 0 | 18.000000 | - |
+| NWSL | NYNJ | New York / New Jersey | 190000000 | Forbes 2026 | 10000000 | 19.000000 | 20.140000 | 20.140000 | 1 | 0.06000 | 25000 | yes | 0 | 19.000000 | - |
+| NWSL | HOU | Houston | 146000000 | Forbes 2026 | 10000000 | 14.600000 | 14.191200 | 14.191200 | 12 | -0.02800 | 7000 | yes | 0 | 14.600000 | - |
+| NWSL | KC | Kansas City | 325000000 | Forbes 2026 | 10000000 | 32.500000 | 33.670000 | 33.670000 | 4 | 0.03600 | 11500 | yes | 0 | 32.500000 | - |
+| NWSL | NC | North Carolina | 155000000 | Forbes 2026 | 10000000 | 15.500000 | 15.438000 | 15.438000 | 9 | -0.00400 | 10000 | yes | 0 | 15.500000 | - |
+| NWSL | ORL | Orlando | 150000000 | Forbes 2026 | 10000000 | 15.000000 | 14.700000 | 14.700000 | 11 | -0.02000 | 25500 | yes | 0 | 15.000000 | - |
+| NWSL | POR | Portland | 205000000 | Forbes 2026 | 10000000 | 20.500000 | 20.910000 | 20.910000 | 6 | 0.02000 | 25218 | yes | 0 | 20.500000 | - |
+| NWSL | LOU | Louisville | 140000000 | Forbes 2026 | 10000000 | 14.000000 | 13.272000 | 13.272000 | 15 | -0.05200 | 11700 | yes | 0 | 14.000000 | - |
+| NWSL | SD | San Diego | 225000000 | Forbes 2026 | 10000000 | 22.500000 | 23.670000 | 23.670000 | 2 | 0.05200 | 35000 | yes | 0 | 22.500000 | - |
+| NWSL | SEA | Seattle | 195000000 | Forbes 2026 | 10000000 | 19.500000 | 19.578000 | 19.578000 | 8 | 0.00400 | 10000 | yes | 0 | 19.500000 | - |
+| NWSL | UTA | Utah | 142000000 | Forbes 2026 | 10000000 | 14.200000 | 14.370400 | 14.370400 | 7 | 0.01200 | 20213 | yes | 0 | 14.200000 | - |
+| NWSL | WAS | Washington | 215000000 | Forbes 2026 | 10000000 | 21.500000 | 22.446000 | 22.446000 | 3 | 0.04400 | 20000 | yes | 0 | 21.500000 | - |
 
-WSL was not present in the local database. It was therefore not included as a database row in this table.
+No values for the required NWSL/Swedish fields were missing except `clubs.capacity`, which is null for all 14 Swedish clubs. The two promoted Swedish clubs intentionally have null `final_rank` and zero `position_adj`. The database contains no WSL league or club rows.
 
 ### 9. League and ticker checks
 
@@ -298,15 +313,15 @@ WSL was not present in the local database. It was therefore not included as a da
 - WSL: no `public.leagues` row and no `public.clubs` rows in the reset database.
 - All 30 seeded tickers match `^[A-Z0-9]{2,5}$`.
 - Unique across leagues: 30 distinct IDs, no global duplicates.
-- Ticker list:
-  - NWSL: `NYNJ, SD, WAS, KC, LA, POR, UTA, SEA, NC, DEN, ORL, HOU, BOS, BAY, LOU, CHI`
-  - Damallsvenskan: `BKH, HIF, MFF, AIK, KDF, VIT, BPK, DIF, ESK, PIF, IFKN, FCR, IFE, IFKG`
-  - WSL mock/CSV: `FUL, BRD, BRM, LEI, LEY, HOL, CRW, AST, DAG, SHL, WAL, BOR, SUT, CHA`
-- No current seeded ticker is derived from a club nickname or official-name string. `KC`, `LA`, `NYNJ`, and the Swedish abbreviations are compact league tickers. The owner should review the full list above.
+- Complete source ticker-to-club mapping (WSL rows are data-only and not active in the app):
+  - **NWSL:** `LA—Angel City FC; BAY—Bay FC; BOS—Boston Legacy FC; CHI—Chicago Stars FC; DEN—Denver Summit FC; NYNJ—NJ/NY Gotham FC; HOU—Houston Dash; KC—Kansas City Current; NC—North Carolina Courage; ORL—Orlando Pride; POR—Portland Thorns FC; LOU—Racing Louisville FC; SD—San Diego Wave FC; SEA—Seattle Reign FC; UTA—Utah Royals; WAS—Washington Spirit.`
+  - **Damallsvenskan:** `BKH—BK Häcken FF [club abbreviation]; HIF—Hammarby Fotboll [club abbreviation]; MFF—Malmö FF [club abbreviation]; AIK—AIK Fotboll [club abbreviation]; KDF—Kristianstads DFF [club abbreviation]; VIT—Vittsjö GIK [place]; BPK—IF Brommapojkarna [club abbreviation]; DIF—Djurgårdens IF [club abbreviation]; ESK—Eskilstuna United DFF [place]; PIF—Piteå IF DFF [club abbreviation]; IFKN—IFK Norrköping [club abbreviation]; FCR—FC Rosengård [club abbreviation]; IFE—IF Elfsborg [club abbreviation]; IFKG—IFK Göteborg [club abbreviation].`
+  - **WSL source only (unseeded/hidden):** `FUL—Chelsea (Fulham); BRD—Manchester City (Bradford); BRM—London City Lionesses (Bromley); LEI—Manchester United (Leigh); LEY—Tottenham Hotspur (Leyton); HOL—Arsenal (Holloway); CRW—Brighton & Hove Albion (Crawley); AST—Aston Villa (Aston); DAG—West Ham United (Dagenham); SHL—Liverpool (St Helens); WAL—Everton (Walton); BOR—Birmingham City (Bordesley); SUT—Crystal Palace (Sutton); CHA—Charlton Athletic (Charlton).`
+- Name-derived ticker flags: Swedish `BKH, HIF, MFF, AIK, KDF, BPK, DIF, PIF, IFKN, FCR, IFE, IFKG` abbreviate club names/initials rather than a standalone place name. The remaining NWSL, Swedish and WSL IDs are geographic names or abbreviations of their city/region. No ticker was changed.
 - Position adjustment:
   - NWSL uses rank 1 `+0.06000` through rank 16 `-0.06000`, with 0.008 increments; it is scaled to 16 clubs.
   - Damallsvenskan ranks 1 through 12 use values from `+0.06000` to `-0.04154`, with IFE/IFKG null and `0.00000`; the 12 returning clubs are ranked and 2 promoted clubs intentionally have neutral anchors.
-  - WSL in-memory logic is the source implementation, not a database implementation.
+  - WSL source logic is not used by the app/database; its 14 records are hidden until seeded.
 - Promoted clubs IFE and IFKG intentionally have null `final_rank` and neutral position adjustment `0.00000`, matching the test in `src/data/damallsvenskanData.test.ts:18-21`.
 
 ### 10. Price consistency
@@ -346,7 +361,7 @@ Command: Python CSV/JSON row/null scans plus SQL ticker comparison.
 
 AC/GTH search:
 - No CSV row has ticker/club ID `AC` or `GTH`.
-- `AC`/`GTH` remain only as migration rename-map/rename handling and historical source references, not as seeded club IDs.
+- `AC`/`GTH` are absent from seeded data and remain only in the ticker-rename migration, `AppContext.tsx`, and legacy ticker tests.
 
 ### 12. Swedish character preservation
 
@@ -363,7 +378,7 @@ Piteå IF DFF / LF Arena
 Vittsjö GIK / Vittsjö IP
 ```
 
-PASS: å, ä, ö survive in CSV-through-PostgreSQL text. The existing [Swedish detail render test](/workspaces/Futbolgirlx/src/screens/ClubNameRender.test.tsx:164) contains `Hammarby IP`, and its stadium assertion passes. It does not judge browser font/visual rendering.
+PARTIAL: å, ä, ö survive in CSV-through-PostgreSQL text. The existing [Swedish detail render test](/workspaces/Futbolgirlx/src/screens/ClubNameRender.test.tsx:164) asserts `Hammarby IP`, but does not assert an accented rendered string or judge browser font/visual rendering.
 
 ## Part D: Product and brand
 
@@ -378,13 +393,13 @@ Brand name occurrences:
 | `futbolgirlx` | No repository/source occurrence found. |
 | `Futbolgirlx` | No repository/source occurrence found. |
 
-Tagline from `index.html:8-9`:
+Tagline appears only in `index.html` metadata/title (`Futfex — the female football exchange.` / `Futfex — Female Football Exchange`). It is not verified as visible UI copy.
 ```text
 Futfex — the female football exchange.
 Futfex — Female Football Exchange
 ```
 
-The existing 69-test suite includes render tests for brand/Futfex and Swedish clubs. No browser visual screenshot or phone-browser check was performed.
+The current 71-test suite includes screen/brand and Swedish-club rendering tests. No test establishes that the tagline renders on every screen. No browser visual screenshot or phone-browser check was performed.
 
 Owner must check by eye:
 - Futfex/wordmark on every main screen.
@@ -398,23 +413,26 @@ Normal command:
 ```text
 npm run check:names
 ```
-Real excerpt: `OK: none of 16 official names found in src/components, src/screens, src/App.tsx, index.html`.
+Real excerpt: `OK: none of 44 official names found in src/components, src/screens, src/App.tsx, index.html`.
+
+The default test [test_check_no_official_names.py](/workspaces/Futbolgirlx/scripts/test_check_no_official_names.py) confirms the default source list includes NWSL, Damallsvenskan and WSL names while scanning only the requested UI paths. Its test passed.
 
 Strict command:
 ```text
 npm run check:names -- --strict
 ```
-Real excerpt: `FAIL: 216 official name(s) found`, including `src/state/SupabaseIntegration.test.tsx` and `dist/assets/index-DCT2H8MK.js`.
+Real excerpt: `FAIL: 329 official name(s) found`; strict mode intentionally scans data and build assets as well as UI.
 
-Gap: [check_no_official_names.py](/workspaces/Futbolgirlx/scripts/check_no_official_names.py:8) reads official terms only from `src/data/futbolx_data.json`, which contains NWSL records. Its strict coverage does not add Damallsvenskan or WSL names. The built-output scan found:
+The built-output check found all 16 NWSL club names and 28 checked Swedish club/stadium terms in the bundle; none of 28 checked WSL names/stadiums were found. WSL remains hidden. This demonstrates that source data can still be extracted from the built client; it is not evidence that the names are currently shown in UI. Scanner output:
 
 ```text
-terms_checked=181
-built_output_hits=178
-hit_files=dist/assets/index-DCT2H8MK.js
+checked_official_terms=72
+NWSL club-name hits=16
+Swedish club/stadium hits=28
+WSL club/stadium hits=0
 ```
 
-The 178 hits included official club, stadium, sponsor and player terms in the built JavaScript. This is verified evidence of build leakage, not a visual-appearance judgment.
+Strict-mode’s 329 matches also include source data and test fixtures, as expected from its broader scope.
 
 ### 15. Valuation grades
 
@@ -450,8 +468,8 @@ Implemented rules and evidence:
 | Spread | Execute trade uses configured spread | `spread_cost` advanced glossary |
 
 Copy contradiction:
-- [AboutScreen.tsx](/workspaces/Futbolgirlx/src/screens/AboutScreen.tsx:43) says the app is expanding to the WSL "soon," while `mockData.ts` marks WSL browseable and WSL mock data exists. The sentence is stale but does not affect pricing code.
-- No contradiction was found for valuation, position, float, impact or spread wording.
+- [AboutScreen.tsx](/workspaces/Futbolgirlx/src/screens/AboutScreen.tsx:43) says the app is expanding to the WSL "soon"; that is consistent with WSL being hidden until database seed data exists.
+- No contradiction was found for valuation, position, float, impact, spread or upcoming-league wording.
 
 ## Part E: Safety
 
@@ -481,11 +499,11 @@ Function privilege output:
 
 Table grant evidence:
 - `anon` has read-only club/league/price/market/view grants; no wallet/holding/trade/ledger grant.
-- `authenticated` has SELECT on wallets, holdings, trades and ledger; no direct INSERT/UPDATE/DELETE wallet grant was exposed.
+- `authenticated` has SELECT on profiles, wallets, holdings, trades and ledger; no direct INSERT/UPDATE/DELETE wallet grant was exposed.
 - The `smoke.sql` test reported `permission denied for table wallets` on direct update and `permission denied for function tick_prices` for authenticated.
 - `trades_append_only` and `ledger_append_only` triggers block direct update/delete; the supply migration also provides append-only triggers and tests.
 
-PASS for append-only and admin-function protections. Authenticated users do have intentional read grants on ledgers/holdings/trades/wallets, so "no grants" should be interpreted as no write grants for those mutable tables.
+FAIL against the checklist’s literal no-grants condition: authenticated has SELECT grants on profiles, wallets, holdings, trades and ledger. RLS and the observed user-scoped policies still apply, and direct writes are blocked, but SELECT grants do exist. Append-only and admin-function protections pass.
 
 ### 19. Secrets
 
@@ -496,24 +514,21 @@ git check-ignore -v .env -> .gitignore:23:.env
 git ls-files -- .env -> no tracked file
 ```
 
-No exact JWT-like, Supabase secret-key or API-key value pattern was found in branch history.
-
-Worktree exact-pattern locations without values:
-- `.env:2`
-- `supabase/.temp/start-secrets/supabase_edge_runtime_Futbolgirlx/env/docker.env:2-6`
-- `dist/assets/index-DCT2H8MK.js:64` (one key-like build string)
-
-The local `.env`, temp runtime environment and dist output are not print sources. `dist` and `supabase/.temp` were not tracked. No secret value is reproduced in this report.
+The `.env` file was not read. A safe value-pattern scan of tracked worktree files and branch history found zero potential secret-value matches; environment files, generated `dist`/Supabase temp files and `node_modules` were excluded. No credential values are reproduced here.
 
 ### 20. Cron
 
-Migration evidence:
-- `supabase/migrations/20261122000002_trading.sql:108-109` has commented `cron.schedule` examples for tick and prune.
-- `supabase/migrations/20261129000001_history.sql:212-218` has commented schedule examples for rollup, snapshot and prune.
-- The local database returned `relation "cron.job" does not exist`, and no cron jobs were active.
-- The rollup schedule before prune is therefore not scheduled locally. The repo comments specify rollup 5 minutes past the hour and prune at 03:15/03:20.
+`supabase/ops/cron_jobs.sql` is a manual operations file, not a migration. It contains:
 
-FAIL: cron is not installed/scheduled locally.
+| Job | Schedule |
+|---|---|
+| `tick-prices` | `* * * * *` |
+| `prune-ticks` | `15 3 * * *` |
+| `rollup-candles` | `5 * * * *` |
+| `snapshot-portfolios` | `5 * * * *` |
+| `prune-snapshots` | `20 3 * * *` |
+
+The rollup occurs at 03:05, before tick pruning at 03:15 and snapshot pruning at 03:20. Local `cron.job` is absent, so schedules have not been activated or verified. Hosted Supabase was intentionally not touched.
 
 ## Part F: Hosted database read-only verification SQL
 
@@ -634,10 +649,29 @@ where n.nspname = 'public'
   )
 order by p.proname;
 
--- 20: cron schedules
-select jobname, schedule, active
-from cron.job
-order by jobname;
+-- 20: pg_cron availability and schedules. The DO block is read-only and
+-- reports job name/schedule/active only; it safely handles pg_cron being absent.
+do $$
+declare
+  jobs jsonb;
+begin
+  if to_regclass('cron.job') is null then
+    raise notice 'pg_cron is not enabled; no cron.job table exists';
+  else
+    execute $q$
+      select coalesce(
+        jsonb_agg(jsonb_build_object(
+          'jobname', jobname,
+          'schedule', schedule,
+          'active', active
+        ) order by jobname),
+        '[]'::jsonb
+      )
+      from cron.job
+    $q$ into jobs;
+    raise notice 'cron schedules: %', jobs;
+  end if;
+end $$;
 
 -- 20/hosted tick activity: ticks per club in last 10 minutes
 select c.league_id,
@@ -691,119 +725,157 @@ select to_regclass('public.clubs') is not null as clubs_table_exists,
            and table_name='clubs'
            and column_name='position_adj'
        ) as position_adj_exists;
+
+-- Migration-created public tables/views from schema, trading and history migrations
+select object_name,
+       to_regclass('public.' || object_name) is not null as exists
+from (values
+  ('market_config'), ('leagues'), ('clubs'), ('price_ticks'), ('latest_prices'),
+  ('profiles'), ('wallets'), ('holdings'), ('trades'), ('ledger'), ('watchlists'),
+  ('wallet_reconciliation'), ('price_candles_daily'), ('portfolio_snapshots')
+) as expected(object_name)
+order by object_name;
+
+-- Migration-created functions, including trading, supply pricing and history RPCs
+select function_signature,
+       to_regprocedure(function_signature) is not null as exists
+from (values
+  ('public.cfg(text)'),
+  ('public.execute_trade(text,text,bigint)'),
+  ('public.tick_prices()'),
+  ('public.prune_price_ticks(interval)'),
+  ('public.demand_anchor(text)'),
+  ('public.adjust_shares_held()'),
+  ('public.block_changes()'),
+  ('public.recompute_anchors()'),
+  ('public.rollup_daily_candles()'),
+  ('public.snapshot_portfolios()'),
+  ('public.prune_snapshots()'),
+  ('public.price_history(text,text)')
+) as expected(function_signature)
+order by function_signature;
+
+-- Migration-created columns; zero rows means every expected column exists
+select expected.table_name, expected.column_name
+from (values
+  ('clubs', 'display_name'), ('clubs', 'valuation_usd'),
+  ('clubs', 'valuation_source'), ('clubs', 'float_shares'),
+  ('clubs', 'initial_price'), ('clubs', 'anchor_price'),
+  ('clubs', 'position_adj'), ('clubs', 'shares_held'),
+  ('clubs', 'base_anchor_price'), ('price_ticks', 'source'),
+  ('holdings', 'qty'), ('price_candles_daily', 'ticks'),
+  ('portfolio_snapshots', 'net_worth')
+) as expected(table_name, column_name)
+where not exists (
+  select 1
+  from information_schema.columns actual
+  where actual.table_schema = 'public'
+    and actual.table_name = expected.table_name
+    and actual.column_name = expected.column_name
+)
+order by expected.table_name, expected.column_name;
+
+-- Rename and Swedish-market migration data checks
+select
+  exists(select 1 from public.clubs where id = 'LA') as renamed_la_exists,
+  exists(select 1 from public.clubs where id = 'NYNJ') as renamed_nynj_exists,
+  exists(select 1 from public.clubs where id in ('AC', 'GTH')) as old_ticker_exists,
+  exists(select 1 from public.leagues where id = 'DAMALLSVENSKAN') as swedish_league_exists,
+  (select count(*) from public.clubs where league_id = 'DAMALLSVENSKAN') as swedish_club_count;
+
+-- Migration ledger; verifies applied migration versions without changing them
+select version
+from supabase_migrations.schema_migrations
+where version in (
+  '20261122000001',
+  '20261122000002',
+  '20261129000001',
+  '20261201000001',
+  '20261202000001',
+  '20261202000002'
+)
+order by version;
 ```
 
 ## Findings
 
-### CRITICAL
-
-**1. Official club/stadium/player names are built into the application bundle.**
-
-- Evidence:
-  - `npm run check:names -- --strict` failed with 216 official-name hits.
-  - The strict scanner cannot cover Swedish or WSL names because it reads only `src/data/futbolx_data.json`; see `scripts/check_no_official_names.py:8`.
-  - A separate built-output scan found 178 official terms across 181 checked terms and reported `dist/assets/index-DCT2H8MK.js`.
-- Suggested fix: hide official names consistently in all WSL, Damallsvenskan and NWSL source data/UI paths, rebuild, and add Swedish/WSL names to the scanner's source set.
-
 ### HIGH
 
-**2. WSL exists only as mock/CSV data and is absent from the local Supabase database.**
+**1. Authenticated users retain SELECT grants on tables covered by the checklist’s no-grants requirement.**
 
-- File/line evidence:
-  - `supabase/migrations/20261202000002_damallsvenskan_market.sql:14-100` inserts only Damallsvenskan.
-  - `supabase/seed.sql` does not seed a WSL league or clubs.
-  - `src/data/wslData.ts:42-44` adds WSL mock clubs.
-- Evidence: local reset showed only `DAMALLSVENSKAN` and `NWSL` league rows; actual club counts were 14 and 16.
-- Suggested fix: add and test a WSL migration/seed or explicitly remove WSL from browseable/tradable UI until database-backed parity exists.
-
-**3. Cron scheduling is not active locally.**
-
-- File/line evidence:
-  - `supabase/migrations/20261122000002_trading.sql:108-109`
-  - `supabase/migrations/20261129000001_history.sql:212-218`
-- Evidence: the schedules are commented examples; `cron.job` does not exist locally.
-- Suggested fix: schedule tick, rollup, snapshot and prune jobs on hosted Supabase and ensure rollup runs before nightly prune.
-
-**4. App and scanner brand/official-name controls are incomplete.**
-
-- File/line evidence:
-  - `src/config.ts:14` has `HIDE_OFFICIAL_CLUB_NAMES = true`.
-  - `scripts/check_no_official_names.py:8` reads NWSL-only private JSON terms.
-- Evidence: normal check passed; strict built-output check found official names; Swedish/WSL coverage is missing.
-- Suggested fix: centralize official-name data sources and make strict build scanning cover every active league.
+- Evidence: `information_schema.table_privileges` reported SELECT for authenticated on `profiles`, `wallets`, `holdings`, `trades` and `ledger`.
+- RLS is enabled on all 12 public tables, function execution is restricted, direct wallet writes fail, and append-only triggers protect trades/ledger. Those controls reduce exposure but do not erase the grants.
+- Resolve only if the checklist intends literal absence of authenticated SELECT grants; review each app read path and revoke only with a deliberate replacement plan.
 
 ### MEDIUM
 
-**5. Every Damallsvenskan club has null capacity.**
+**2. Official names remain extractable from the built client data.**
 
-- File/line evidence:
-  - `supabase/migrations/20261202000002_damallsvenskan_market.sql:84-94`
-- Evidence: all 14 seeded Swedish rows have `capacity=null`; the UI or owner may expect attendance/capacity detail.
-- Suggested fix: add a verified capacity for every club or mark capacity explicitly unavailable in UI instead of leaving a null.
+- The default UI-only scanner passes for all 44 source names across NWSL, Damallsvenskan and WSL.
+- Strict scanning reports 329 expected source/build matches. A separate built-asset scan found 16/16 NWSL club names and 28/28 Swedish club/stadium terms, with 0/28 WSL terms. WSL is hidden from the app.
+- This is a data-in-bundle observation, not a finding that those names currently render in UI. Avoid sending names to the client if the requirement is to keep them undiscoverable.
 
-**6. The About screen describes WSL as upcoming.**
+**3. `supply_pricing.sql` has a nondeterministic tolerance check.**
 
-- File/line evidence:
-  - `src/screens/AboutScreen.tsx:43`
-  - `src/data/mockData.ts:8-10`
-- Evidence: WSL is browseable as mock data, while About copy says it is forthcoming.
-- Suggested fix: update the copy to describe WSL accurately or remove it from browseable mock mode.
+- It failed once during 500 stochastic ticks, then passed three reset/retries.
+- Make the test deterministic or use a statistically justified bound before treating a single pass as stable.
 
-**7. Swedish/WSL CSV and standings sources use mixed levels of provenance.**
+**4. The product tagline is not verified as rendered UI.**
 
-- File/line evidence:
-  - `data/clubs_se_2027.csv`
-  - `data/standings_se_2026.csv`
-  - `data/clubs_wsl_2027.csv`
-- Evidence: Swedish revenue/notes and WSL valuation fields contain nulls; standings and club files use names/tickers differently.
-- Suggested fix: add one canonical club-ID/ticker map and explicitly label or suppress unavailable fields.
+- `Female Football Exchange` occurs in `index.html` metadata/title only. No test establishes it is visible on each screen; visual review remains outstanding.
 
 ### LOW
 
-**8. Lint warning remains.**
+**5. All 14 seeded Damallsvenskan clubs have null stadium capacity.**
 
-- File/line evidence:
-  - `src/state/AppContext.tsx:627`
-- Evidence: `react-refresh/only-export-components` warning, no errors.
-- Suggested fix: split shared exports from the React Fast Refresh module if lint cleanliness is a release requirement.
+- This is a completeness limitation, not a missing ticker, price, valuation or float. Populate only from a verified source or label capacity unavailable in UI.
 
-**9. Built bundle is not official-name clean.**
+**6. Lint has one existing Fast Refresh warning.**
 
-- File/line evidence:
-  - `dist/assets/index-DCT2H8MK.js`
-- Evidence: official terms survive the build despite normal source-only name check.
-- Suggested fix: rebuild and rescan after official-name hiding.
+- `src/state/AppContext.tsx:630`, `react-refresh/only-export-components`; no lint errors.
+
+WSL has no local database rows by design and is now hidden from league selection, onboarding and market UI until it is seeded. The repo retains its WSL source/CSV files. The hosted database and cron schedules were not checked or changed.
 
 ## Files inventory table
 
-| File | Status | Purpose |
+| File | Relevance | Purpose |
 |---|---|---|
-| `data/clubs_se_2027.csv` | Added in Swedish commit | Swedish 2027 club/valuation/stadium source |
-| `data/standings_se_2026.csv` | Added in Swedish commit | Swedish 2026 standings source |
-| `data/clubs_wsl_2027.csv` | Added/modified | WSL 2027 club source |
-| `src/data/damallsvenskanData.ts` | Added | Swedish in-memory club data |
-| `src/data/damallsvenskanData.test.ts` | Added | Swedish data tests |
-| `src/data/wslData.ts` | Added/modified | WSL in-memory club data |
-| `src/data/wslData.test.ts` | Added/modified | WSL data tests |
-| `src/data/mockData.ts` | Modified | Combined mock leagues/clubs |
-| `supabase/migrations/20261202000002_damallsvenskan_market.sql` | Added | Swedish local seed |
-| `supabase/tests/damallsvenskan_market.sql` | Added | Swedish migration test |
-| `supabase/seed.sql` | Modified | NWSL/Swedish seed data |
-| `supabase/migrations/20261202000001_rename_tickers.sql` | Added | AC/GTH rename migration |
-| `src/state/AppContext.tsx` | Modified | League, ticker and cross-league app state |
-| `src/screens/LeagueHomeScreen.tsx` | Modified | League standings/market switch |
-| `src/screens/ClubDetailScreen.tsx` | Modified | Club detail/valuation rendering |
-| `src/screens/ClubNameRender.test.tsx` | Modified | Official-name and Swedish rendering tests |
-| `src/screens/HowToUseScreen.tsx` | Modified | Pricing/how-to copy |
-| `src/data/glossary.ts` | Modified | Valuation, float, position and impact copy |
-| `README.md` | Modified | Swedish and brand documentation |
-| `CONTEXT.md` | Modified | Futfex project context |
-| `index.html` | Modified | Futfex brand metadata |
+| `data/clubs_se_2027.csv` | Swedish source | Club/ticker, stadium, ownership and financial fields; null source fields retained. |
+| `data/standings_se_2026.csv` | Swedish source | Prior season standings; only returning clubs have rank data. |
+| `src/data/damallsvenskanData.ts` | Swedish source | Builds 14 Swedish mock clubs and entry prices. |
+| `src/data/damallsvenskanData.test.ts` | Swedish test | Club count, floats, ranks and adjustment checks. |
+| `src/data/futbolx_data.json` | NWSL source | Official names and data source for NWSL records; not the Swedish seed. |
+| `src/data/nwslData.ts` | NWSL source | Maps NWSL data into the shared club model. |
+| `src/data/mockData.ts` | League data | Includes clubs only for available mock leagues; WSL omitted. |
+| `src/data/mockData.test.ts` | League test | Asserts league list entries have club data and WSL is absent. |
+| `src/data/wslData.ts` | WSL source, unused by UI | Preserved WSL source and mock price logic. |
+| `src/data/wslData.test.ts` | WSL test | Preserved tests for the standalone WSL source data. |
+| `data/clubs_wsl_2027.csv` | WSL source, unseeded | Preserved WSL source data; no matching local DB rows. |
+| `supabase/migrations/20261202000002_damallsvenskan_market.sql` | Swedish migration | Inserts league and 14 clubs, computes initial/anchor prices and seed ticks. |
+| `supabase/tests/damallsvenskan_market.sql` | SQL test | Validates Swedish market seed/data. |
+| `supabase/seed.sql` | NWSL seed | Seeds 16 NWSL clubs; no WSL rows. |
+| `supabase/migrations/20261202000001_rename_tickers.sql` | Rename migration | Renames legacy NWSL `AC`/`GTH` IDs to `LA`/`NYNJ`. |
+| `src/data/supabase.ts` | Data service | Reads and maps database league/club rows. |
+| `src/state/AppContext.tsx` | App state | Filters cached clubs to leagues that have available club data. |
+| `src/state/AppContext.test.tsx` | App-state test | Swedish mock trades, cross-league holdings and stale cached-league filtering. |
+| `src/screens/LeagueHomeScreen.tsx` | UI | League switcher, standings and market screens. |
+| `src/screens/ChooseLeagueScreen.tsx` | UI | Onboarding league selection. |
+| `src/screens/ClubNameRender.test.tsx` | UI test | Swedish display/detail checks and WSL absence in the app. |
+| `scripts/check_no_official_names.py` | Scanner | Default scans UI paths; strict mode checks broader data/build scope. |
+| `scripts/test_check_no_official_names.py` | Scanner test | Default scan source coverage for NWSL, Sweden and WSL. |
+| `supabase/ops/cron_jobs.sql` | Manual ops SQL | Five cron schedule statements; not a migration and not executed. |
+| `src/screens/HowToUseScreen.tsx` | Copy | Explains currently available NWSL/Swedish league behavior. |
+| `src/screens/AboutScreen.tsx` | Copy | Product and upcoming league description. |
+| `src/data/glossary.ts` | Copy | Valuation, float, position, impact and spread definitions. |
+| `README.md` | Documentation | Product/market setup and Swedish market details. |
+| `supabase/README.md` | Documentation | Local Supabase setup. |
+| `index.html` | Metadata | Futfex title and tagline metadata. |
+| `src/types.ts` | Shared types | League ID and club data model. |
 
 ## Manual owner checklist for phone browser
 
 - [ ] Futfex is visibly displayed on splash, landing, league home, club detail, portfolio, profile and about/disclaimer screens.
-- [ ] The Futfex tagline reads correctly and the footer is not clipped.
+- [ ] Decide whether the tagline should be visible UI or metadata only; verify its rendering if applicable.
 - [ ] Each club card shows ticker plus city label.
 - [ ] No official club name is visible.
 - [ ] No official stadium, sponsor or player name is visible.
@@ -814,15 +886,15 @@ select to_regclass('public.clubs') is not null as clubs_table_exists,
 - [ ] Dark mode has sufficient contrast on all main screens.
 - [ ] NWSL and Damallsvenskan switch correctly.
 - [ ] Switching leagues never shows another league's standings or clubs.
-- [ ] WSL is not described or treated as tradable until its database/seed parity is confirmed.
+- [ ] WSL remains absent from league/onboarding/market UI until its database seed exists.
 
 ## What is not done yet
 
 - The hosted Supabase project was not accessed or changed.
 - Visual appearance on an actual phone browser was not judged.
-- WSL has no hosted/local database league or club seed.
-- The WSL and Swedish name sets are not fully covered by the official-name scanner.
-- Cron schedules are documented examples only, not active local jobs.
+- WSL has no local database league or club seed and is intentionally hidden in the app.
+- The default official-name scanner covers every current source; official names still exist in data and are extractable from the built JS bundle.
+- Cron schedules are documented in `supabase/ops/cron_jobs.sql` but are not active locally; hosted status was not checked.
 - Swedish club capacities remain null.
-- WSL, Swedish and NWSL official-name leakage in the built bundle remains to be removed.
-- Stale About copy says WSL is upcoming while the mock UI makes it browseable.
+- The stochastic `supply_pricing.sql` check failed once, then passed three reset/retries.
+- Authenticated read grants on profiles, wallets, holdings, trades and ledger remain a literal checklist mismatch despite RLS.
