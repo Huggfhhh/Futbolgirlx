@@ -89,7 +89,10 @@ function renameClubReference(id: string): string {
 }
 
 function loadPersistedClubs(): Club[] {
-  const cachedClubs = loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS).map((club) => {
+  const availableLeagueIds = new Set(MOCK_CLUBS.map((club) => club.leagueId));
+  const cachedClubs = loadPersisted<Club[]>(STORAGE_KEYS.clubs, MOCK_CLUBS)
+    .filter((club) => availableLeagueIds.has(club.leagueId))
+    .map((club) => {
     const id = renameClubReference(club.id);
     const defaults = MOCK_CLUBS_BY_ID[id];
     const storedClub = defaults?.leagueId === 'damallsvenskan' ? defaults : club;

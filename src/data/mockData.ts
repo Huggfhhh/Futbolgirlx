@@ -1,9 +1,8 @@
 import type { Club, ClubAnalytics, League, LeagueId, LeaguePositionPoint, Player, SeasonValue } from '../types';
 import { NWSL_CLUBS, NWSL_CLUBS_BY_ID } from './nwslData';
 import { DAMALLSVENSKAN_CLUBS } from './damallsvenskanData';
-import { WSL_CLUBS } from './wslData';
 
-export const LEAGUES: League[] = [
+const leagueDefinitions: League[] = [
   { id: 'nwsl', name: 'National Women\u2019s Soccer League', shortName: 'NWSL', country: 'United States', countryCode: 'us', active: true, seasonStatus: 'live', blurb: 'The top flight of women\u2019s professional soccer in the United States.', accent: '#ec4899' },
   { id: 'wsl', name: 'Women\u2019s Super League', shortName: 'WSL', country: 'England', countryCode: 'gb', active: false, browseable: true, seasonStatus: 'live', blurb: 'England\u2019s top domestic women\u2019s division.', accent: '#0ea5e9' },
   { id: 'liga-mx-femenil', name: 'Liga MX Femenil', shortName: 'LIGA MX F', country: 'Mexico', countryCode: 'mx', active: false, seasonStatus: 'live', blurb: 'Mexico\u2019s top women\u2019s professional league.', accent: '#10b981' },
@@ -15,11 +14,13 @@ export const LEAGUES: League[] = [
   { id: 'nsl', name: 'Northern Super League', shortName: 'NSL', country: 'Canada', countryCode: 'ca', active: false, seasonStatus: 'finished', blurb: 'Canada\u2019s top-tier women\u2019s pro league.', accent: '#be185d' },
 ];
 
-export const MOCK_CLUBS: Club[] = [...NWSL_CLUBS, ...DAMALLSVENSKAN_CLUBS, ...WSL_CLUBS];
+export const MOCK_CLUBS: Club[] = [...NWSL_CLUBS, ...DAMALLSVENSKAN_CLUBS];
+export const LEAGUES: League[] = leagueDefinitions.filter((league) =>
+  MOCK_CLUBS.some((club) => club.leagueId === league.id),
+);
 export const MOCK_CLUBS_BY_ID: Record<string, Club> = {
   ...NWSL_CLUBS_BY_ID,
   ...Object.fromEntries(DAMALLSVENSKAN_CLUBS.map((club) => [club.id, club])),
-  ...Object.fromEntries(WSL_CLUBS.map((club) => [club.id, club])),
 };
 
 export const MOCK_PLAYERS: Player[] = [];

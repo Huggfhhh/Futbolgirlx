@@ -123,14 +123,14 @@ describe('official club name hiding', () => {
     }
   });
 
-  it('shows every remaining league on the homepage and omits UWCL and Summer Cup', async () => {
+  it('shows only leagues with club data on the homepage', async () => {
     localStorage.clear();
     render(<AuthProvider><AppProvider><Navigate screen="landing" /></AppProvider></AuthProvider>);
-    for (const league of ['NWSL', 'WSL', 'LIGA MX F', 'DAMALLSV', 'SERIE A F', 'LIGA BPI', 'LIGA F', 'USL W', 'NSL']) {
+    for (const league of ['NWSL', 'DAMALLSV']) {
       await waitFor(() => expect(screen.getByText(league)).toBeTruthy());
     }
-    expect(screen.queryByText('UWCL')).toBeNull();
-    expect(screen.queryByText('SUMMER CUP')).toBeNull();
+    expect(screen.queryByText('WSL')).toBeNull();
+    expect(screen.queryByText('LIGA MX F')).toBeNull();
   });
 
   it('lists all 14 priced Damallsvenskan clubs in the standings and market tabs', async () => {
