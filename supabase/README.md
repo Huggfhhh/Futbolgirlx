@@ -1,7 +1,6 @@
 # Futfex database (Supabase)
 
-Migrations are applied in timestamp order. `seed.sql` loads the NWSL; the later `20261202000002_damallsvenskan_market.sql` migration adds the 2027 Swedish market. Run `tests/smoke.sql` and `tests/damallsvenskan_market.sql` after `db reset`.
-**These files have not been run yet.** Run the smoke test before building on them.
+Migrations are applied in timestamp order. `seed.sql` loads the NWSL; `20261202000002_damallsvenskan_market.sql` adds the Swedish market, `20261203000001_wsl_market.sql` adds the WSL, and `20261203000002_share_count_and_float_cap.sql` standardizes every club to 10,000,000 shares and caps buys at the remaining float. Run `npx supabase db reset` after migration changes. The concurrency SQL files require the fixture setup in `tests/run_concurrency_test.sh`; run that script separately.
 
 ## Run locally (Codespaces needs Docker)
 ```
@@ -13,11 +12,11 @@ psql "$(npx supabase status -o env | grep DB_URL | cut -d= -f2- | tr -d '\"')" -
 Every check line should show the expected value, and each `ok, ... blocked` notice should appear. Any `FAIL` is a bug.
 
 ## Pricing rules
-- Starting price = club valuation / that league's share count (`initial_price`). NWSL clubs use 10,000,000 shares; Damallsvenskan clubs use 1,000,000.
+- Every club has 10,000,000 shares. Starting price = club valuation / 10,000,000 (`initial_price`), rounded to six decimal places.
 - Long-run anchor = starting price x (1 + position adjustment). The adjustment comes from the **final 2026 regular-season rank**: rank 1 gives +6% and last place gives -6%, linear in between (scaled to the league's `club_count`, so a 12-club league works the same way). **Playoff results do not affect price.**
 - Every tick: small random noise plus a pull toward the anchor. Price and anchor stay between 0.5x and 2x the starting price.
-- Orders: buys fill at the ask, sells at the bid (0.2% total spread). Each order moves the price by `qty / supply_depth` (max 5%). The long-run anchor rises or falls with total shares held by players; one `supply_depth` of shares held adds 100% before bounds.
-- All numbers live in `market_config`; change them there, not in code.
+- Orders: buys fill at the ask, sells at the bid (0.2% total spread). A buy cannot exceed the club's remaining float (`float_shares - shares_held`). Each order moves the price by `qty / supply_depth` (max 5%). The long-run anchor rises or falls with total shares held by players; one `supply_depth` of shares held adds 100% before bounds.
+- Pricing coefficients, including `supply_depth` and `max_order_qty`, stay global in `market_config`; the 10,000,000-share float is the same for every league.
 
 ## Tickers, leagues, and valuation provenance
 - A club's `id` is its ticker (2 to 5 capital letters or digits). Tickers are unique across all leagues and never change. The UI shows the ticker first and the city or club name as a label.
@@ -30,6 +29,5 @@ Every check line should show the expected value, and each `ok, ... blocked` noti
 - `wallet_reconciliation` must always show `difference = 0`.
 
 ## Next
-1. Enable `pg_cron` and schedule `tick_prices()` (commands at the bottom of the trading migration).
-2. Connect the front end: `@supabase/supabase-js` with the **anon** key only; call `supabase.rpc('execute_trade', {...})`.
-3. Subscribe to `price_ticks` with Supabase Realtime for live prices.
+1. Apply the tested migrations to the hosted project only when the owner is ready; hosted Supabase was not changed by this work.
+2. Deploy the updated front end after the hosted migration is applied.
