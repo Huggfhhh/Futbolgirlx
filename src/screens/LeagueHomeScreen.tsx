@@ -9,7 +9,7 @@ import { Shell, ScreenHeader } from '../components/Shell';
 import { ClubCard } from '../components/ClubCard';
 import { ClubLogo } from '../components/ClubLogo';
 import { ChangePill, Badge } from '../components/ui';
-import { computePrice, change24h } from '../lib/pricing';
+import { computePrice, change24h, formatPrice } from '../lib/pricing';
 import { FooterNav } from '../components/BottomNav';
 import { Flag } from '../components/Flag';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
@@ -143,7 +143,7 @@ function StandingsTable({ clubs, onPick }: { clubs: Club[]; onPick: (id: string)
                 <td className="text-center tabular text-ink-600 dark:text-ink-300">{c.played}</td>
                 <td className="text-center tabular text-ink-600 dark:text-ink-300 hidden xs:table-cell">{c.goalsFor - c.goalsAgainst > 0 ? '+' : ''}{c.goalsFor - c.goalsAgainst}</td>
                 <td className="text-center tabular font-bold">{c.points}</td>
-                <td className="text-right tabular font-semibold">${price.toFixed(2)}</td>
+                <td className="text-right tabular font-semibold">${formatPrice(price)}</td>
                 <td className="pr-3 text-right"><ChangePill value={ch} /></td>
               </tr>
             );

@@ -210,5 +210,7 @@ describe('AppProvider trading state', () => {
     expect(swedishTrade.ok).toBe(true);
     expect(nwslTrade.ok).toBe(true);
     expect(app.portfolio.holdings.map((holding) => holding.refId)).toEqual(['HAM', 'LA']);
+    expect(app.portfolio.holdings.find((holding) => holding.refId === 'HAM')?.avgBuyPrice)
+      .toBe(swedishTrade.price);
   });
 });

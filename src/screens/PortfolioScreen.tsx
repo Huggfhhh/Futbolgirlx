@@ -11,7 +11,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { Button, Badge, ChangePill, InfoTip } from '../components/ui';
 import { FooterNav } from '../components/BottomNav';
 import { bidPrice } from '../lib/market';
-import { computePrice } from '../lib/pricing';
+import { computePrice, formatPrice } from '../lib/pricing';
 import type { Club, Holding, Player } from '../types';
 import { USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
@@ -209,7 +209,7 @@ export function PortfolioScreen() {
                       <Badge tone={r.kind === 'player' ? 'sky' : 'brand'}>{r.kind}</Badge>
                       <Badge tone="neutral">{r.h.shares} sh</Badge>
                     </div>
-                    <p className="text-xs text-ink-400 tabular">avg ${r.h.avgBuyPrice.toFixed(2)} · now ${r.cur.toFixed(2)}</p>
+                    <p className="text-xs text-ink-400 tabular">avg ${formatPrice(r.h.avgBuyPrice)} · now ${formatPrice(r.cur)}</p>
                     <div className="mt-1 flex items-center gap-2">
                       <span className={`font-bold tabular text-sm ${rowUp ? 'text-success-600' : 'text-error-600'}`}>
                         {rowUp ? '+' : ''}{r.gain.toFixed(2)}
@@ -218,7 +218,7 @@ export function PortfolioScreen() {
                     </div>
                     {uiMode === 'advanced' && (
                       <div className="mt-1 text-[11px] text-ink-400">
-                        Cost basis {r.cost.toFixed(2)} FXD · average cost {r.h.avgBuyPrice.toFixed(2)} FXD · unrealised P&amp;L {r.gain >= 0 ? '+' : ''}{r.gain.toFixed(2)} FXD
+                        Cost basis {r.cost.toFixed(2)} FXD · average cost {formatPrice(r.h.avgBuyPrice)} FXD · unrealised P&amp;L {r.gain >= 0 ? '+' : ''}{r.gain.toFixed(2)} FXD
                       </div>
                     )}
                   </div>
@@ -244,7 +244,7 @@ export function PortfolioScreen() {
                   </div>
                   <div className="text-right">
                     <p className="font-semibold tabular">${trade.total.toFixed(2)}</p>
-                    <p className="text-xs text-ink-400">@ ${trade.price.toFixed(2)}</p>
+                    <p className="text-xs text-ink-400">@ ${formatPrice(trade.price)}</p>
                   </div>
                 </div>
               ))}

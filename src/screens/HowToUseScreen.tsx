@@ -23,7 +23,7 @@ export function HowToUseScreen() {
 
       <Section title="1. Pick a league">
         <P>
-          Choose a league to browse and trade its clubs. The NWSL and Damallsvenskan markets are available now; other leagues are marked "Coming Soon."
+          Choose a league to browse and trade its clubs. The NWSL, WSL, and Damallsvenskan markets are available now.
         </P>
       </Section>
 
@@ -43,10 +43,10 @@ export function HowToUseScreen() {
         <UL>
           <LI>A 30-day price history chart.</LI>
           <LI>A "shares available" bar showing how many shares from the club's total float remain available.</LI>
-          <LI>The number of shares held by players and what percentage that is of the float.</LI>
+          <LI>The FXD value of shares held by players and how it relates to supply depth.</LI>
           <LI>Upcoming fixtures and club information.</LI>
           <LI>A fan buzz index.</LI>
-          <LI>The valuation provenance label: "Forbes 2026" for published figures and "FutbolX valuation" for other estimates.</LI>
+          <LI>The valuation label: "Forbes 2026" for published figures or "Futfex valuation" for other estimates.</LI>
           <LI><Info size={14} className="inline mr-1.5 text-primary-500" />The "How is this valued?" button explains exactly how the price is calculated.</LI>
         </UL>
       </Section>
@@ -65,7 +65,7 @@ export function HowToUseScreen() {
 
       <Section title="6. Why prices move">
         <P>
-          The valuation glossary explains the starting price estimate and its source. Final league position sets the base price level; how many shares players hold raises or lowers it; trades move it straight away; small random moves happen each minute.
+          The valuation glossary explains the starting price estimate and its source. Final league position sets the base price level; the FXD value of shares players hold raises or lowers it; trades move it straight away; small random moves happen each minute. Supply depth is measured in FXD, so equal value moves every club by the same percentage.
         </P>
         <UL>
           <LI><TrendingUp size={14} className="inline mr-1.5 text-primary-500" />Bigger orders move the price more, up to 5% per trade.</LI>
@@ -106,7 +106,7 @@ export function HowToUseScreen() {
 
       <Section title="Tips">
         <UL>
-          <LI>Review the share price and player-held share count to understand current market demand.</LI>
+          <LI>Review the share price and FXD value of player-held shares to understand current market demand.</LI>
           <LI>Prices can move up or down as trades and minute-by-minute changes affect the market.</LI>
         </UL>
       </Section>

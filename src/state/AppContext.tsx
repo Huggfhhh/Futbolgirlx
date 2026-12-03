@@ -446,8 +446,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         let holdings: Holding[];
         if (h) {
           const totalShares = h.shares + shares;
-          const totalCost = h.shares * h.avgBuyPrice + total;
-          const avg = round2(totalCost / totalShares);
+          const totalCost = h.shares * h.avgBuyPrice + price * shares;
+          const avg = roundPrice(totalCost / totalShares);
           holdings = prev.holdings.map((x) => (x.kind === kind && x.refId === refId ? { ...x, shares: totalShares, avgBuyPrice: avg } : x));
         } else {
           holdings = [...prev.holdings, { kind, refId, shares, avgBuyPrice: price }];

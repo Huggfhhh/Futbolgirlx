@@ -5,7 +5,7 @@ import type { Club } from '../types';
 import { ClubLogo } from './ClubLogo';
 import { Sparkline } from './Sparkline';
 import { ChangePill } from './ui';
-import { computePrice, change24h } from '../lib/pricing';
+import { computePrice, change24h, formatPrice } from '../lib/pricing';
 import { useApp } from '../state/AppContext';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 import { useAuth } from '../state/AuthContext';
@@ -33,7 +33,7 @@ export function ClubCard({ club, index }: { club: Club; index?: number }) {
         <p className="font-display font-extrabold text-base truncate">{club.abbr}</p>
         {!HIDE_OFFICIAL_CLUB_NAMES && <p className="text-xs text-ink-400 truncate">{club.displayName}</p>}
         <div className="mt-1 flex items-center gap-1.5">
-          <span className="tabular text-sm font-bold">${price.toFixed(2)}</span>
+          <span className="tabular text-sm font-bold">${formatPrice(price)}</span>
           <ChangePill value={ch} />
         </div>
       </div>

@@ -174,6 +174,16 @@ describe('official club name hiding', () => {
     expect(view.container.textContent).toContain('Futfex valuation');
     expect(view.container.textContent).not.toContain('Season statistics and market data will be added later.');
     fireEvent.click(screen.getByRole('button', { name: /How is this valued/ }));
-    expect(view.container.textContent).toContain('Published figures are labelled with their source; the rest are FutbolX valuations.');
+    expect(view.container.textContent).toContain('Published figures are labelled Forbes 2026; other estimates use Futfex valuation.');
+  });
+
+  it('shows Swedish share prices below one FXD with sufficient precision', () => {
+    localStorage.clear();
+    const view = render(
+      <AuthProvider><AppProvider>
+        <Navigate screen="club-detail" clubId="SOL" />
+      </AppProvider></AuthProvider>,
+    );
+    expect(view.container.textContent).toContain('$0.0960');
   });
 });

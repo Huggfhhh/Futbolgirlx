@@ -13,7 +13,7 @@ export function ValuationModal({
   source?: string;
 }) {
   const factors = [
-    { icon: Activity, color: '#10b981', title: 'Starting valuation', body: "An estimate of what a club is worth, used to set its starting price. Published figures are labelled with their source; the rest are FutbolX valuations." },
+    { icon: Activity, color: '#10b981', title: 'Starting valuation', body: 'An estimate of what a club is worth, used to set its starting price. Published figures are labelled Forbes 2026; other estimates use Futfex valuation.' },
     { icon: Flame, color: '#ec4899', title: 'League position', body: "The club's final regular-season position sets its base price level. Playoffs do not count." },
     { icon: MapPin, color: '#0ea5e9', title: 'Player demand', body: 'The more shares players hold in a club, the higher its price tends to be. Selling shares lowers the held total, and the price settles accordingly.' },
     { icon: TrendingUp, color: '#f43f5e', title: 'Trading activity', body: 'Each trade moves the price straight away. Bigger orders move it more, up to 5% per trade; small random moves happen each minute.' },
@@ -25,7 +25,7 @@ export function ValuationModal({
         A club's price reflects its starting valuation, final regular-season position, the number of shares players hold, and market activity.
       </p>
       <p className="mt-2 text-sm text-ink-500 dark:text-ink-400 leading-relaxed">
-        This club's starting valuation is labelled <span className="font-semibold text-ink-700 dark:text-ink-200">{source}</span>. Published figures are labelled with their source; the rest are FutbolX valuations.
+        This club's starting valuation is labelled <span className="font-semibold text-ink-700 dark:text-ink-200">{source}</span>. Published figures are labelled Forbes 2026; other estimates use Futfex valuation.
       </p>
 
       {/* four-part diagram */}

@@ -12,7 +12,7 @@ import { PriceChart } from '../components/PriceChart';
 import { ProgressShareBar } from '../components/ProgressShareBar';
 import { Badge, ChangePill } from '../components/ui';
 import { ValuationModal } from './ValuationModal';
-import { computePrice, change24h } from '../lib/pricing';
+import { computePrice, change24h, formatPrice } from '../lib/pricing';
 
 export function PlayerProfileScreen() {
   const { selectedPlayerId, getPlayer, getClub, navigate } = useApp();
@@ -78,7 +78,7 @@ export function PlayerProfileScreen() {
           <div className="relative mt-4 flex items-end justify-between">
             <div>
               <p className="text-xs text-white/80 uppercase tracking-wide font-semibold">Share price</p>
-              <p className="font-display font-extrabold text-3xl tabular mt-0.5">${price.toFixed(2)}</p>
+              <p className="font-display font-extrabold text-3xl tabular mt-0.5">${formatPrice(price)}</p>
             </div>
             <ChangePill value={ch} className="bg-white/20 text-white" />
           </div>

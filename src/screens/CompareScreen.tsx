@@ -9,7 +9,7 @@ import { ClubLogo } from '../components/ClubLogo';
 import { CompareOverlay } from '../components/CompareOverlay';
 import { FooterNav } from '../components/BottomNav';
 import { ChangePill } from '../components/ui';
-import { computePrice, change24h } from '../lib/pricing';
+import { computePrice, change24h, formatPrice } from '../lib/pricing';
 import { MOCK_ANALYTICS } from '../data';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 
@@ -60,7 +60,7 @@ export function CompareScreen() {
   const aCh = change24h(a.priceHistory);
   const bCh = change24h(b.priceHistory);
 
-  const yFmt = metric === 'price' ? (v: number) => `$${v.toFixed(2)}` : metric === 'squadValue' ? (v: number) => `$${v.toFixed(1)}M` : (v: number) => `#${Math.round(v)}`;
+  const yFmt = metric === 'price' ? (v: number) => `$${formatPrice(v)}` : metric === 'squadValue' ? (v: number) => `$${v.toFixed(1)}M` : (v: number) => `#${Math.round(v)}`;
   const metricLabel = metric === 'price' ? 'Share price (30d)' : metric === 'squadValue' ? 'Squad value ($M)' : 'League position';
 
   const pickClub = (id: string) => {
@@ -85,7 +85,7 @@ export function CompareScreen() {
           <div className="grid grid-cols-3 text-center">
             <div>
               <p className="text-[10px] text-ink-400 uppercase font-semibold">Price</p>
-              <p className="font-display font-extrabold text-base tabular" style={{ color: a.brandColor }}>${aPrice.toFixed(2)}</p>
+              <p className="font-display font-extrabold text-base tabular" style={{ color: a.brandColor }}>${formatPrice(aPrice)}</p>
               <ChangePill value={aCh} />
             </div>
             <div className="border-x border-ink-100 dark:border-ink-800">
@@ -95,7 +95,7 @@ export function CompareScreen() {
             </div>
             <div>
               <p className="text-[10px] text-ink-400 uppercase font-semibold">Price</p>
-              <p className="font-display font-extrabold text-base tabular" style={{ color: b.brandColor2 }}>${bPrice.toFixed(2)}</p>
+              <p className="font-display font-extrabold text-base tabular" style={{ color: b.brandColor2 }}>${formatPrice(bPrice)}</p>
               <ChangePill value={bCh} />
             </div>
           </div>
@@ -206,5 +206,5 @@ function FactRow({ label, a, b, last }: { label: string; a: string; b: string; l
 function diff(a: number, b: number): string {
   const d = a - b;
   const pct = b !== 0 ? (d / b) * 100 : 0;
-  return `${d >= 0 ? '+' : ''}${d.toFixed(2)} (${pct.toFixed(1)}%)`;
+  return `${d >= 0 ? '+' : ''}${formatPrice(d)} (${pct.toFixed(1)}%)`;
 }

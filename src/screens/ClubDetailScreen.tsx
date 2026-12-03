@@ -14,7 +14,7 @@ import { ValuationModal } from './ValuationModal';
 import { TradeSheet } from './TradeSheet';
 import { AnalyticsPanel } from '../components/Analytics';
 import type { ClubAnalytics, TradeSide } from '../types';
-import { computePrice, change24h } from '../lib/pricing';
+import { computePrice, change24h, formatPrice } from '../lib/pricing';
 import { dataService } from '../data';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 import { fetchPriceHistory, type PriceHistoryRange } from '../data/supabase';
@@ -225,7 +225,7 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
         <div className="relative mt-5 flex items-end justify-between">
           <div>
             <p className="text-xs text-white/80 uppercase tracking-wide font-semibold">Share price</p>
-            <p className="font-display font-extrabold text-4xl tabular mt-0.5">${price.toFixed(2)}</p>
+            <p className="font-display font-extrabold text-4xl tabular mt-0.5">${formatPrice(price)}</p>
             <p className="mt-1 text-xs text-white/75">{club.valuationSource ?? 'Futfex valuation'}</p>
           </div>
           <ChangePill value={ch} className="bg-white/20 text-white" />
@@ -292,15 +292,15 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
                 {uiMode === 'advanced' && <div className="grid grid-cols-3 gap-2 mb-2">
                   <div>
                     <p className="text-[10px] uppercase text-ink-400">Change</p>
-                    <p className={`text-sm font-bold ${up ? 'text-success-600' : 'text-error-600'}`}>{absolute >= 0 ? '+' : ''}${absolute.toFixed(2)} ({percent >= 0 ? '+' : ''}{percent.toFixed(2)}%)</p>
+                    <p className={`text-sm font-bold ${up ? 'text-success-600' : 'text-error-600'}`}>{absolute >= 0 ? '+' : ''}${formatPrice(absolute)} ({percent >= 0 ? '+' : ''}{percent.toFixed(2)}%)</p>
                   </div>
                   <div>
                     <p className="text-[10px] uppercase text-ink-400">Range low</p>
-                    <p className="text-sm font-bold tabular">${Math.min(...prices).toFixed(2)}</p>
+                    <p className="text-sm font-bold tabular">${formatPrice(Math.min(...prices))}</p>
                   </div>
                   <div>
                     <p className="text-[10px] uppercase text-ink-400">Range high</p>
-                    <p className="text-sm font-bold tabular">${Math.max(...prices).toFixed(2)}</p>
+                    <p className="text-sm font-bold tabular">${formatPrice(Math.max(...prices))}</p>
                   </div>
                 </div>}
                 <PriceChart data={liveHistory} color={up ? '#10b981' : '#ef4444'} height={180} />
@@ -318,12 +318,12 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
               <p role="alert" className="text-xs text-error-600">{dailyHistoryError}</p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
-                <InfoTile icon={TrendingUp} label="24h high" value={liveDailyPrices.length ? `$${Math.max(...liveDailyPrices).toFixed(2)}` : 'n/a'} />
-                <InfoTile icon={TrendingDown} label="24h low" value={liveDailyPrices.length ? `$${Math.min(...liveDailyPrices).toFixed(2)}` : 'n/a'} />
+                <InfoTile icon={TrendingUp} label="24h high" value={liveDailyPrices.length ? `$${formatPrice(Math.max(...liveDailyPrices))}` : 'n/a'} />
+                <InfoTile icon={TrendingDown} label="24h low" value={liveDailyPrices.length ? `$${formatPrice(Math.min(...liveDailyPrices))}` : 'n/a'} />
                 <InfoTile
                   icon={BarChart3}
                   label="24h change"
-                  value={dayChange === null ? 'n/a' : `${dayChange >= 0 ? '+' : ''}$${dayChange.toFixed(2)}`}
+                  value={dayChange === null ? 'n/a' : `${dayChange >= 0 ? '+' : ''}$${formatPrice(dayChange)}`}
                   sub={dayChange !== null && dayStart !== 0 ? `${dayChange >= 0 ? '+' : ''}${((dayChange / dayStart) * 100).toFixed(2)}%` : undefined}
                 />
               </div>

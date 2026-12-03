@@ -21,6 +21,7 @@ import {
 } from '../data/supabase';
 import type { TradeRecord } from '../types';
 import { UiModeControl } from '../components/UiModeControl';
+import { formatPrice } from '../lib/pricing';
 
 export function ProfileScreen() {
   const { user, displayName, signOut } = useAuth();
@@ -318,7 +319,7 @@ export function ProfileScreen() {
                       <p className="text-xs text-ink-400 truncate">{club.displayName}</p>
                     </button>
                     <div className="text-right">
-                      <p className="font-bold text-sm tabular">${club.currentPrice?.toFixed(2) ?? club.basePrice.toFixed(2)}</p>
+                      <p className="font-bold text-sm tabular">${formatPrice(club.currentPrice ?? club.basePrice)}</p>
                       <ChangePill value={change} />
                     </div>
                     <button onClick={() => void toggleWatchlist(id)} className="tap p-2 text-warning-500" aria-label={`Remove ${club.abbr} from watchlist`}><Star size={17} fill="currentColor" /></button>
@@ -356,7 +357,7 @@ export function ProfileScreen() {
                     <p className="font-semibold">{trade.side === 'buy' ? 'Bought' : 'Sold'} {trade.qty} {trade.club_id}</p>
                     <p className="text-xs text-ink-400">{new Date(trade.created_at).toLocaleString()}</p>
                   </div>
-                  <div className="text-right"><p className="font-bold tabular">${Number(trade.total).toFixed(2)}</p><p className="text-xs text-ink-400">@ ${Number(trade.price).toFixed(2)}</p></div>
+                  <div className="text-right"><p className="font-bold tabular">${Number(trade.total).toFixed(2)}</p><p className="text-xs text-ink-400">@ ${formatPrice(Number(trade.price))}</p></div>
                 </div>
               ))}
             </div>

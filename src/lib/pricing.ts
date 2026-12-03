@@ -9,6 +9,10 @@ export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+export function formatPrice(price: number): string {
+  return Math.abs(price) > 0 && Math.abs(price) < 1 ? price.toPrecision(3) : price.toFixed(2);
+}
+
 export function sharesForAmount(amount: number, price: number): number {
   if (price <= 0) return 0;
   return Math.floor(amount / price);

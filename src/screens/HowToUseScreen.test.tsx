@@ -15,7 +15,7 @@ afterEach(cleanup);
 describe('market glossary and explanation', () => {
   it('keeps the requested basic and advanced definitions', () => {
     expect(GLOSSARY.demand).toEqual({
-      text: 'The more shares players hold in a club, the higher its price tends to be. When players sell, the price comes back down.',
+      text: 'The FXD value of shares players hold in a club raises its long-run price level. Selling lowers it; equal FXD values affect every club by the same percentage.',
       level: 'basic',
     });
     expect(GLOSSARY.float).toEqual({
@@ -23,7 +23,7 @@ describe('market glossary and explanation', () => {
       level: 'basic',
     });
     expect(GLOSSARY.price_impact).toEqual({
-      text: 'Your trade moves the price straight away, and the price then settles at a level that reflects how many shares players hold. Bigger orders move it more, up to 5% per trade.',
+      text: 'Your trade moves the price straight away based on the FXD value of its shares, up to 5% per order. The long-run level adjusts to the FXD value of shares held.',
       level: 'basic',
     });
     expect(GLOSSARY.league_position).toEqual({
@@ -31,7 +31,7 @@ describe('market glossary and explanation', () => {
       level: 'basic',
     });
     expect(GLOSSARY.valuation).toEqual({
-      text: 'An estimate of what a club is worth, used to set its starting price. Published figures are labelled with their source; the rest are FutbolX valuations.',
+      text: 'An estimate of what a club is worth, used to set its starting price. Published figures are labelled Forbes 2026; other estimates use Futfex valuation.',
       level: 'basic',
     });
     expect(GLOSSARY.order_preview.text).toBe('An estimate of what your trade will cost and how it will change your holding, shown before you confirm.');
@@ -62,6 +62,9 @@ describe('market glossary and explanation', () => {
     render(<HowToUseScreen />);
     expect(screen.getByText(/The valuation glossary explains the starting price estimate and its source/)).toBeTruthy();
     expect(screen.getByText(/This is a game with virtual shares and virtual cash/)).toBeTruthy();
+    expect(screen.getByText(/The NWSL, WSL, and Damallsvenskan markets are available now/)).toBeTruthy();
+    expect(screen.getByText(/Supply depth is measured in FXD/)).toBeTruthy();
+    expect(screen.queryByText(/Coming Soon/)).toBeNull();
   });
 
   it('keeps glossary text free of club names, investment wording, and promises of gains', () => {

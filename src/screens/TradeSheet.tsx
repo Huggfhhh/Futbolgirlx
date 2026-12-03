@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet';
 import { Button, Badge, InfoTip } from '../components/ui';
 import { ClubLogo } from '../components/ClubLogo';
 import type { Tradable, TradeSide } from '../types';
-import { computePrice, costForShares } from '../lib/pricing';
+import { computePrice, costForShares, formatPrice } from '../lib/pricing';
 import { askPrice, bidPrice, priceImpact } from '../lib/market';
 import { MARKET, USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
@@ -208,7 +208,7 @@ export function TradeSheet({
         pushToast({
           tone: 'success',
           title: `${tradeSide === 'buy' ? 'Bought' : 'Sold'} ${res.shares} ${selectedEntity.shortName} ${res.shares === 1 ? 'share' : 'shares'}`,
-          body: `Filled @ $${res.price.toFixed(2)} • Total $${res.total.toFixed(2)} • New cash $${res.newCash.toFixed(2)}`,
+          body: `Filled @ $${formatPrice(res.price)} • Total $${res.total.toFixed(2)} • New cash $${res.newCash.toFixed(2)}`,
         });
         onClose();
       } else {
@@ -294,7 +294,7 @@ export function TradeSheet({
           <p className="text-xs text-ink-400">{entity.sharesAvailable} / {entity.totalShares} {label} available</p>
         </div>
         <div className="text-right">
-          <p className="font-bold tabular">{price.toFixed(2)} FXD</p>
+          <p className="font-bold tabular">{formatPrice(price)} FXD</p>
           <p className="text-[11px] text-ink-400">per share</p>
         </div>
       </div>
@@ -446,15 +446,15 @@ export function TradeSheet({
 
       {/* live calculation */}
       {uiMode === 'advanced' && <div className="mt-4 p-3.5 rounded-2xl border border-ink-100 dark:border-ink-800 space-y-2">
-        <Row label="Estimate: fill price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${price.toFixed(2)} FXD`} infoId="estimated_fill" />
+        <Row label="Estimate: fill price per share" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${formatPrice(price)} FXD`} infoId="estimated_fill" />
         <Row label="Estimate: total" value={marketSpread === null && isSupabaseClubTrade ? '—' : `${cost.toFixed(2)} FXD`} strong infoId="order_preview" />
         <Row label="Estimate: spread cost" value={spreadCost === null ? '—' : `${spreadCost.toFixed(2)} FXD`} infoId="spread_cost" />
         <Row label="Estimate: price impact" value={signedImpact === null ? '—' : `${signedImpact >= 0 ? '+' : ''}${signedImpact.toFixed(2)}%`} infoId="price_impact" />
-        <Row label="Estimate: market price after trade" value={estimatedMarketPrice === null ? '—' : `${estimatedMarketPrice.toFixed(2)} FXD`} infoId="price_impact" />
+        <Row label="Estimate: market price after trade" value={estimatedMarketPrice === null ? '—' : `${formatPrice(estimatedMarketPrice)} FXD`} infoId="price_impact" />
         <Row label="Estimate: cash after" value={`${cashAfter.toFixed(2)} FXD`} infoId="order_preview" />
         <Row label="Estimate: holding after" value={`${holdingAfter} shares`} infoId="order_preview" />
         {tradeSide === 'buy'
-          ? <Row label="Estimate: new average cost" value={`${averageCostAfterBuy.toFixed(2)} FXD`} infoId="cost_basis" />
+          ? <Row label="Estimate: new average cost" value={`${formatPrice(averageCostAfterBuy)} FXD`} infoId="cost_basis" />
           : <Row label="Estimate: realised gain/loss" value={realisedGainLoss === null ? 'n/a' : `${realisedGainLoss >= 0 ? '+' : ''}${realisedGainLoss.toFixed(2)} FXD`} infoId="realized_pl" />
         }
         {impactEstimate !== null && impactEstimate >= 3 && (
@@ -486,7 +486,7 @@ export function TradeSheet({
         </div>
       ) : tradeSide === 'buy' && holding && (
         <p className="mt-3 text-xs text-ink-400 text-center">
-          You already own <Badge tone="brand">{holding.shares} {label}</Badge> @ avg ${holding.avgBuyPrice.toFixed(2)}.
+          You already own <Badge tone="brand">{holding.shares} {label}</Badge> @ avg ${formatPrice(holding.avgBuyPrice)}.
         </p>
       )}
       </>}
