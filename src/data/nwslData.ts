@@ -154,7 +154,7 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     fixtures: [],
     keyPlayers,
     valuationUsd: raw.price * SHARE_COUNT,
-    valuationSource: raw.published === null ? 'FutbolX valuation' : 'Forbes 2026',
+    valuationSource: raw.published === null ? 'Futfex valuation' : 'Forbes 2026',
     finalRank: latest?.rank ?? null,
   };
 });

@@ -124,7 +124,7 @@ export const WSL_CLUBS: Club[] = clubs.map((club) => {
     fixtures:[],
     keyPlayers:[],
     valuationUsd:valuationUsd ?? undefined,
-    valuationSource:valuationUsd ? 'FutbolX valuation' : undefined,
+    valuationSource:valuationUsd ? 'Futfex valuation' : undefined,
     finalRank:club.rank,
     data:{
       stadiumStatus:club.stadiumStatus,

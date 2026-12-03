@@ -36,7 +36,7 @@ const supabaseMock = vi.hoisted(() => {
       founded: null,
       first_season: null,
       valuation_usd: 256000000,
-      valuation_source: 'FutbolX valuation',
+      valuation_source: 'Futfex valuation',
       float_shares: 10000000,
       shares_held: 0,
       base_anchor_price: 27.136,

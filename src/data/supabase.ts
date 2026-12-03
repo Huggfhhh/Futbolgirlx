@@ -329,7 +329,7 @@ interface SupabaseClubRow {
   founded: number | null;
   first_season: number | null;
   valuation_usd: number;
-  valuation_source: 'Forbes 2026' | 'FutbolX valuation';
+  valuation_source: 'Forbes 2026' | 'Futfex valuation';
   float_shares: number;
   shares_held: number;
   base_anchor_price: number;

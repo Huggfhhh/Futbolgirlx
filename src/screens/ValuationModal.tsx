@@ -6,7 +6,7 @@ import { Sheet } from '../components/Sheet';
 export function ValuationModal({
   open,
   onClose,
-  source = 'FutbolX valuation',
+  source = 'Futfex valuation',
 }: {
   open: boolean;
   onClose: () => void;

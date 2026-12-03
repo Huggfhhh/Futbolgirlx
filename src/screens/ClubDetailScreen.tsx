@@ -226,7 +226,7 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
           <div>
             <p className="text-xs text-white/80 uppercase tracking-wide font-semibold">Share price</p>
             <p className="font-display font-extrabold text-4xl tabular mt-0.5">${price.toFixed(2)}</p>
-            <p className="mt-1 text-xs text-white/75">{club.valuationSource ?? 'FutbolX valuation'}</p>
+            <p className="mt-1 text-xs text-white/75">{club.valuationSource ?? 'Futfex valuation'}</p>
           </div>
           <ChangePill value={ch} className="bg-white/20 text-white" />
         </div>

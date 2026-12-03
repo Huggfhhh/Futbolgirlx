@@ -145,8 +145,8 @@ describe('official club name hiding', () => {
     expect(DAMALLSVENSKAN_CLUBS).toHaveLength(14);
     expect(DAMALLSVENSKAN_CLUBS.every((club) => club.initialPrice > 0)).toBe(true);
     expect(DAMALLSVENSKAN_CLUBS.filter((club) => club.finalRank === null)).toHaveLength(2);
-    expect(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'IFE')?.anchorPrice)
-      .toBe(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'IFE')?.initialPrice);
+    expect(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'BRS')?.anchorPrice)
+      .toBe(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'BRS')?.initialPrice);
     view.unmount();
     localStorage.clear();
     render(
@@ -164,14 +164,14 @@ describe('official club name hiding', () => {
     localStorage.clear();
     const view = render(
       <AuthProvider><AppProvider>
-        <Navigate screen="club-detail" clubId="HIF" />
+        <Navigate screen="club-detail" clubId="HAM" />
       </AppProvider></AuthProvider>,
     );
-    expect(view.container.textContent).toContain('HIF');
+    expect(view.container.textContent).toContain('HAM');
     expect(view.container.textContent).toContain('Hammarby IP');
     expect(view.container.textContent).toContain('999,239');
     expect(view.container.textContent).toContain('Share price');
-    expect(view.container.textContent).toContain('FutbolX valuation');
+    expect(view.container.textContent).toContain('Futfex valuation');
     expect(view.container.textContent).not.toContain('Season statistics and market data will be added later.');
     fireEvent.click(screen.getByRole('button', { name: /How is this valued/ }));
     expect(view.container.textContent).toContain('Published figures are labelled with their source; the rest are FutbolX valuations.');

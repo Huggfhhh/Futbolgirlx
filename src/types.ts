@@ -81,7 +81,7 @@ export interface Club extends Tradable {
   cityPopulation?: number;
   stadiumCityPopulation?: number;
   valuationUsd?: number;
-  valuationSource?: 'Forbes 2026' | 'FutbolX valuation';
+  valuationSource?: 'Forbes 2026' | 'Futfex valuation';
   firstSeason?: number | null;
   finalRank?: number | null;
   data?: Record<string, unknown>;

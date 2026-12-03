@@ -171,6 +171,30 @@ describe('AppProvider trading state', () => {
     expect(reloaded.uiMode).toBe('simple');
   });
 
+  it('updates persisted Swedish ticker references', () => {
+    localStorage.clear();
+    const legacyClub = {
+      ...MOCK_CLUBS[0],
+      id: 'HIF',
+      shortName: 'HIF',
+      abbr: 'HIF',
+      leagueId: 'damallsvenskan' as const,
+    };
+    localStorage.setItem('fx2_clubs', JSON.stringify([legacyClub]));
+    localStorage.setItem('fx2_portfolio', JSON.stringify({
+      cash: 10000,
+      holdings: [{ kind: 'club', refId: 'HIF', shares: 2, avgBuyPrice: 0.1 }],
+    }));
+
+    let app!: ReturnType<typeof useApp>;
+    const Capture = capture((value) => { app = value; });
+    render(<AuthProvider><AppProvider><Capture /></AppProvider></AuthProvider>);
+
+    expect(app.clubs.some((club) => club.id === 'HIF')).toBe(false);
+    expect(app.getClub('HAM')?.id).toBe('HAM');
+    expect(app.portfolio.holdings.map((holding) => holding.refId)).toEqual(['HAM']);
+  });
+
   it('trades Swedish clubs and keeps holdings available across leagues', () => {
     localStorage.clear();
     let app!: ReturnType<typeof useApp>;
@@ -180,11 +204,11 @@ describe('AppProvider trading state', () => {
     let swedishTrade!: ReturnType<typeof app.executeTradeByShares>;
     let nwslTrade!: ReturnType<typeof app.executeTradeByShares>;
     act(() => {
-      swedishTrade = app.executeTradeByShares('buy', 'club', 'HIF', 1);
+      swedishTrade = app.executeTradeByShares('buy', 'club', 'HAM', 1);
       nwslTrade = app.executeTradeByShares('buy', 'club', 'LA', 1);
     });
     expect(swedishTrade.ok).toBe(true);
     expect(nwslTrade.ok).toBe(true);
-    expect(app.portfolio.holdings.map((holding) => holding.refId)).toEqual(['HIF', 'LA']);
+    expect(app.portfolio.holdings.map((holding) => holding.refId)).toEqual(['HAM', 'LA']);
   });
 });

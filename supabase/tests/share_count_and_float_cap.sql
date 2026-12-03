@@ -45,33 +45,33 @@ begin
   select initial_price, base_anchor_price into v_kc_initial, v_kc_base_anchor
   from public.clubs where id = 'KC';
   select initial_price, base_anchor_price into v_swedish_initial, v_swedish_base_anchor
-  from public.clubs where id = 'AIK';
+  from public.clubs where id = 'SOL';
 
   v_kc_qty := round(3120 / v_kc_initial)::bigint;
   v_swedish_qty := round(3120 / v_swedish_initial)::bigint;
   perform public.execute_trade('KC', 'buy', v_kc_qty);
-  perform public.execute_trade('AIK', 'buy', v_swedish_qty);
+  perform public.execute_trade('SOL', 'buy', v_swedish_qty);
 
   select total into v_kc_spend from public.trades
   where user_id = '50000000-0000-0000-0000-000000000001' and club_id = 'KC' and side = 'buy';
   select total into v_swedish_spend from public.trades
-  where user_id = '50000000-0000-0000-0000-000000000001' and club_id = 'AIK' and side = 'buy';
+  where user_id = '50000000-0000-0000-0000-000000000001' and club_id = 'SOL' and side = 'buy';
   if abs(v_kc_spend - v_swedish_spend) > 0.01 then
     raise exception 'FAIL: equivalent FXD orders spent different amounts (% vs %)', v_kc_spend, v_swedish_spend;
   end if;
 
   if round((select anchor_price / v_kc_base_anchor - 1 from public.clubs where id = 'KC'), 4)
-     <> round((select anchor_price / v_swedish_base_anchor - 1 from public.clubs where id = 'AIK'), 4) then
+     <> round((select anchor_price / v_swedish_base_anchor - 1 from public.clubs where id = 'SOL'), 4) then
     raise exception 'FAIL: equal FXD holdings moved the long-run level by different percentages';
   end if;
 
   perform public.execute_trade('KC', 'sell', v_kc_qty);
-  perform public.execute_trade('AIK', 'sell', v_swedish_qty);
+  perform public.execute_trade('SOL', 'sell', v_swedish_qty);
   if (select anchor_price from public.clubs where id = 'KC') <> v_kc_base_anchor
-     or (select anchor_price from public.clubs where id = 'AIK') <> v_swedish_base_anchor then
+     or (select anchor_price from public.clubs where id = 'SOL') <> v_swedish_base_anchor then
     raise exception 'FAIL: buy then sell did not restore the long-run level exactly';
   end if;
-  if exists (select 1 from public.clubs where id in ('KC', 'AIK') and shares_held <> 0) then
+  if exists (select 1 from public.clubs where id in ('KC', 'SOL') and shares_held <> 0) then
     raise exception 'FAIL: buy then sell left shares held';
   end if;
 
@@ -111,7 +111,7 @@ declare
   v_order integer;
   v_rejected boolean;
 begin
-  foreach v_club in array array['KC', 'AIK', 'FUL'] loop
+  foreach v_club in array array['KC', 'SOL', 'FUL'] loop
     select float_shares into v_float from public.clubs where id = v_club;
     if v_float <> 10000000 then
       raise exception 'FAIL: unexpected float for %: %', v_club, v_float;
