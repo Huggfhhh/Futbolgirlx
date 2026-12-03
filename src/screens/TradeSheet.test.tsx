@@ -93,6 +93,20 @@ describe('TradeSheet quantity stepper', () => {
     expect(screen.getByRole('status').textContent).toContain('Maximum is 9 shares.');
   });
 
+  it('caps buy quantity at the remaining club float', () => {
+    render(<TradeSheet
+      open
+      side="buy"
+      entity={{ ...entity, totalShares: 10_000_000, sharesAvailable: 4 }}
+      onClose={vi.fn()}
+    />);
+    const input = screen.getByRole('spinbutton', { name: 'Shares' });
+    expect(input.getAttribute('aria-valuemax')).toBe('4');
+    fireEvent.change(input, { target: { value: '99' } });
+    expect((input as HTMLInputElement).value).toBe('4');
+    expect(screen.getByRole('status').textContent).toContain('Maximum is 4 shares.');
+  });
+
   it('repeats while held and accelerates after the hold delay', () => {
     vi.useFakeTimers();
     renderSheet();

@@ -37,11 +37,11 @@ const supabaseMock = vi.hoisted(() => {
       first_season: null,
       valuation_usd: 256000000,
       valuation_source: 'FutbolX valuation',
-      float_shares: 1000000,
+      float_shares: 10000000,
       shares_held: 0,
-      base_anchor_price: 271360,
-      initial_price: 256,
-      anchor_price: 271.36,
+      base_anchor_price: 27.136,
+      initial_price: 25.6,
+      anchor_price: 27.136,
       final_rank: 1,
       data: {
         played: 11,
@@ -56,7 +56,7 @@ const supabaseMock = vi.hoisted(() => {
     }],
     latest_prices: [
       { club_id: 'LA', price: 34, created_at: '2026-11-29T08:00:00Z' },
-      { club_id: 'FUL', price: 256, created_at: '2026-11-29T08:00:00Z' },
+      { club_id: 'FUL', price: 25.6, created_at: '2026-11-29T08:00:00Z' },
     ],
     market_config: [
       { key: 'spread', value: 0.002 },
@@ -220,6 +220,8 @@ describe('Supabase integration', () => {
     ));
     expect(app().getClub('LA')?.currentPrice).toBe(34);
     expect(app().getClub('LA')?.sharesHeld).toBe(2500);
+    expect(app().getClub('LA')?.totalShares).toBe(10_000_000);
+    expect(app().getClub('LA')?.sharesAvailable).toBe(9_997_500);
     expect(app().getClub('LA')?.valuationSource).toBe('Forbes 2026');
     expect(supabaseMock.selectedFields.some((columns) => /(?:^|,)\s*name\s*(?:,|$)/.test(columns))).toBe(false);
     expect(container.textContent).not.toContain('Angel City FC');
@@ -231,6 +233,8 @@ describe('Supabase integration', () => {
       wins: 8,
       draws: 3,
       played: 11,
+      totalShares: 10_000_000,
+      sharesAvailable: 10_000_000,
     });
 
     await act(async () => {

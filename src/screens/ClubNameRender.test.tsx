@@ -126,10 +126,9 @@ describe('official club name hiding', () => {
   it('shows only leagues with club data on the homepage', async () => {
     localStorage.clear();
     render(<AuthProvider><AppProvider><Navigate screen="landing" /></AppProvider></AuthProvider>);
-    for (const league of ['NWSL', 'DAMALLSV']) {
+    for (const league of ['NWSL', 'DAMALLSV', 'WSL']) {
       await waitFor(() => expect(screen.getByText(league)).toBeTruthy());
     }
-    expect(screen.queryByText('WSL')).toBeNull();
     expect(screen.queryByText('LIGA MX F')).toBeNull();
   });
 

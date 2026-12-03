@@ -19,7 +19,7 @@ describe('market glossary and explanation', () => {
       level: 'basic',
     });
     expect(GLOSSARY.float).toEqual({
-      text: 'The total number of shares a club has in the game.',
+      text: 'The total number of shares a club has in the game. Every club has 10,000,000 shares.',
       level: 'basic',
     });
     expect(GLOSSARY.price_impact).toEqual({

@@ -402,7 +402,7 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       currentPrice: price,
       sharesHeld: Number(row.shares_held),
       totalShares: Number(row.float_shares),
-      sharesAvailable: Number(row.float_shares),
+      sharesAvailable: Math.max(0, Number(row.float_shares) - Number(row.shares_held)),
       performanceScore: base?.performanceScore ?? Math.min(1, points / 27),
       priceHistory: history,
       buzz: base?.buzz ?? 50,
