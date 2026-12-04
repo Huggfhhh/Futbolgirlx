@@ -27,7 +27,7 @@
 **About names**
 - The UI **never displays official club names** (and no logos). It shows the **ticker** large with a **city or place label** small, for example `ORL · Orlando`.
 - Official names, stadium, sponsor and player names stay in the data and database; this is a display rule only. `python3 scripts/check_no_official_names.py` enforces it on UI code (`--strict` also scans data and the build).
-- Tickers are geographic abbreviations, never club nicknames or initials (that is why `AC`/`GTH` became `LA`/`NYNJ`). Tickers are unique across **all** leagues and cannot be renamed once trades exist for them (the `trades` table is append-only).
+- New tickers use 3 to 5 letters taken from a club's name or place. Tickers are unique across **all** leagues and cannot be renamed once trades exist for them (the `trades` table is append-only).
 
 **About working with the owner**
 - The owner works from a phone in a browser (GitHub Codespaces and the Supabase dashboard). Give short, numbered, copy-paste steps.
@@ -88,6 +88,13 @@ Secrets: only the Supabase URL and **anon** key go in `.env` (`VITE_SUPABASE_URL
 4. `20261201000001_supply_pricing.sql`
 5. `20261202000001_rename_tickers.sql` (AC to LA, GTH to NYNJ; refuses to run if trades exist for the old tickers)
 6. `20261202000002_damallsvenskan_market.sql` (written by Copilot)
+7. `20261203000001_wsl_market.sql`
+8. `20261203000002_share_count_and_float_cap.sql`
+9. `20261203000003_value_based_supply_depth.sql`
+10. `20261203000004_swedish_tickers_and_valuation_labels.sql`
+11. `20261204000001_owner_valuations.sql`
+12. `20261204000002_damallsvenskan_stadium_capacity.sql`
+13. `20261204000003_rename_wsl_tickers.sql` (renames 13 WSL tickers; refuses if trades or holdings exist)
 
 **Hosted project state, as last confirmed by the owner:** migrations 1 to 4 applied; `supply_depth` = 5000; five cron jobs active (`tick-prices` every minute, `rollup-candles` and `snapshot-portfolios` at minute 5 each hour, `prune-ticks` 03:15, `prune-snapshots` 03:20) and ticking successfully. Whether migrations 5 and 6 are applied is not confirmed; check with the hosted SQL block in the audit report.
 
@@ -102,7 +109,7 @@ Secrets: only the Supabase URL and **anon** key go in `.env` (`VITE_SUPABASE_URL
 **Pipeline for each league**
 1. Standings and results (CSV).
 2. Clubs: place, stadium, owner and structure, finances (CSV, supplied by the owner).
-3. **Tickers** (owner chooses; geographic, unique across leagues).
+3. **Tickers** (owner chooses; new tickers use 3 to 5 letters from a club's name or place, unique across leagues).
 4. **Valuations** (owner decides; USD in the database).
 5. **Share count** for the league, so prices are readable.
 6. Seed and migration for the league (new migration file, never edit an old one).
@@ -113,7 +120,7 @@ Secrets: only the Supabase URL and **anon** key go in `.env` (`VITE_SUPABASE_URL
 
 **Damallsvenskan 2027 (Sweden): 14 clubs.** 11 returning, FC Rosengård reinstated, IF Elfsborg and IFK Göteborg promoted. Relegated or folded: Växjö DFF, IK Uppsala. Files: `standings_se_2026.csv` (final 2026 table), `clubs_se_2027.csv` (stadium, owner, structure, finances in tkr SEK). Promoted clubs have no top-flight rank: position adjustment 0%. Season label `2026`. Copilot has written a migration and data for it; its state needs the audit.
 
-**WSL 2026-27 (England): 14 clubs, 11 of 26 matchdays played** (as of 2 Dec 2026). Files: `standings_wsl_2026_27.csv`, `clubs_wsl_2026_27.csv` (stadium, owner, structure, £m finances). Position adjustment is anchored on the **2025-26 finish** for the 11 returning clubs (12-club scale) and 0% for the 3 promoted clubs (Birmingham City, Crystal Palace, Charlton), recomputed when the season ends in May 2027. Season label `2026-27`. Seven clubs are in London, so tickers must come from the district (`place` column). Chelsea's women's side had a 10% stake sold for £20m in May 2025 (implying £200m), a reference point for the top of the league.
+**WSL 2026-27 (England): 14 clubs, 11 of 26 matchdays played** (as of 2 Dec 2026). Files: `standings_wsl_2026_27.csv`, `clubs_wsl_2026_27.csv` (stadium, owner, structure, £m finances). Position adjustment is anchored on the **2025-26 finish** for the 11 returning clubs (12-club scale) and 0% for the 3 promoted clubs (Birmingham City, Crystal Palace, Charlton), recomputed when the season ends in May 2027. Season label `2026-27`. Tickers use 3 to 5 letters from each club's name or place.
 
 **Data files in the repo**
 - `src/data/futbolx_data.json`: NWSL app data. Has `clubs`, `matches`, `results`; each club has `ticker`, `league`, `displayName`.

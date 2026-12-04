@@ -11,24 +11,25 @@ owner-supplied USD valuations now supersede the WSL and Damallsvenskan amounts
 and prices shown below. The source CSVs and
 [`20261204000001_owner_valuations.sql`](../../supabase/migrations/20261204000001_owner_valuations.sql)
 contain the current inputs; both leagues use 10,000,000 shares and seed a price
-tick at the rank-adjusted anchor.
+tick at the rank-adjusted anchor. WSL tickers are updated by
+[`20261204000003_rename_wsl_tickers.sql`](../../supabase/migrations/20261204000003_rename_wsl_tickers.sql).
 
 | League | Ticker | Owner valuation (USD) |
 |---|---|---:|
-| WSL | FUL | 500,000,000 |
-| WSL | HOL | 480,000,000 |
-| WSL | BRD | 450,000,000 |
-| WSL | LEI | 440,000,000 |
-| WSL | LEY | 340,000,000 |
-| WSL | SHL | 300,000,000 |
+| WSL | CHEL | 500,000,000 |
+| WSL | ARS | 480,000,000 |
+| WSL | MANB | 450,000,000 |
+| WSL | MANR | 440,000,000 |
+| WSL | TOT | 340,000,000 |
+| WSL | LIV | 300,000,000 |
 | WSL | AST | 290,000,000 |
-| WSL | WAL | 270,000,000 |
-| WSL | DAG | 250,000,000 |
-| WSL | CRW | 240,000,000 |
-| WSL | BOR | 200,000,000 |
-| WSL | SUT | 190,000,000 |
-| WSL | BRM | 180,000,000 |
-| WSL | CHA | 170,000,000 |
+| WSL | EVE | 270,000,000 |
+| WSL | WHM | 250,000,000 |
+| WSL | BRTN | 240,000,000 |
+| WSL | BIRM | 200,000,000 |
+| WSL | CRYS | 190,000,000 |
+| WSL | LCL | 180,000,000 |
+| WSL | CHAR | 170,000,000 |
 | Damallsvenskan | HIS | 35,000,000 |
 | Damallsvenskan | HAM | 33,000,000 |
 | Damallsvenskan | MAL | 30,000,000 |

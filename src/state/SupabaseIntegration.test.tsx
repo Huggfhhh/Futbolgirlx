@@ -27,7 +27,7 @@ const supabaseMock = vi.hoisted(() => {
       final_rank: 5,
       data: {},
     }, {
-      id: 'FUL',
+      id: 'CHEL',
       league_id: 'WSL',
       display_name: 'London (Fulham)',
       city: 'London (Fulham)',
@@ -56,7 +56,7 @@ const supabaseMock = vi.hoisted(() => {
     }],
     latest_prices: [
       { club_id: 'LA', price: 34, created_at: '2026-11-29T08:00:00Z' },
-      { club_id: 'FUL', price: 53, created_at: '2026-11-29T08:00:00Z' },
+      { club_id: 'CHEL', price: 53, created_at: '2026-11-29T08:00:00Z' },
     ],
     market_config: [
       { key: 'spread', value: 0.002 },
@@ -225,7 +225,7 @@ describe('Supabase integration', () => {
     expect(app().getClub('LA')?.valuationSource).toBe('Forbes 2026');
     expect(supabaseMock.selectedFields.some((columns) => /(?:^|,)\s*name\s*(?:,|$)/.test(columns))).toBe(false);
     expect(container.textContent).not.toContain('Angel City FC');
-    expect(app().getClub('FUL')).toMatchObject({
+    expect(app().getClub('CHEL')).toMatchObject({
       leagueId: 'wsl',
       displayName: 'London (Fulham)',
       stadium: 'Stamford Bridge',

@@ -123,7 +123,7 @@ declare
   v_order integer;
   v_rejected boolean;
 begin
-  foreach v_club in array array['KC', 'SOL', 'FUL'] loop
+  foreach v_club in array array['KC', 'SOL', 'CHEL'] loop
     select float_shares into v_float from public.clubs where id = v_club;
     if v_float <> 10000000 then
       raise exception 'FAIL: unexpected float for %: %', v_club, v_float;

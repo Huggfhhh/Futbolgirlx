@@ -3,6 +3,29 @@ declare
   v_count int;
 begin
   select count(*) into v_count
+  from public.clubs;
+  if v_count <> 44 then
+    raise exception 'Expected 44 clubs across all loaded leagues, got %', v_count;
+  end if;
+
+  if exists (
+    select 1
+    from public.clubs
+    where id !~ '^[A-Z0-9]{2,5}$'
+  ) or (select count(distinct id) from public.clubs) <> 44 then
+    raise exception 'All 44 league tickers must be unique and match ^[A-Z0-9]{2,5}$';
+  end if;
+
+  if exists (
+    select 1
+    from public.clubs
+    where league_id = 'WSL'
+      and id !~ '^[A-Z]{3,5}$'
+  ) then
+    raise exception 'WSL tickers must contain 3 to 5 letters';
+  end if;
+
+  select count(*) into v_count
   from public.clubs
   where league_id = 'WSL';
   if v_count <> 14 then
@@ -18,7 +41,7 @@ begin
     from public.clubs c
     where c.league_id = 'WSL'
       and (
-        c.id !~ '^[A-Z0-9]{2,5}$'
+        c.id !~ '^[A-Z]{3,5}$'
         or c.float_shares <> 10000000
         or c.initial_price <> round(c.valuation_usd::numeric / 10000000, 6)
         or c.anchor_price <> c.base_anchor_price
@@ -59,31 +82,31 @@ begin
     raise exception 'WSL standings or valuation provenance is missing';
   end if;
 
-  if (select valuation_usd from public.clubs where id = 'FUL') <> 500000000 then
-    raise exception 'FUL valuation must match the owner-supplied valuation';
+  if (select valuation_usd from public.clubs where id = 'CHEL') <> 500000000 then
+    raise exception 'CHEL valuation must match the owner-supplied valuation';
   end if;
 
-  if (select valuation_usd from public.clubs where id = 'HOL') <> 480000000 then
-    raise exception 'HOL valuation must match the owner-supplied valuation';
+  if (select valuation_usd from public.clubs where id = 'ARS') <> 480000000 then
+    raise exception 'ARS valuation must match the owner-supplied valuation';
   end if;
 
   if exists (
     select expected.id
     from (values
-      ('FUL', 500000000::bigint),
-      ('HOL', 480000000::bigint),
-      ('BRD', 450000000::bigint),
-      ('LEI', 440000000::bigint),
-      ('LEY', 340000000::bigint),
-      ('SHL', 300000000::bigint),
+      ('CHEL', 500000000::bigint),
+      ('ARS', 480000000::bigint),
+      ('MANB', 450000000::bigint),
+      ('MANR', 440000000::bigint),
+      ('TOT', 340000000::bigint),
+      ('LIV', 300000000::bigint),
       ('AST', 290000000::bigint),
-      ('WAL', 270000000::bigint),
-      ('DAG', 250000000::bigint),
-      ('CRW', 240000000::bigint),
-      ('BOR', 200000000::bigint),
-      ('SUT', 190000000::bigint),
-      ('BRM', 180000000::bigint),
-      ('CHA', 170000000::bigint)
+      ('EVE', 270000000::bigint),
+      ('WHM', 250000000::bigint),
+      ('BRTN', 240000000::bigint),
+      ('BIRM', 200000000::bigint),
+      ('CRYS', 190000000::bigint),
+      ('LCL', 180000000::bigint),
+      ('CHAR', 170000000::bigint)
     ) as expected(id, valuation_usd)
     left join public.clubs c on c.id = expected.id
     where c.id is null
