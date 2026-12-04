@@ -234,7 +234,7 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
 
       {/* stadium / club info */}
       <div className="grid grid-cols-2 gap-3 mt-3">
-        <InfoTile icon={Building2} label="Stadium" value={club.stadium || 'n/a'} sub={club.stadiumCapacity != null ? `${club.stadiumCapacity.toLocaleString()} cap` : 'n/a'} />
+        <InfoTile icon={Building2} label="Stadium" value={club.stadium || 'n/a'} sub={club.stadiumCapacityLabel ?? (club.stadiumCapacity != null ? `${club.stadiumCapacity.toLocaleString()} cap` : 'n/a')} />
         <InfoTile icon={MapPin} label="Address" value={club.stadiumAddress || 'n/a'} sub={club.foundedYear != null ? `Est. ${club.foundedYear}` : 'n/a'} />
         <InfoTile icon={Users} label="Avg attendance" value={club.avgAttendance != null ? club.avgAttendance.toLocaleString() : 'n/a'} sub={club.stadiumCapacity != null && club.avgAttendance != null ? `capacity ${Math.round((club.avgAttendance / club.stadiumCapacity) * 100)}%` : 'n/a'} />
         <InfoTile icon={Calendar} label="Sponsor" value={club.sponsor || 'n/a'} sub="Shirt sponsor" />
@@ -249,6 +249,26 @@ function OverviewTab({ club, price, ch, holding, history, dailyHistory, dailyHis
           <p className="text-xs leading-relaxed text-ink-600 dark:text-ink-300">{club.statusNote}</p>
         </div>
       )}
+      {(club.alternateStadiums?.length || club.secondaryStadiums?.length) ? (
+        <div className="card mt-3 p-3.5 space-y-2">
+          {club.alternateStadiums?.length ? (
+            <div>
+              <p className="text-[10px] uppercase font-semibold tracking-wide text-ink-400 mb-1">High-capacity alternate venues</p>
+              <p className="text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+                {club.alternateStadiums.join(' · ')}
+              </p>
+            </div>
+          ) : null}
+          {club.secondaryStadiums?.length ? (
+            <div>
+              <p className="text-[10px] uppercase font-semibold tracking-wide text-ink-400 mb-1">Secondary grounds</p>
+              <p className="text-xs leading-relaxed text-ink-600 dark:text-ink-300">
+                {club.secondaryStadiums.join(' · ')}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* price chart */}
       <div className="card mt-4 p-4">

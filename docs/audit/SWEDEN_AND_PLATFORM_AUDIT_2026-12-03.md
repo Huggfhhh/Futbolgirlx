@@ -4,6 +4,46 @@ Audit date: 2026-12-03
 
 Scope: local repository and local Supabase stack only. The hosted Supabase project was not read or changed.
 
+## 2026-12-04 owner-valuation update
+
+This audit's database tables and findings are a snapshot of 2026-12-03. The
+owner-supplied USD valuations now supersede the WSL and Damallsvenskan amounts
+and prices shown below. The source CSVs and
+[`20261204000001_owner_valuations.sql`](../../supabase/migrations/20261204000001_owner_valuations.sql)
+contain the current inputs; both leagues use 10,000,000 shares and seed a price
+tick at the rank-adjusted anchor.
+
+| League | Ticker | Owner valuation (USD) |
+|---|---|---:|
+| WSL | FUL | 500,000,000 |
+| WSL | HOL | 480,000,000 |
+| WSL | BRD | 450,000,000 |
+| WSL | LEI | 440,000,000 |
+| WSL | LEY | 340,000,000 |
+| WSL | SHL | 300,000,000 |
+| WSL | AST | 290,000,000 |
+| WSL | WAL | 270,000,000 |
+| WSL | DAG | 250,000,000 |
+| WSL | CRW | 240,000,000 |
+| WSL | BOR | 200,000,000 |
+| WSL | SUT | 190,000,000 |
+| WSL | BRM | 180,000,000 |
+| WSL | CHA | 170,000,000 |
+| Damallsvenskan | HIS | 35,000,000 |
+| Damallsvenskan | HAM | 33,000,000 |
+| Damallsvenskan | MAL | 30,000,000 |
+| Damallsvenskan | ROS | 28,000,000 |
+| Damallsvenskan | SOL | 24,000,000 |
+| Damallsvenskan | DJU | 22,000,000 |
+| Damallsvenskan | KRI | 22,000,000 |
+| Damallsvenskan | GOT | 20,000,000 |
+| Damallsvenskan | PIT | 19,000,000 |
+| Damallsvenskan | VIT | 18,000,000 |
+| Damallsvenskan | BRO | 17,000,000 |
+| Damallsvenskan | BRS | 15,000,000 |
+| Damallsvenskan | ESK | 14,000,000 |
+| Damallsvenskan | NOR | 13,000,000 |
+
 ## Summary
 
 | # | Check | Status | One-line reason |

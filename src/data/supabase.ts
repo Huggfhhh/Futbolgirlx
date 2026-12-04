@@ -377,6 +377,15 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
     const statusNote = typeof stadiumStatus === 'string' && typeof stadiumOwner === 'string'
       ? `${stadiumStatus}; ${stadiumOwner}.`
       : null;
+    const stadiumCapacityLabel = typeof row.data.stadiumCapacityLabel === 'string'
+      ? row.data.stadiumCapacityLabel
+      : base?.stadiumCapacityLabel;
+    const alternateStadiums = Array.isArray(row.data.alternateStadiums)
+      ? row.data.alternateStadiums.filter((venue): venue is string => typeof venue === 'string')
+      : base?.alternateStadiums;
+    const secondaryStadiums = Array.isArray(row.data.secondaryStadiums)
+      ? row.data.secondaryStadiums.filter((venue): venue is string => typeof venue === 'string')
+      : base?.secondaryStadiums;
 
     return {
       ...base,
@@ -389,8 +398,11 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       leagueId: row.league_id.toLowerCase() as Club['leagueId'],
       city: row.city ?? base?.city ?? 'n/a',
       stadium: row.stadium ?? base?.stadium ?? 'n/a',
-      stadiumCapacity: row.capacity,
+      stadiumCapacity: row.capacity ?? base?.stadiumCapacity ?? null,
+      stadiumCapacityLabel,
       stadiumAddress: base?.stadiumAddress ?? row.city ?? 'n/a',
+      alternateStadiums,
+      secondaryStadiums,
       sponsor: base?.sponsor ?? 'n/a',
       foundedYear: row.founded,
       avgAttendance: base?.avgAttendance ?? null,

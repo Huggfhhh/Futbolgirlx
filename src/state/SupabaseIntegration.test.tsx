@@ -35,13 +35,13 @@ const supabaseMock = vi.hoisted(() => {
       capacity: 40044,
       founded: null,
       first_season: null,
-      valuation_usd: 256000000,
+      valuation_usd: 500000000,
       valuation_source: 'Futfex valuation',
       float_shares: 10000000,
       shares_held: 0,
-      base_anchor_price: 27.136,
-      initial_price: 25.6,
-      anchor_price: 27.136,
+      base_anchor_price: 53,
+      initial_price: 50,
+      anchor_price: 53,
       final_rank: 1,
       data: {
         played: 11,
@@ -56,7 +56,7 @@ const supabaseMock = vi.hoisted(() => {
     }],
     latest_prices: [
       { club_id: 'LA', price: 34, created_at: '2026-11-29T08:00:00Z' },
-      { club_id: 'FUL', price: 25.6, created_at: '2026-11-29T08:00:00Z' },
+      { club_id: 'FUL', price: 53, created_at: '2026-11-29T08:00:00Z' },
     ],
     market_config: [
       { key: 'spread', value: 0.002 },
@@ -235,6 +235,9 @@ describe('Supabase integration', () => {
       played: 11,
       totalShares: 10_000_000,
       sharesAvailable: 10_000_000,
+      valuationUsd: 500000000,
+      initialPrice: 50,
+      currentPrice: 53,
     });
 
     await act(async () => {

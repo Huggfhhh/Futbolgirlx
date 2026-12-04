@@ -88,7 +88,10 @@ export interface Club extends Tradable {
   // real-world info (sourced from Wikipedia / club pages)
   stadium: string;
   stadiumCapacity: number | null;
+  stadiumCapacityLabel?: string;
   stadiumAddress: string;
+  alternateStadiums?: string[];
+  secondaryStadiums?: string[];
   sponsor: string;
   foundedYear: number | null;
   avgAttendance: number | null; // most recent season

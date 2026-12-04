@@ -17,10 +17,38 @@ begin
         c.valuation_source <> 'Futfex valuation'
       or c.float_shares <> 10000000
       or c.initial_price <> round(c.valuation_usd::numeric / 10000000, 6)
+        or not exists (
+          select 1 from public.price_ticks t
+          where t.club_id = c.id and t.source = 'seed' and t.price = c.anchor_price
+        )
         or not exists (select 1 from public.latest_prices lp where lp.club_id = c.id)
       )
   ) then
     raise exception 'Swedish club pricing, provenance, or seed prices are inconsistent';
+  end if;
+
+  if exists (
+    select expected.id
+    from (values
+      ('HIS', 35000000::bigint),
+      ('HAM', 33000000::bigint),
+      ('MAL', 30000000::bigint),
+      ('ROS', 28000000::bigint),
+      ('SOL', 24000000::bigint),
+      ('DJU', 22000000::bigint),
+      ('KRI', 22000000::bigint),
+      ('GOT', 20000000::bigint),
+      ('PIT', 19000000::bigint),
+      ('VIT', 18000000::bigint),
+      ('BRO', 17000000::bigint),
+      ('BRS', 15000000::bigint),
+      ('ESK', 14000000::bigint),
+      ('NOR', 13000000::bigint)
+    ) as expected(id, valuation_usd)
+    left join public.clubs c on c.id = expected.id
+    where c.id is null or c.valuation_usd <> expected.valuation_usd
+  ) then
+    raise exception 'Damallsvenskan owner valuations do not match the supplied inputs';
   end if;
 
   select count(*) into v_count

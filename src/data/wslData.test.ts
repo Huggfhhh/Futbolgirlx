@@ -30,6 +30,28 @@ describe('WSL market data', () => {
     const valued = WSL_CLUBS.filter((club) => club.initialPrice > 0);
     expect(valued.length).toBeGreaterThan(0);
     expect(Math.max(...valued.map((club) => club.initialPrice))).toBeGreaterThan(20);
-    expect(WSL_CLUBS.find((club) => club.id === 'HOL')?.initialPrice).toBe(13.7856);
+    expect(WSL_CLUBS.find((club) => club.id === 'HOL')?.initialPrice).toBe(48);
+  });
+
+  it('uses the owner-supplied USD valuations as direct inputs', () => {
+    const valuations = Object.fromEntries(WSL_CLUBS.map((club) => [club.id, club.valuationUsd]));
+    expect(valuations).toEqual({
+      FUL: 500000000,
+      HOL: 480000000,
+      BRD: 450000000,
+      LEI: 440000000,
+      LEY: 340000000,
+      SHL: 300000000,
+      AST: 290000000,
+      WAL: 270000000,
+      DAG: 250000000,
+      CRW: 240000000,
+      BOR: 200000000,
+      SUT: 190000000,
+      BRM: 180000000,
+      CHA: 170000000,
+    });
+    expect(WSL_CLUBS.every((club) => club.valuationSource === 'Futfex valuation'
+      && club.data?.valuationMethod === 'Owner-supplied valuation (USD)')).toBe(true);
   });
 });

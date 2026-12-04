@@ -177,13 +177,13 @@ describe('official club name hiding', () => {
     expect(view.container.textContent).toContain('Published figures are labelled Forbes 2026; other estimates use Futfex valuation.');
   });
 
-  it('shows Swedish share prices below one FXD with sufficient precision', () => {
+  it('shows the owner-valued Swedish share price', () => {
     localStorage.clear();
     const view = render(
       <AuthProvider><AppProvider>
         <Navigate screen="club-detail" clubId="SOL" />
       </AppProvider></AuthProvider>,
     );
-    expect(view.container.textContent).toContain('$0.0960');
+    expect(view.container.textContent).toContain('$2.40');
   });
 });

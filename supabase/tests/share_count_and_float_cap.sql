@@ -35,17 +35,24 @@ declare
   v_kc_initial numeric;
   v_kc_base_anchor numeric;
   v_kc_qty bigint;
+  v_kc_market_price numeric;
   v_swedish_initial numeric;
   v_swedish_base_anchor numeric;
   v_swedish_qty bigint;
+  v_swedish_market_price numeric;
   v_kc_spend numeric;
   v_swedish_spend numeric;
+  v_expected_spend numeric;
   v_difference numeric;
 begin
-  select initial_price, base_anchor_price into v_kc_initial, v_kc_base_anchor
-  from public.clubs where id = 'KC';
-  select initial_price, base_anchor_price into v_swedish_initial, v_swedish_base_anchor
-  from public.clubs where id = 'SOL';
+  select c.initial_price, c.base_anchor_price, lp.price
+  into v_kc_initial, v_kc_base_anchor, v_kc_market_price
+  from public.clubs c join public.latest_prices lp on lp.club_id = c.id
+  where c.id = 'KC';
+  select c.initial_price, c.base_anchor_price, lp.price
+  into v_swedish_initial, v_swedish_base_anchor, v_swedish_market_price
+  from public.clubs c join public.latest_prices lp on lp.club_id = c.id
+  where c.id = 'SOL';
 
   v_kc_qty := round(3120 / v_kc_initial)::bigint;
   v_swedish_qty := round(3120 / v_swedish_initial)::bigint;
@@ -56,8 +63,13 @@ begin
   where user_id = '50000000-0000-0000-0000-000000000001' and club_id = 'KC' and side = 'buy';
   select total into v_swedish_spend from public.trades
   where user_id = '50000000-0000-0000-0000-000000000001' and club_id = 'SOL' and side = 'buy';
-  if abs(v_kc_spend - v_swedish_spend) > 0.01 then
-    raise exception 'FAIL: equivalent FXD orders spent different amounts (% vs %)', v_kc_spend, v_swedish_spend;
+  v_expected_spend := round(round(v_kc_market_price * (1 + public.cfg('spread') / 2), 6) * v_kc_qty, 4);
+  if v_kc_spend <> v_expected_spend then
+    raise exception 'FAIL: KC trade total does not match the live seeded quote (% vs %)', v_kc_spend, v_expected_spend;
+  end if;
+  v_expected_spend := round(round(v_swedish_market_price * (1 + public.cfg('spread') / 2), 6) * v_swedish_qty, 4);
+  if v_swedish_spend <> v_expected_spend then
+    raise exception 'FAIL: Swedish trade total does not match the live seeded quote (% vs %)', v_swedish_spend, v_expected_spend;
   end if;
 
   if round((select anchor_price / v_kc_base_anchor - 1 from public.clubs where id = 'KC'), 4)

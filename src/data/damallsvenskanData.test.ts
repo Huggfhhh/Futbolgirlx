@@ -35,8 +35,37 @@ describe('Damallsvenskan market data', () => {
         womensRevenue: 43518,
         womensResult: -1130,
       },
-      valuationUsdPerSek: 0.097761,
     });
+  });
+
+  it('includes 2027 primary stadium capacities', () => {
+    expect(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'MAL')?.stadiumCapacity).toBe(26500);
+    expect(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'NOR')?.stadiumCapacity).toBe(17234);
+    expect(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'BRS')?.stadiumCapacityLabel).toBe('14,500–16,284 capacity');
+    expect(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'HAM')?.alternateStadiums).toContain('3Arena (30,000 capacity)');
+    expect(DAMALLSVENSKAN_CLUBS.find((club) => club.id === 'KRI')?.secondaryStadiums).toContain('Vilans IP');
+  });
+
+  it('uses the owner-supplied USD valuations as direct inputs', () => {
+    const valuations = Object.fromEntries(DAMALLSVENSKAN_CLUBS.map((club) => [club.id, club.valuationUsd]));
+    expect(valuations).toEqual({
+      HIS: 35000000,
+      HAM: 33000000,
+      MAL: 30000000,
+      ROS: 28000000,
+      SOL: 24000000,
+      DJU: 22000000,
+      KRI: 22000000,
+      GOT: 20000000,
+      PIT: 19000000,
+      VIT: 18000000,
+      BRO: 17000000,
+      BRS: 15000000,
+      ESK: 14000000,
+      NOR: 13000000,
+    });
+    expect(DAMALLSVENSKAN_CLUBS.every((club) => club.valuationSource === 'Futfex valuation'
+      && club.data?.valuationMethod === 'Owner-supplied valuation (USD)')).toBe(true);
   });
 
   it('keeps all 44 league tickers unique and valid', () => {
