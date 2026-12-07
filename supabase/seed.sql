@@ -34,3 +34,44 @@ insert into public.price_ticks (club_id, price, source) values
 ('SEA',19.5,'seed'),
 ('UTA',14.2,'seed'),
 ('WAS',21.5,'seed');
+
+insert into public.leagues (id,name,country,season_label,club_count)
+values ('LIGAF','Liga F','Spain','2025-26',16)
+on conflict (id) do update set
+  name = excluded.name,
+  country = excluded.country,
+  season_label = excluded.season_label,
+  club_count = excluded.club_count;
+
+insert into public.clubs (
+  id,league_id,name,display_name,city,valuation_usd,valuation_source,
+  valuation_confidence,float_shares,initial_price,anchor_price,final_rank,
+  season_label,position_adj,data
+) values
+('BARC','LIGAF','Barcelona','Barcelona','Barcelona',900000000,'Futfex valuation','Low',10000000,90.0,95.4,1,'2025-26',0.06,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('MADR','LIGAF','Madrid','Madrid','Madrid',600000000,'Futfex valuation','Low',10000000,60.0,63.12,2,'2025-26',0.052,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('SANS','LIGAF','San Sebastián','San Sebastián','San Sebastián',100000000,'Futfex valuation','Low',10000000,10.0,10.44,3,'2025-26',0.044,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('TEN','LIGAF','Tenerife','Tenerife','Tenerife',65000000,'Futfex valuation','Low',10000000,6.5,6.734,4,'2025-26',0.036,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('ATLM','LIGAF','Madrid (Atlético)','Madrid (Atlético)','Madrid (Atlético)',180000000,'Futfex valuation','Low',10000000,18.0,18.504,5,'2025-26',0.028,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('GRAN','LIGAF','Granada','Granada','Granada',70000000,'Futfex valuation','Low',10000000,7.0,7.14,6,'2025-26',0.02,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('BILB','LIGAF','Bilbao','Bilbao','Bilbao',110000000,'Futfex valuation','Low',10000000,11.0,11.132,7,'2025-26',0.012,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('SEV','LIGAF','Seville','Seville','Seville',85000000,'Futfex valuation','Low',10000000,8.5,8.534,8,'2025-26',0.004,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('MCFF','LIGAF','Madrid (CFF)','Madrid (CFF)','Madrid (CFF)',60000000,'Futfex valuation','Low',10000000,6.0,5.976,9,'2025-26',-0.004,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('BADA','LIGAF','Badalona','Badalona','Badalona',55000000,'Futfex valuation','Low',10000000,5.5,5.434,10,'2025-26',-0.012,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('ESPY','LIGAF','Barcelona (Espanyol)','Barcelona (Espanyol)','Barcelona (Espanyol)',75000000,'Futfex valuation','Low',10000000,7.5,7.35,11,'2025-26',-0.02,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('CORU','LIGAF','A Coruña','A Coruña','A Coruña',65000000,'Futfex valuation','Low',10000000,6.5,6.318,12,'2025-26',-0.028,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('EIB','LIGAF','Eibar','Eibar','Eibar',55000000,'Futfex valuation','Low',10000000,5.5,5.302,13,'2025-26',-0.036,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('LOGR','LIGAF','Logroño','Logroño','Logroño',50000000,'Futfex valuation','Low',10000000,5.0,4.78,14,'2025-26',-0.044,'{"promoted":false,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('VALE','LIGAF','Valencia','Valencia','Valencia',90000000,'Futfex valuation','Low',10000000,9.0,9.0,null,'2025-26',0,'{"promoted":true,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb),
+('ALAV','LIGAF','Vitoria-Gasteiz','Vitoria-Gasteiz','Vitoria-Gasteiz',60000000,'Futfex valuation','Low',10000000,6.0,6.0,null,'2025-26',0,'{"promoted":true,"valuationMethod":"Owner-supplied valuation (USD)"}'::jsonb)
+on conflict (id) do update set
+  league_id=excluded.league_id,name=excluded.name,display_name=excluded.display_name,city=excluded.city,
+  valuation_usd=excluded.valuation_usd,valuation_source=excluded.valuation_source,
+  valuation_confidence=excluded.valuation_confidence,float_shares=excluded.float_shares,
+  initial_price=excluded.initial_price,anchor_price=excluded.anchor_price,final_rank=excluded.final_rank,
+  season_label=excluded.season_label,position_adj=excluded.position_adj,data=excluded.data;
+
+insert into public.price_ticks (club_id,price,source)
+select id,anchor_price,'seed' from public.clubs where league_id='LIGAF';
+
+select public.recompute_anchors();
