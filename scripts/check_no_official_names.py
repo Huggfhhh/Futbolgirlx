@@ -15,6 +15,20 @@ NWSL_DATA = ROOT / "src" / "data" / "futbolx_data.json"
 DAMALLSVENSKAN_DATA = ROOT / "src" / "data" / "damallsvenskanData.ts"
 WSL_DATA = ROOT / "src" / "data" / "wslData.ts"
 LIGAF_DATA = ROOT / "src" / "data" / "ligaFData.ts"
+PREMIERE_LIGUE_NAMES = {
+    "OL Lyonnes",
+    "Paris Saint-Germain",
+    "Paris FC",
+    "Marseille",
+    "Nantes",
+    "Fleury 91",
+    "Strasbourg",
+    "Montpellier",
+    "Le Havre",
+    "Toulouse",
+    "Saint-Malo",
+    "Lens",
+}
 STRICT = "--strict" in sys.argv
 UI_TARGETS = ["src/components", "src/screens", "src/App.tsx", "index.html"]
 STRICT_TARGETS = ["src", "public", "dist", "supabase", "index.html"]
@@ -39,6 +53,7 @@ def load_official_names(strict: bool = False) -> set[str]:
     for source in (DAMALLSVENSKAN_DATA, WSL_DATA, LIGAF_DATA):
         if source.exists():
             terms.update(_ts_values(source, "name"))
+    terms.update(PREMIERE_LIGUE_NAMES)
 
     if strict:
         for club in nwsl["clubs"]:

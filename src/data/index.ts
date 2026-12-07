@@ -78,3 +78,4 @@ export { MOCK_CLUBS, MOCK_CLUBS_BY_ID, MOCK_PLAYERS, MOCK_ANALYTICS };
 export { NWSL_CLUBS, NWSL_CLUBS_BY_ID, NWSL_PLAYERS } from './nwslData';
 export { WSL_CLUBS } from './wslData';
 export { LIGAF_CLUBS, LIGAF_CLUBS_BY_ID } from './ligaFData';
+export { PREMIERE_LIGUE_CLUBS, PREMIERE_LIGUE_CLUBS_BY_ID } from './premiereLigueData';

@@ -1,6 +1,6 @@
 // Country flags — inline SVG so they render on all platforms (including iOS,
 // which blocks flag emoji). Each flag is a simple but accurate rendition.
-// Supports the 9 country codes used by the app's leagues.
+// Supports the country codes used by the app's leagues.
 
 import type { CountryCode } from '../types';
 
@@ -66,6 +66,14 @@ const flags: Record<CountryCode, React.ReactNode> = {
       <rect width="60" height="40" fill="#c60b1e" />
       <rect y="10" width="60" height="20" fill="#ffc400" />
       <circle cx="30" cy="20" r="4" fill="#c60b1e" opacity="0.6" />
+    </svg>
+  ),
+  // France — blue, white and red vertical tricolor
+  fr: (
+    <svg viewBox="0 0 60 40" className="w-full h-full">
+      <rect width="20" height="40" fill="#002395" />
+      <rect x="20" width="20" height="40" fill="#fff" />
+      <rect x="40" width="20" height="40" fill="#ed2939" />
     </svg>
   ),
   // Canada — red/white/red vertical with maple leaf

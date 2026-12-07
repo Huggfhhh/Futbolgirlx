@@ -3,10 +3,10 @@
 
 export type LeagueId =
   | 'nwsl' | 'wsl' | 'uwcl' | 'liga-mx-femenil' | 'nwsl2'
-  | 'damallsvenskan' | 'serie-a-fem' | 'liga-bpi' | 'liga-f' | 'usl-w' | 'nsl';
+  | 'damallsvenskan' | 'serie-a-fem' | 'liga-bpi' | 'liga-f' | 'premiere-ligue' | 'usl-w' | 'nsl';
 
 /** ISO 3166-1 alpha-2 country code, used to render flags. */
-export type CountryCode = 'us' | 'gb' | 'mx' | 'se' | 'it' | 'pt' | 'es' | 'ca' | 'eu';
+export type CountryCode = 'us' | 'gb' | 'mx' | 'se' | 'it' | 'pt' | 'es' | 'fr' | 'ca' | 'eu';
 
 /** Whether a league's most recent season is still in progress. */
 export type SeasonStatus = 'live' | 'finished' | 'upcoming';
@@ -78,18 +78,18 @@ export interface Club extends Tradable {
   displayName: string;
   leagueId: LeagueId;
   city: string;
-  cityPopulation?: number;
-  stadiumCityPopulation?: number;
+  cityPopulation?: number | null;
+  stadiumCityPopulation?: number | null;
   valuationUsd?: number;
   valuationSource?: 'Forbes 2026' | 'Futfex valuation';
   firstSeason?: number | null;
   finalRank?: number | null;
   data?: Record<string, unknown>;
   // real-world info (sourced from Wikipedia / club pages)
-  stadium: string;
+  stadium: string | null;
   stadiumCapacity: number | null;
   stadiumCapacityLabel?: string;
-  stadiumAddress: string;
+  stadiumAddress: string | null;
   alternateStadiums?: string[];
   secondaryStadiums?: string[];
   sponsor: string;

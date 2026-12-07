@@ -193,12 +193,12 @@ function ClubPicker({ club, tone, color, onPick }: { club: ReturnType<typeof use
   );
 }
 
-function FactRow({ label, a, b, last }: { label: string; a: string; b: string; last?: boolean }) {
+function FactRow({ label, a, b, last }: { label: string; a: string | null; b: string | null; last?: boolean }) {
   return (
     <div className={`grid grid-cols-3 items-center px-3 py-2.5 text-sm ${last ? '' : 'border-b border-ink-50 dark:border-ink-800/60'}`}>
-      <span className="text-ink-500 dark:text-ink-400 text-left truncate">{a}</span>
+      <span className="text-ink-500 dark:text-ink-400 text-left truncate">{a ?? 'n/a'}</span>
       <span className="text-[11px] text-ink-400 uppercase font-semibold text-center">{label}</span>
-      <span className="text-ink-700 dark:text-ink-200 text-right truncate">{b}</span>
+      <span className="text-ink-700 dark:text-ink-200 text-right truncate">{b ?? 'n/a'}</span>
     </div>
   );
 }
