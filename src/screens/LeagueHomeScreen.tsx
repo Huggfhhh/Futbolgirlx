@@ -130,7 +130,7 @@ function StandingsTable({ clubs, onPick }: { clubs: Club[]; onPick: (id: string)
                 onClick={() => onPick(c.id)}
                 className="tap tap-scale border-b border-ink-50 dark:border-ink-800/60 last:border-0 hover:bg-ink-50 dark:hover:bg-ink-800/40 cursor-pointer"
               >
-                <td className="px-3 py-2.5 tabular text-ink-400 font-bold">{c.finalRank ?? '—'}</td>
+                <td className="px-3 py-2.5 tabular text-ink-400 font-bold">{typeof c.data?.currentRank === 'number' ? c.data.currentRank : (c.finalRank ?? '—')}</td>
                 <td className="px-1 py-2">
                   <div className="flex items-center gap-2">
                     <ClubLogo abbr={c.abbr} color={c.brandColor} color2={c.brandColor2} size={26} />
