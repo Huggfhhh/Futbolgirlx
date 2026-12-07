@@ -9,6 +9,8 @@ describe('mock league availability', () => {
     expect(LEAGUES.every((league) => clubLeagueIds.has(league.id))).toBe(true);
     expect(LEAGUES.some((league) => league.id === 'wsl')).toBe(true);
     expect(MOCK_CLUBS.some((club) => club.leagueId === 'wsl')).toBe(true);
+    expect(LEAGUES.some((league) => league.id === 'liga-f')).toBe(true);
+    expect(MOCK_CLUBS.filter((club) => club.leagueId === 'liga-f')).toHaveLength(16);
   });
 
   it('makes seeded WSL clubs selectable', () => {

@@ -14,6 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 NWSL_DATA = ROOT / "src" / "data" / "futbolx_data.json"
 DAMALLSVENSKAN_DATA = ROOT / "src" / "data" / "damallsvenskanData.ts"
 WSL_DATA = ROOT / "src" / "data" / "wslData.ts"
+LIGAF_DATA = ROOT / "src" / "data" / "ligaFData.ts"
 STRICT = "--strict" in sys.argv
 UI_TARGETS = ["src/components", "src/screens", "src/App.tsx", "index.html"]
 STRICT_TARGETS = ["src", "public", "dist", "supabase", "index.html"]
@@ -35,7 +36,7 @@ def load_official_names(strict: bool = False) -> set[str]:
     nwsl = json.loads(NWSL_DATA.read_text(encoding="utf-8"))
     terms = {club.get("name", "") for club in nwsl["clubs"]}
 
-    for source in (DAMALLSVENSKAN_DATA, WSL_DATA):
+    for source in (DAMALLSVENSKAN_DATA, WSL_DATA, LIGAF_DATA):
         if source.exists():
             terms.update(_ts_values(source, "name"))
 

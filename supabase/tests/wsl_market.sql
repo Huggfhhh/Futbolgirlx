@@ -4,16 +4,16 @@ declare
 begin
   select count(*) into v_count
   from public.clubs;
-  if v_count <> 44 then
-    raise exception 'Expected 44 clubs across all loaded leagues, got %', v_count;
+  if v_count <> 60 then
+    raise exception 'Expected 60 clubs across all loaded leagues, got %', v_count;
   end if;
 
   if exists (
     select 1
     from public.clubs
     where id !~ '^[A-Z0-9]{2,5}$'
-  ) or (select count(distinct id) from public.clubs) <> 44 then
-    raise exception 'All 44 league tickers must be unique and match ^[A-Z0-9]{2,5}$';
+  ) or (select count(distinct id) from public.clubs) <> 60 then
+    raise exception 'All 60 league tickers must be unique and match ^[A-Z0-9]{2,5}$';
   end if;
 
   if exists (
