@@ -59,9 +59,9 @@ begin
     select 1
     from public.clubs
     where id !~ '^[A-Z0-9]{2,5}$'
-  ) or (select count(*) from public.clubs) <> 60
-     or (select count(distinct id) from public.clubs) <> 60 then
-    raise exception 'All 60 club tickers must be unique and match ^[A-Z0-9]{2,5}$';
+  ) or (select count(*) from public.clubs) <> 72
+     or (select count(distinct id) from public.clubs) <> 72 then
+    raise exception 'All 72 club tickers must be unique and match ^[A-Z0-9]{2,5}$';
   end if;
 end $$;
 

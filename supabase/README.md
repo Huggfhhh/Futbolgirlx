@@ -1,6 +1,6 @@
 # Futfex database (Supabase)
 
-Migrations are applied in timestamp order. `seed.sql` loads the NWSL; `20261202000002_damallsvenskan_market.sql` adds the Swedish market; `20261203000001_wsl_market.sql` adds the WSL; `20261203000002_share_count_and_float_cap.sql` standardizes every club to 10,000,000 shares and caps buys at the remaining float; `20261203000003_value_based_supply_depth.sql` makes depth value-based; and `20261203000004_swedish_tickers_and_valuation_labels.sql` renames Swedish tickers and normalizes valuation labels. Run `npx supabase db reset` after migration changes. The concurrency SQL files require the fixture setup in `tests/run_concurrency_test.sh`; run that script separately.
+Migrations are applied in timestamp order. `seed.sql` loads the NWSL; `20261202000002_damallsvenskan_market.sql` adds the Swedish market; `20261203000001_wsl_market.sql` adds the WSL; `20261203000002_share_count_and_float_cap.sql` standardizes every club to 10,000,000 shares and caps buys at the remaining float; `20261203000003_value_based_supply_depth.sql` makes depth value-based; `20261203000004_swedish_tickers_and_valuation_labels.sql` renames Swedish tickers and normalizes valuation labels; and `20261207000002_premiere_ligue_market.sql` adds Première Ligue. Run `npx supabase db reset` after migration changes. The concurrency SQL files require the fixture setup in `tests/run_concurrency_test.sh`; run that script separately.
 
 ## Run locally (Codespaces needs Docker)
 ```

@@ -74,4 +74,46 @@ on conflict (id) do update set
 insert into public.price_ticks (club_id,price,source)
 select id,anchor_price,'seed' from public.clubs where league_id='LIGAF';
 
+insert into public.leagues (id,name,country,season_label,club_count)
+values ('PREMIERE','Première Ligue','France','2025-26',12)
+on conflict (id) do update set
+  name=excluded.name,country=excluded.country,
+  season_label=excluded.season_label,club_count=excluded.club_count;
+
+insert into public.clubs (
+  id,league_id,name,display_name,city,stadium,capacity,founded,first_season,
+  valuation_usd,valuation_source,valuation_confidence,float_shares,initial_price,
+  anchor_price,final_rank,season_label,position_adj,data
+) values
+('LYON','PREMIERE','Lyon','Lyon','Lyon',null,null,null,null,700000000,'Futfex valuation',null,10000000,70.0,74.2,1,'2025-26',0.06,'{"currentRank":1,"played":10,"wins":10,"draws":0,"losses":0,"goalsFor":54,"goalsAgainst":8,"goalDifference":46,"points":30,"promoted":false,"season":"2025-26"}'::jsonb),
+('PARS','PREMIERE','Paris','Paris','Paris',null,null,null,null,850000000,'Futfex valuation',null,10000000,85.0,89.17265,2,'2025-26',0.04909,'{"currentRank":2,"played":10,"wins":8,"draws":1,"losses":1,"goalsFor":17,"goalsAgainst":6,"goalDifference":11,"points":25,"promoted":false,"season":"2025-26"}'::jsonb),
+('PAFC','PREMIERE','Paris (FC)','Paris (FC)','Paris (FC)',null,null,null,null,150000000,'Futfex valuation',null,10000000,15.0,15.5727,3,'2025-26',0.03818,'{"currentRank":3,"played":9,"wins":7,"draws":1,"losses":1,"goalsFor":23,"goalsAgainst":11,"goalDifference":12,"points":22,"promoted":false,"season":"2025-26"}'::jsonb),
+('MARS','PREMIERE','Marseille','Marseille','Marseille',null,null,null,null,90000000,'Futfex valuation',null,10000000,9.0,9.24543,4,'2025-26',0.02727,'{"currentRank":4,"played":10,"wins":4,"draws":4,"losses":2,"goalsFor":12,"goalsAgainst":15,"goalDifference":-3,"points":16,"promoted":false,"season":"2025-26"}'::jsonb),
+('NANT','PREMIERE','Nantes','Nantes','Nantes',null,null,null,null,80000000,'Futfex valuation',null,10000000,8.0,8.13088,5,'2025-26',0.01636,'{"currentRank":5,"played":10,"wins":4,"draws":3,"losses":3,"goalsFor":14,"goalsAgainst":11,"goalDifference":3,"points":15,"promoted":false,"season":"2025-26"}'::jsonb),
+('FLEU','PREMIERE','Fleury','Fleury','Fleury',null,null,null,null,75000000,'Futfex valuation',null,10000000,7.5,7.540875,6,'2025-26',0.00545,'{"currentRank":6,"played":10,"wins":4,"draws":3,"losses":3,"goalsFor":19,"goalsAgainst":17,"goalDifference":2,"points":15,"promoted":false,"season":"2025-26"}'::jsonb),
+('STRA','PREMIERE','Strasbourg','Strasbourg','Strasbourg',null,null,null,null,70000000,'Futfex valuation',null,10000000,7.0,6.96185,7,'2025-26',-0.00545,'{"currentRank":7,"played":10,"wins":3,"draws":2,"losses":5,"goalsFor":17,"goalsAgainst":21,"goalDifference":-4,"points":11,"promoted":false,"season":"2025-26"}'::jsonb),
+('MONT','PREMIERE','Montpellier','Montpellier','Montpellier',null,null,null,null,65000000,'Futfex valuation',null,10000000,6.5,6.39366,8,'2025-26',-0.01636,'{"currentRank":8,"played":10,"wins":2,"draws":3,"losses":5,"goalsFor":10,"goalsAgainst":16,"goalDifference":-6,"points":9,"promoted":false,"season":"2025-26"}'::jsonb),
+('HAVR','PREMIERE','Le Havre','Le Havre','Le Havre',null,null,null,null,55000000,'Futfex valuation',null,10000000,5.5,5.350015,9,'2025-26',-0.02727,'{"currentRank":9,"played":10,"wins":2,"draws":3,"losses":5,"goalsFor":9,"goalsAgainst":21,"goalDifference":-12,"points":9,"promoted":false,"season":"2025-26"}'::jsonb),
+('TOUL','PREMIERE','Toulouse','Toulouse','Toulouse',null,null,null,null,60000000,'Futfex valuation',null,10000000,6.0,6.0,null,'2025-26',0,'{"currentRank":10,"played":10,"wins":1,"draws":3,"losses":6,"goalsFor":10,"goalsAgainst":31,"goalDifference":-21,"points":6,"promoted":true,"season":"2025-26"}'::jsonb),
+('SMAL','PREMIERE','Saint-Malo','Saint-Malo','Saint-Malo',null,null,null,null,50000000,'Futfex valuation',null,10000000,5.0,5.0,null,'2025-26',0,'{"currentRank":11,"played":9,"wins":1,"draws":0,"losses":8,"goalsFor":5,"goalsAgainst":16,"goalDifference":-11,"points":3,"promoted":true,"season":"2025-26"}'::jsonb),
+('LENS','PREMIERE','Lens','Lens','Lens',null,null,null,null,60000000,'Futfex valuation',null,10000000,6.0,5.64,12,'2025-26',-0.06,'{"currentRank":12,"played":10,"wins":0,"draws":3,"losses":7,"goalsFor":7,"goalsAgainst":24,"goalDifference":-17,"points":3,"promoted":false,"season":"2025-26"}'::jsonb)
+on conflict (id) do update set
+  league_id=excluded.league_id,name=excluded.name,display_name=excluded.display_name,
+  city=excluded.city,stadium=excluded.stadium,capacity=excluded.capacity,
+  founded=excluded.founded,first_season=excluded.first_season,
+  valuation_usd=excluded.valuation_usd,valuation_source=excluded.valuation_source,
+  valuation_confidence=excluded.valuation_confidence,float_shares=excluded.float_shares,
+  initial_price=excluded.initial_price,anchor_price=excluded.anchor_price,
+  final_rank=excluded.final_rank,season_label=excluded.season_label,
+  position_adj=excluded.position_adj,data=excluded.data;
+
+insert into public.price_ticks (club_id,price,source)
+select id,anchor_price,'seed'
+from public.clubs c
+where league_id='PREMIERE'
+  and not exists (
+    select 1 from public.price_ticks t
+    where t.club_id=c.id and t.source='seed'
+  );
+
 select public.recompute_anchors();
