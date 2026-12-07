@@ -14,8 +14,11 @@ import { MOCK_ANALYTICS } from '../data';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 
 export function CompareScreen() {
-  const { clubs, selectedClubId, navigate } = useApp();
-  const allClubs = useMemo(() => [...clubs].sort((a, b) => a.abbr.localeCompare(b.abbr)), [clubs]);
+  const { clubs, selectedLeagueId, selectedClubId, navigate } = useApp();
+  const allClubs = useMemo(
+    () => clubs.filter((club) => club.leagueId === selectedLeagueId).sort((a, b) => a.abbr.localeCompare(b.abbr)),
+    [clubs, selectedLeagueId],
+  );
   const initialAId = allClubs.find((club) => club.id === selectedClubId)?.id ?? allClubs[0]?.id ?? '';
   const [aId, setAId] = useState<string>(initialAId);
   const [bId, setBId] = useState<string>(() => {
