@@ -86,7 +86,7 @@ Note: if a league has more clubs than ranked clubs (for example Sweden: 14 clubs
 | 12 | `20261204000002_damallsvenskan_stadium_capacity.sql` | **Not requested by the owner. Review every value and its source before applying.** |
 | 13 | `20261204000003_rename_wsl_tickers.sql` | WSL tickers → CHEL, ARS, MANB, MANR, TOT, LIV, AST, EVE, WHM, BRTN, BIRM, CRYS, LCL, CHAR |
 
-**Hosted status (last confirmed 3 Dec 2026):** migrations 1–5 applied, NWSL only (16 clubs), five cron jobs active. Update this line whenever the owner applies something.
+**Hosted status (owner-reported 9 Dec 2026):** The owner reports having run the pending migrations in hosted Supabase. Exact applied versions, league data, and cron status have not been independently verified; do not query the hosted project. Update this line only from owner confirmation.
 
 ### Pattern for adding a league (one new migration per league)
 
