@@ -295,5 +295,14 @@ describe('Supabase integration', () => {
       });
     });
     expect(app().getClub('LA')?.currentPrice).toBe(35.25);
+
+    await act(async () => {
+      supabaseMock.emitTick({
+        club_id: 'LA',
+        price: 34.01,
+        created_at: '2026-11-29T08:29:00Z',
+      });
+    });
+    expect(app().getClub('LA')?.currentPrice).toBe(35.25);
   });
 });

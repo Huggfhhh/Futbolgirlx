@@ -317,6 +317,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let active = true;
     let pollingTimer: number | undefined;
     let channelSubscribed = false;
+    const latestPriceTimestamps = new Map<string, number>();
 
     const reportMarketError = (error: unknown) => {
       if (active) setMarketError(error instanceof Error ? error.message : 'Unable to load current market data.');
@@ -324,9 +325,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const applyPrice = (clubId: string, value: number, timestamp = Date.now()) => {
       if (!Number.isFinite(value) || value <= 0) return;
+      const normalizedTimestamp = Number.isFinite(timestamp) ? timestamp : Date.now();
+      const previousTimestamp = latestPriceTimestamps.get(clubId);
+      if (previousTimestamp !== undefined && normalizedTimestamp < previousTimestamp) return;
+      latestPriceTimestamps.set(clubId, normalizedTimestamp);
       setClubs((current) => current.map((club) => (
         club.id === clubId
-          ? { ...club, currentPrice: value, priceHistory: pushTickAt(club.priceHistory, value, timestamp) }
+          ? { ...club, currentPrice: value, priceHistory: pushTickAt(club.priceHistory, value, normalizedTimestamp) }
           : club
       )));
     };
@@ -355,7 +360,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     void fetchClubsWithLatestPrices()
-      .then((loadedClubs) => { if (active) setClubs(loadedClubs); })
+      .then((loadedClubs) => {
+        if (!active) return;
+        setClubs((current) => loadedClubs.map((loaded) => {
+          const realtimeTimestamp = latestPriceTimestamps.get(loaded.id);
+          if (realtimeTimestamp !== undefined) {
+            return current.find((club) => club.id === loaded.id) ?? loaded;
+          }
+          return loaded;
+        }));
+      })
       .catch(reportMarketError);
 
     const channel = supabase
