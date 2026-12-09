@@ -72,10 +72,41 @@ begin
   if v_order.status <> 'filled' or v_order.executed_trade_id is null then
     raise exception 'limit buy did not fill on the eligible tick';
   end if;
+  if v_order.filled_price > v_order.trigger_price then
+    raise exception 'limit buy filled above its trigger price';
+  end if;
   if not exists (
     select 1 from public.holdings
     where user_id = v_order.user_id and club_id = 'KC' and qty = 1
   ) then raise exception 'limit buy did not create its holding'; end if;
+end $$;
+
+set local role authenticated;
+do $$
+begin
+  perform public.create_price_order('KC', 'limit_buy', 1, 50);
+end $$;
+reset role;
+insert into public.price_ticks (club_id, price, source) values ('KC', 50, 'tick');
+
+do $$
+begin
+  if not exists (
+    select 1 from public.price_orders
+    where user_id = '00000000-0000-0000-0000-000000000090'
+      and order_type = 'limit_buy' and trigger_price = 50 and status = 'open'
+  ) then raise exception 'limit buy filled when ask was above its target'; end if;
+end $$;
+insert into public.price_ticks (club_id, price, source) values ('KC', 49.9, 'tick');
+
+do $$
+begin
+  if not exists (
+    select 1 from public.price_orders
+    where user_id = '00000000-0000-0000-0000-000000000090'
+      and order_type = 'limit_buy' and trigger_price = 50
+      and status = 'filled' and filled_price <= trigger_price
+  ) then raise exception 'limit buy did not respect its ask target'; end if;
 end $$;
 
 set local role authenticated;
@@ -86,7 +117,7 @@ declare
 begin
   v_untriggered := public.create_price_order('KC', 'stop_loss', 1, 20);
   begin
-    perform public.execute_trade('KC', 'sell', 1);
+    perform public.execute_trade('KC', 'sell', 2);
     raise exception 'direct sell unexpectedly used shares reserved by an order';
   exception when others then
     if sqlerrm not like 'shares are reserved for open price orders' then raise; end if;
@@ -118,7 +149,7 @@ insert into public.price_ticks (club_id, price, source) values ('KC', 50, 'tick'
 set local role authenticated;
 do $$
 begin
-  perform public.create_price_order('KC', 'limit_sell', 1, 40);
+  perform public.create_price_order('KC', 'limit_sell', 2, 45);
 end $$;
 reset role;
 insert into public.price_ticks (club_id, price, source) values ('KC', 45, 'tick');
@@ -128,7 +159,18 @@ begin
   if not exists (
     select 1 from public.price_orders
     where user_id = '00000000-0000-0000-0000-000000000090'
+      and order_type = 'limit_sell' and trigger_price = 45 and status = 'open'
+  ) then raise exception 'limit sell filled when bid was below its target'; end if;
+end $$;
+insert into public.price_ticks (club_id, price, source) values ('KC', 46, 'tick');
+
+do $$
+begin
+  if not exists (
+    select 1 from public.price_orders
+    where user_id = '00000000-0000-0000-0000-000000000090'
       and order_type = 'limit_sell' and status = 'filled'
+      and filled_price >= trigger_price
   ) then raise exception 'limit sell did not fill at or above its trigger'; end if;
 end $$;
 

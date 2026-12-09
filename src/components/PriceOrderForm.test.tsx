@@ -31,6 +31,6 @@ describe('price order form', () => {
       triggerPrice: 12.5,
     }));
     expect((await screen.findByRole('status')).textContent).toContain('Price order #17 is open.');
-    expect(screen.getByText(/execute at the current quoted price/)).toBeTruthy();
+    expect(screen.getByText(/Limit orders respect your target after the spread/)).toBeTruthy();
   });
 });

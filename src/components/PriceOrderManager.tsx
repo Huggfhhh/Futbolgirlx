@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing } from 'lucide-react';
+import { BellRing, RefreshCw } from 'lucide-react';
 import { cancelPriceOrder, fetchMyPriceOrders } from '../data/supabase';
 import type { Club, PriceOrderRecord } from '../types';
 import { Badge, Button, InfoTip } from './ui';
@@ -48,9 +48,14 @@ export function PriceOrderManager({ clubs }: { clubs: Club[] }) {
 
   return (
     <section className="mt-5">
-      <h2 className="font-display font-bold text-sm mb-2.5 flex items-center gap-2">
-        <BellRing size={15} /> Price orders <InfoTip id="price_orders" />
-      </h2>
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h2 className="font-display font-bold text-sm flex items-center gap-2">
+          <BellRing size={15} /> Price orders <InfoTip id="price_orders" />
+        </h2>
+        <Button size="sm" variant="outline" leftIcon={<RefreshCw size={13} />} disabled={loading} onClick={() => void refresh()}>
+          Refresh
+        </Button>
+      </div>
       <div className="card p-4">
         <PriceOrderForm clubs={clubs} onCreated={() => void refresh()} />
       </div>

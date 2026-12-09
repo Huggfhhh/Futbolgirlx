@@ -1,7 +1,7 @@
 create table public.price_orders (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  club_id text not null references public.clubs(id),
+  club_id text not null references public.clubs(id) on update cascade,
   order_type text not null check (order_type in ('limit_buy', 'limit_sell', 'stop_loss')),
   quantity bigint not null check (quantity > 0),
   trigger_price numeric(18,6) not null check (trigger_price > 0),
@@ -275,8 +275,8 @@ begin
     where club_id = p_club order by created_at desc, id desc limit 1;
 
     v_triggered := case v_order.order_type
-      when 'limit_buy' then v_price <= v_order.trigger_price
-      when 'limit_sell' then v_price >= v_order.trigger_price
+      when 'limit_buy' then round(v_price * (1 + public.cfg('spread') / 2), 6) <= v_order.trigger_price
+      when 'limit_sell' then round(v_price * (1 - public.cfg('spread') / 2), 6) >= v_order.trigger_price
       when 'stop_loss' then v_price <= v_order.trigger_price
       else false
     end;

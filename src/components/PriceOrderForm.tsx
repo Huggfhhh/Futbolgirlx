@@ -120,9 +120,9 @@ export function PriceOrderForm({
           }}
           className="w-full h-10 px-3 rounded-lg bg-ink-100 dark:bg-ink-800 text-sm"
         >
-          <option value="limit_buy">Limit buy (at or below target)</option>
-          <option value="limit_sell">Limit sell (at or above target)</option>
-          <option value="stop_loss">Stop-loss sell (at or below target)</option>
+          <option value="limit_buy">Limit buy (ask at or below target)</option>
+          <option value="limit_sell">Limit sell (bid at or above target)</option>
+          <option value="stop_loss">Stop-loss sell (market price at or below target)</option>
         </select>
       </div>
 
@@ -158,7 +158,7 @@ export function PriceOrderForm({
       </div>
 
       <p className="text-xs leading-relaxed text-ink-400">
-        Orders are checked on market ticks and execute at the current quoted price, not necessarily your target. Open orders reserve the needed FXD or shares until filled or cancelled.
+        Orders are checked on market ticks. Limit orders respect your target after the spread; stop-loss sells may fill below the stop. Open orders reserve the needed FXD or shares until filled or cancelled.
       </p>
       {error && <p role="alert" className="text-xs text-error-600">{error}</p>}
       {confirmation && <p role="status" className="text-xs text-success-600">{confirmation}</p>}

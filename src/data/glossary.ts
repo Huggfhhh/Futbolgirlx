@@ -52,7 +52,7 @@ export const GLOSSARY = {
     level: 'basic',
   },
   price_orders: {
-    text: 'A limit buy can trigger at or below your target price. A limit sell triggers at or above its target. A stop-loss sell triggers at or below its stop price. Orders execute at the next market tick price, not necessarily at the target.',
+    text: 'A limit buy fills only when the ask is at or below your target; a limit sell fills only when the bid is at or above it. A stop-loss sell activates when the market price reaches or falls below its stop, then sells at the next available bid. Orders are checked on market ticks, so the fill may differ from the stop price.',
     level: 'basic',
   },
   advanced_mode: {

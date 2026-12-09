@@ -30,6 +30,7 @@ export async function fetchMyPriceOrders(): Promise<PriceOrderRecord[]> {
         .from('price_orders')
         .select('id,user_id,club_id,order_type,quantity,trigger_price,status,filled_price,executed_trade_id,failure_reason,created_at,updated_at,filled_at')
         .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
         .range(offset, offset + pageSize - 1);
       if (error) throw error;
       const rows = (data ?? []) as Array<{

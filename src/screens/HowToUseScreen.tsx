@@ -107,7 +107,7 @@ export function HowToUseScreen() {
           On a club page, use Order to create a limit buy, limit sell, or stop-loss sell. You can also search for a club and manage open orders from your profile. Open orders reserve the required virtual currency or shares until they fill or are cancelled.
         </P>
         <P>
-          Orders are checked on market ticks and execute at the current quoted price after a trigger is reached. The fill price may differ from your target, and an order may fail if its required balance or shares are unavailable.
+          Orders are checked on market ticks. Limit buys respect the ask target and limit sells respect the bid target after the spread. Stop-loss sells activate at or below the stop and may fill below it. An order may fail if its required balance or shares are unavailable.
         </P>
       </Section>
 

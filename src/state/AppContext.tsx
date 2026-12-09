@@ -663,6 +663,8 @@ function fail(side: TradeSide, kind: TradableKind, refId: string, message: strin
 
 function tradeErrorMessage(message: string): string {
   const normalized = message.toLowerCase();
+  if (normalized.includes('insufficient available cash')) return 'Some virtual currency is reserved for your open price orders. Cancel an order or reduce its size and try again.';
+  if (normalized.includes('shares are reserved for open price orders')) return 'Shares are reserved by your open price orders. Cancel an order or reduce its size and try again.';
   if (normalized.includes('insufficient cash')) return 'Not enough cash for this order.';
   if (normalized.includes('you do not own that many shares')) return 'You do not own that many shares.';
   if (normalized.includes('order exceeds the maximum size')) return 'Order exceeds the maximum size.';

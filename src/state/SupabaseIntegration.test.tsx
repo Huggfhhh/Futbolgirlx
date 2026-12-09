@@ -235,6 +235,8 @@ describe('Supabase integration', () => {
     const { app } = renderApp();
     const cases = [
       ['insufficient cash', 'Not enough cash for this order.'],
+      ['insufficient available cash', 'Some virtual currency is reserved for your open price orders. Cancel an order or reduce its size and try again.'],
+      ['shares are reserved for open price orders', 'Shares are reserved by your open price orders. Cancel an order or reduce its size and try again.'],
       ['you do not own that many shares', 'You do not own that many shares.'],
       ['order exceeds the maximum size', 'Order exceeds the maximum size.'],
       ['not authenticated', 'Please sign in to trade.'],

@@ -11,7 +11,7 @@ const packs = [
 const features = [
   {
     name: 'Portfolio Reset',
-    detail: 'One-time reset to your starting 10,000 FXD and a fresh portfolio.',
+    detail: 'One-time reset of your game portfolio and negative P&L history back to your starting 10,000 FXD.',
     price: '£2.99',
     cadence: 'One-time',
   },
@@ -23,13 +23,13 @@ const features = [
   },
   {
     name: 'Short-Selling Unlock',
-    detail: 'One-time unlock for short-selling game features.',
+    detail: 'One-time unlock to bet against overvalued clubs with short-selling game features.',
     price: '£3.99',
     cadence: 'One-time',
   },
   {
     name: 'Overdraft Protection',
-    detail: 'A single-use buffer against forced liquidation of a leveraged position.',
+    detail: 'A single-use buffer against forced liquidation if a leveraged position dips during a match.',
     price: '£1.99',
     cadence: 'Per use',
   },

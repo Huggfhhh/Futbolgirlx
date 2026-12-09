@@ -1,6 +1,6 @@
 # Futfex database (Supabase)
 
-Migrations are applied in timestamp order. `seed.sql` loads the NWSL; league migrations add the other markets; `20261203000002_share_count_and_float_cap.sql` standardizes every club to 10,000,000 shares and caps buys at the remaining float; `20261203000003_value_based_supply_depth.sql` makes depth value-based; and `20261209000001_require_verified_trade_accounts.sql` requires a confirmed email for trades. Run `npx supabase db reset` after migration changes. The concurrency SQL files require the fixture setup in `tests/run_concurrency_test.sh`; run that script separately.
+Migrations are applied in timestamp order. `seed.sql` loads the NWSL; league migrations add the other markets; `20261203000002_share_count_and_float_cap.sql` standardizes every club to 10,000,000 shares and caps buys at the remaining float; `20261203000003_value_based_supply_depth.sql` makes depth value-based; `20261209000001_require_verified_trade_accounts.sql` requires a confirmed email for trades; and `20261209000003_price_trigger_orders.sql` adds tick-executed price orders. Run `npx supabase db reset` after migration changes. The concurrency SQL files require the fixture setup in `tests/run_concurrency_test.sh`; run that script separately.
 
 ## Run locally (Codespaces needs Docker)
 ```
@@ -17,6 +17,7 @@ Every check line should show the expected value, and each `ok, ... blocked` noti
 - Every tick applies small random noise plus a pull toward the anchor; price and anchor stay between 0.5x and 2x the starting price.
 - Orders fill at the ask or bid (0.2% total spread). Instant price impact is `min(impact_cap, qty / club_depth(club))`, capped at 5%. It is equivalent to comparing the order's initial value (`qty x initial_price`) with the 100,000 FXD depth. The long-run anchor is recalculated from total shares held; trade impact itself does not directly adjust the anchor.
 - `supply_depth_value`, `max_order_qty`, and the other pricing coefficients stay global in `market_config`. The old `supply_depth` row remains only as an unused legacy setting.
+- Price orders are checked after each regular market tick. A limit buy fills only when the ask is at or below its target; a limit sell only when the bid is at or above its target. A stop-loss sell activates when the market price reaches or falls below its stop and executes at the next available bid, which may be lower. Open buy orders reserve enough wallet balance for their target; open sell orders reserve shares. Orders that cannot execute are marked failed with a reason; users can cancel open orders.
 
 ## Share counts and float
 - Every seeded league uses 10,000,000 shares per club; `initial_price` is valuation divided by that float.
@@ -29,6 +30,7 @@ Every check line should show the expected value, and each `ok, ... blocked` noti
 
 ## Security model
 - Users can only read their own wallet, holdings, trades and ledger. Nobody can write those tables directly; trades go through `execute_trade()`.
+- Users can read only their own `price_orders`; order creation/cancellation goes through `create_price_order()` and `cancel_price_order()`. Price-order execution is triggered by market ticks and uses the same server-side trading ledger and holdings updates as market trades.
 - `execute_trade()` checks `auth.users.email_confirmed_at`; the shared-market UI also blocks trading until email confirmation. Guests can browse the market without a persistent guest wallet.
 - GitHub OAuth redirects back to the app's current origin. The owner must enable GitHub under Supabase Auth providers, configure the GitHub OAuth app callback URL shown by Supabase, and add the production app origin to Supabase's redirect allow list. Keep the GitHub client secret in Supabase, never in the app.
 - `tick_prices()` and `prune_price_ticks()` run only as `service_role` (the scheduled job).
