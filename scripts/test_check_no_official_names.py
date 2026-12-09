@@ -18,6 +18,11 @@ class OfficialNameScannerTests(unittest.TestCase):
 
         self.assertEqual({name for _, name in hits}, examples)
 
+    def test_strict_scan_checks_players_but_allows_stadium_names(self) -> None:
+        names = load_official_names(strict=True)
+        self.assertIn("Sveindís Jónsdóttir", names)
+        self.assertNotIn("BMO Stadium", names)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -57,7 +57,7 @@ WSL_NAMES = {
     "Brighton & Hove Albion",
     "Aston Villa",
     "West Ham United",
-    "Liverpool",
+    # Liverpool is also an approved city label in the club's display name.
     "Everton",
     "Birmingham City",
     "Crystal Palace",
