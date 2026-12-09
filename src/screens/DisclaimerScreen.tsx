@@ -13,9 +13,9 @@ export function DisclaimerScreen() {
         </p>
       </div>
 
-      <Section title="No real money">
+      <Section title="Virtual game economy">
         <P>
-          All balances, shares, prices, and transactions in Futfex are entirely virtual. You cannot deposit, withdraw, win, or lose any real currency. The "cash" in your portfolio is play money provided to you when you start.
+          Balances, shares, prices, and market trades in Futfex are virtual. The Feature Store may list optional GBP-priced purchases, but checkout is not active in this version. Purchased FXD and game features cannot be withdrawn, transferred, or exchanged for cash. Portfolio balances are not deposits or real currency.
         </P>
       </Section>
 

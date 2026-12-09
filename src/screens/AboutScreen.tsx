@@ -20,13 +20,13 @@ export function AboutScreen() {
           <strong>Futfex</strong> is a market-style game that lets you buy and sell virtual "shares" in women's football clubs \u2014 starting with the NWSL. A club's valuation, final regular-season position, and player-held shares shape its price.
         </P>
         <P>
-          It's a game with virtual shares and virtual cash. Prices reflect final regular-season position, how many shares players hold, trades, and small minute-by-minute changes. No real money changes hands.
+          Trading uses virtual shares and virtual currency. Optional GBP-priced game features are listed in the Feature Store, but checkout is not active yet. Game currency and features cannot be withdrawn or exchanged for cash.
         </P>
       </Section>
 
       <Section title="Why we built it">
         <P>
-          Women's football fans are deeply engaged, and Futfex offers a playful way to compare clubs in a virtual market without real money changing hands.
+          Women's football fans are deeply engaged, and Futfex offers a playful way to compare clubs in a virtual market without real-money trading.
         </P>
       </Section>
 

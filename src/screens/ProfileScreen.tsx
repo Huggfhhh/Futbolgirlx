@@ -22,10 +22,11 @@ import {
 import type { TradeRecord } from '../types';
 import { UiModeControl } from '../components/UiModeControl';
 import { formatPrice } from '../lib/pricing';
+import { PriceOrderManager } from '../components/PriceOrderManager';
 
 export function ProfileScreen() {
   const { user, displayName, signOut } = useAuth();
-  const { navigate, portfolio, getClub, marketSpread, dark, toggleDark, uiMode, setUiMode, toggleWatchlist, portfolioLoading, portfolioError, refreshPortfolio } = useApp();
+  const { navigate, portfolio, clubs, getClub, marketSpread, dark, toggleDark, uiMode, setUiMode, toggleWatchlist, portfolioLoading, portfolioError, refreshPortfolio } = useApp();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [joinedAt, setJoinedAt] = useState<string | null>(null);
@@ -284,6 +285,8 @@ export function ProfileScreen() {
             <div className="card mt-3 p-5 text-center text-sm text-ink-400">No holdings yet.</div>
           )}
         </section>
+
+        <PriceOrderManager clubs={clubs} />
 
         <section className="mt-5">
           <h2 className="font-display font-bold text-sm mb-2.5 flex items-center gap-2"><TrendingUp size={15} /> Performance</h2>

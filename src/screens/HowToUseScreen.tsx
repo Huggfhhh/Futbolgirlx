@@ -7,6 +7,7 @@ import {
   ArrowUpCircle,
   BarChart3,
   ClipboardCheck,
+  Gift,
   Layers,
   Search,
   Settings,
@@ -16,6 +17,8 @@ import {
   Trophy,
   Users,
   Wallet,
+  BellRing,
+  ShoppingBag,
   Info,
   type LucideIcon,
 } from 'lucide-react';
@@ -35,6 +38,9 @@ const glossaryIcons: Record<GlossaryId, LucideIcon> = {
   position_size: SlidersHorizontal,
   cost_basis: Wallet,
   realized_pl: TrendingUp,
+  bailout_packs: Gift,
+  paid_feature: ShoppingBag,
+  price_orders: BellRing,
   advanced_mode: Settings,
 };
 
@@ -50,7 +56,7 @@ export function HowToUseScreen() {
           Here's the 60-second version of how Futfex works, from the moment you open the app to your first trade.
         </P>
         <P>
-          This is a game with virtual shares and virtual cash. No real money changes hands.
+          Trading uses virtual shares and virtual currency. Optional game features may have GBP prices; purchases cannot be withdrawn or exchanged for cash.
         </P>
       </Section>
 
@@ -96,7 +102,22 @@ export function HowToUseScreen() {
         </P>
       </Section>
 
-      <Section title="6. Why prices move">
+      <Section title="6. Set a price order">
+        <P>
+          On a club page, use Order to create a limit buy, limit sell, or stop-loss sell. You can also search for a club and manage open orders from your profile. Open orders reserve the required virtual currency or shares until they fill or are cancelled.
+        </P>
+        <P>
+          Orders are checked on market ticks and execute at the current quoted price after a trigger is reached. The fill price may differ from your target, and an order may fail if its required balance or shares are unavailable.
+        </P>
+      </Section>
+
+      <Section title="7. Feature Store">
+        <P>
+          The Store lists optional GBP-priced FXD packs and game features. Checkout is not active yet; no purchases can be made from the current app version.
+        </P>
+      </Section>
+
+      <Section title="8. Why prices move">
         <P>
           The valuation glossary explains the starting price estimate and its source. Final league position sets the base price level; the FXD value of shares players hold raises or lowers it; trades move it straight away; small random moves happen each minute. Supply depth is measured in FXD, so equal value moves every club by the same percentage.
         </P>

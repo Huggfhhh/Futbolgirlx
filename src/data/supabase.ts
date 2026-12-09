@@ -1,6 +1,6 @@
 import { MOCK_CLUBS, MOCK_CLUBS_BY_ID } from './mockData';
 import { getSupabaseClient } from '../lib/supabase';
-import type { Club, Holding, Portfolio, PricePoint, TradeRecord } from '../types';
+import type { Club, Holding, Portfolio, PriceOrderRecord, PriceOrderType, PricePoint, TradeRecord } from '../types';
 
 export type PriceHistoryRange = '1D' | '1W' | '1M' | '3M' | 'ALL';
 export type PortfolioHistoryRange = '1W' | '1M' | '3M' | 'ALL';
@@ -18,6 +18,92 @@ export interface PaginatedTrades {
   count: number;
   page: number;
   pageSize: 20;
+}
+
+export async function fetchMyPriceOrders(): Promise<PriceOrderRecord[]> {
+  try {
+    const orders: PriceOrderRecord[] = [];
+    let offset = 0;
+    const pageSize = 1000;
+    while (true) {
+      const { data, error } = await getSupabaseClient()
+        .from('price_orders')
+        .select('id,user_id,club_id,order_type,quantity,trigger_price,status,filled_price,executed_trade_id,failure_reason,created_at,updated_at,filled_at')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const rows = (data ?? []) as Array<{
+        id: number | string;
+        user_id: string;
+        club_id: string;
+        order_type: PriceOrderRecord['order_type'];
+        quantity: number | string;
+        trigger_price: number | string;
+        status: PriceOrderRecord['status'];
+        filled_price: number | string | null;
+        executed_trade_id: number | string | null;
+        failure_reason: string | null;
+        created_at: string;
+        updated_at: string;
+        filled_at: string | null;
+      }>;
+      orders.push(...rows.map((row) => ({
+        id: Number(row.id),
+        user_id: row.user_id,
+        club_id: row.club_id,
+        order_type: row.order_type,
+        quantity: Number(row.quantity),
+        trigger_price: Number(row.trigger_price),
+        status: row.status,
+        filled_price: row.filled_price == null ? null : Number(row.filled_price),
+        executed_trade_id: row.executed_trade_id == null ? null : Number(row.executed_trade_id),
+        failure_reason: row.failure_reason,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        filled_at: row.filled_at,
+      })));
+      if (rows.length < pageSize) return orders;
+      offset += pageSize;
+    }
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to load your price orders.'));
+  }
+}
+
+export async function createPriceOrder({
+  clubId,
+  orderType,
+  quantity,
+  triggerPrice,
+}: {
+  clubId: string;
+  orderType: PriceOrderType;
+  quantity: number;
+  triggerPrice: number;
+}): Promise<number> {
+  try {
+    const { data, error } = await getSupabaseClient().rpc('create_price_order', {
+      p_club: clubId,
+      p_order_type: orderType,
+      p_quantity: quantity,
+      p_trigger_price: triggerPrice,
+    });
+    if (error) throw error;
+    const orderId = Number(data);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) throw new Error('The server returned an invalid price order id.');
+    return orderId;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, error instanceof Error ? error.message : 'Unable to place this price order.'));
+  }
+}
+
+export async function cancelPriceOrder(orderId: number): Promise<void> {
+  try {
+    const { error } = await getSupabaseClient().rpc('cancel_price_order', { p_order_id: orderId });
+    if (error) throw error;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to cancel this price order.'));
+  }
 }
 
 export interface ProfileRow {
@@ -75,6 +161,7 @@ export function mapSupabaseError(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message : String(error ?? '');
   if (/invalid login credentials|invalid_credentials/i.test(message)) return 'Email or password is incorrect.';
   if (/email not confirmed/i.test(message)) return 'Please confirm your email before signing in.';
+  if (/email not verified/i.test(message)) return 'Confirm your email address before creating price orders or trading.';
   if (/weak password|password should/i.test(message)) return 'Choose a stronger password.';
   if (/not authenticated|jwt|unauthenticated/i.test(message)) return 'Please sign in to continue.';
   if (/rate limit|too many requests/i.test(message)) return 'Please wait a moment and try again.';

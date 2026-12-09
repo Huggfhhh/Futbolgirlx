@@ -43,6 +43,18 @@ export const GLOSSARY = {
     text: 'The gain or loss you lock in when you sell.',
     level: 'advanced',
   },
+  bailout_packs: {
+    text: 'FXD is virtual game currency. Purchased packs cannot be withdrawn, transferred, or exchanged for cash.',
+    level: 'basic',
+  },
+  paid_feature: {
+    text: 'Optional paid game feature. The displayed GBP price is not a securities investment. Checkout is not active yet.',
+    level: 'basic',
+  },
+  price_orders: {
+    text: 'A limit buy can trigger at or below your target price. A limit sell triggers at or above its target. A stop-loss sell triggers at or below its stop price. Orders execute at the next market tick price, not necessarily at the target.',
+    level: 'basic',
+  },
   advanced_mode: {
     text: 'Shows extra detail and tools. Your account and holdings are the same in both modes.',
     level: 'advanced',

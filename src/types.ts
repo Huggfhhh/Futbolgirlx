@@ -152,6 +152,25 @@ export interface TradeRecord {
   created_at: string;
 }
 
+export type PriceOrderType = 'limit_buy' | 'limit_sell' | 'stop_loss';
+export type PriceOrderStatus = 'open' | 'processing' | 'filled' | 'cancelled' | 'failed';
+
+export interface PriceOrderRecord {
+  id: number;
+  user_id: string;
+  club_id: string;
+  order_type: PriceOrderType;
+  quantity: number;
+  trigger_price: number;
+  status: PriceOrderStatus;
+  filled_price: number | null;
+  executed_trade_id: number | null;
+  failure_reason: string | null;
+  created_at: string;
+  updated_at: string;
+  filled_at: string | null;
+}
+
 export interface TradeResult {
   ok: boolean;
   side: TradeSide;
@@ -206,6 +225,7 @@ export type Screen =
   | 'compare'
   | 'portfolio'
   | 'profile'
+  | 'feature-store'
   | 'auth'
   | 'about'
   | 'how-to-use'
