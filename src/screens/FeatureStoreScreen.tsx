@@ -155,7 +155,7 @@ export function FeatureStoreScreen() {
             <InfoTip id="price_orders" />
           </div>
           <p className="mt-2 text-sm text-ink-500 dark:text-ink-400">
-            Keep market buys and sells free. Set limit-buy, limit-sell, or stop-loss orders on a club page and manage them in your profile. Orders run on market ticks; a stop-loss sale may fill below your stop.
+            Market buys and sells remain available without a paid unlock. Set limit-buy, limit-sell, or stop-loss orders on a club page and manage them in your profile. Orders run on market ticks; a stop-loss sale may fill below your stop.
           </p>
           <Button className="mt-3" block variant="outline" onClick={() => navigate('profile')}>
             Manage orders in profile
