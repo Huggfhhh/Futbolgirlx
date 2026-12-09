@@ -67,7 +67,7 @@ interface SwedishClub {
 
 const clubs: SwedishClub[] = [
   {
-    id: 'HIS', name: 'BK Häcken FF', city: 'Gothenburg', stadium: 'Bravida Arena',
+    id: 'HIS', name: 'HIS', city: 'Gothenburg', stadium: 'Bravida Arena',
     cityPopulation: 613278, stadiumCityPopulation: 613278, stadiumStatus: 'leased',
     stadiumOwner: 'Higab (City of Gothenburg)', ownershipStructure: 'association (subsidiary of BK Häcken)',
     menClubLink: "run by the men's club", status2027: 'returning', clubRevenue2025Tkr: null,
@@ -78,7 +78,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 23, draws: 2, losses: 1, goalsFor: 82, goalsAgainst: 16, points: 71, rank: 1, outcome: 'Champions; UEFA Women’s Champions League' },
   },
   {
-    id: 'HAM', name: 'Hammarby Fotboll', city: 'Stockholm', stadium: 'Hammarby IP',
+    id: 'HAM', name: 'HAM', city: 'Stockholm', stadium: 'Hammarby IP',
     cityPopulation: 999239, stadiumCityPopulation: 999239, stadiumStatus: 'leased',
     stadiumOwner: 'City of Stockholm', ownershipStructure: 'company (Hammarby Fotboll AB)',
     menClubLink: 'same entity as men’s team', status2027: 'returning', clubRevenue2025Tkr: 414319,
@@ -89,7 +89,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 21, draws: 2, losses: 3, goalsFor: 64, goalsAgainst: 13, points: 65, rank: 2, outcome: 'UEFA Women’s Champions League' },
   },
   {
-    id: 'MAL', name: 'Malmö FF', city: 'Malmö', stadium: 'Malmö Stadion',
+    id: 'MAL', name: 'MAL', city: 'Malmö', stadium: 'Malmö Stadion',
     cityPopulation: 367924, stadiumCityPopulation: 367924, stadiumStatus: 'owned',
     stadiumOwner: 'MFF Event AB (100% Malmö FF)', ownershipStructure: 'association',
     menClubLink: 'same club', status2027: 'returning', clubRevenue2025Tkr: 543284,
@@ -99,7 +99,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 13, draws: 9, losses: 4, goalsFor: 48, goalsAgainst: 20, points: 48, rank: 3, outcome: 'UEFA Women’s Champions League' },
   },
   {
-    id: 'SOL', name: 'AIK Fotboll', city: 'Stockholm', stadium: 'Skytteholms IP',
+    id: 'SOL', name: 'SOL', city: 'Stockholm', stadium: 'Skytteholms IP',
     cityPopulation: 999239, stadiumCityPopulation: 86435, stadiumStatus: 'leased',
     stadiumOwner: 'City of Solna', ownershipStructure: 'company (AIK Fotboll AB, listed)',
     menClubLink: 'same entity as men’s team', status2027: 'returning', clubRevenue2025Tkr: 260339,
@@ -109,7 +109,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 13, draws: 5, losses: 8, goalsFor: 48, goalsAgainst: 37, points: 44, rank: 4, outcome: '' },
   },
   {
-    id: 'KRI', name: 'Kristianstads DFF', city: 'Kristianstad', stadium: 'Kristianstads Fotbollsarena',
+    id: 'KRI', name: 'KRI', city: 'Kristianstad', stadium: 'Kristianstads Fotbollsarena',
     cityPopulation: 86293, stadiumCityPopulation: 86293, stadiumStatus: 'leased',
     stadiumOwner: 'Kristianstad Municipality', ownershipStructure: 'association',
     menClubLink: 'independent (women only)', status2027: 'returning', clubRevenue2025Tkr: 14396,
@@ -119,7 +119,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 11, draws: 5, losses: 10, goalsFor: 44, goalsAgainst: 40, points: 38, rank: 5, outcome: '' },
   },
   {
-    id: 'VIT', name: 'Vittsjö GIK', city: 'Vittsjö (Hässleholm Municipality)', stadium: 'Vittsjö IP',
+    id: 'VIT', name: 'VIT', city: 'Vittsjö (Hässleholm Municipality)', stadium: 'Vittsjö IP',
     cityPopulation: 1792, stadiumCityPopulation: 52148, stadiumStatus: 'leased',
     stadiumOwner: 'Hässleholm Municipality', ownershipStructure: 'association (multi-sport)',
     menClubLink: 'independent (no men’s elite team)', status2027: 'returning', clubRevenue2025Tkr: 11935,
@@ -129,7 +129,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 10, draws: 6, losses: 10, goalsFor: 35, goalsAgainst: 37, points: 36, rank: 6, outcome: '' },
   },
   {
-    id: 'BRO', name: 'IF Brommapojkarna', city: 'Stockholm', stadium: 'Grimsta IP',
+    id: 'BRO', name: 'BRO', city: 'Stockholm', stadium: 'Grimsta IP',
     cityPopulation: 999239, stadiumCityPopulation: 999239, stadiumStatus: 'leased',
     stadiumOwner: 'City of Stockholm', ownershipStructure: 'association',
     menClubLink: 'same club', status2027: 'returning', clubRevenue2025Tkr: null,
@@ -139,7 +139,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 11, draws: 2, losses: 13, goalsFor: 39, goalsAgainst: 49, points: 35, rank: 7, outcome: '' },
   },
   {
-    id: 'DJU', name: 'Djurgårdens IF', city: 'Stockholm', stadium: 'Stockholm Olympic Stadium',
+    id: 'DJU', name: 'DJU', city: 'Stockholm', stadium: 'Stockholm Olympic Stadium',
     cityPopulation: 999239, stadiumCityPopulation: 999239, stadiumStatus: 'leased',
     stadiumOwner: 'City of Stockholm', ownershipStructure: 'company (Djurgårdens Elitfotboll AB)',
     menClubLink: 'same entity as men’s team', status2027: 'returning', clubRevenue2025Tkr: 266293,
@@ -149,7 +149,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 10, draws: 4, losses: 12, goalsFor: 34, goalsAgainst: 40, points: 34, rank: 8, outcome: '' },
   },
   {
-    id: 'ESK', name: 'Eskilstuna United DFF', city: 'Eskilstuna', stadium: 'Tunavallen',
+    id: 'ESK', name: 'ESK', city: 'Eskilstuna', stadium: 'Tunavallen',
     cityPopulation: 107405, stadiumCityPopulation: 107405, stadiumStatus: 'leased',
     stadiumOwner: 'Eskilstuna Municipality', ownershipStructure: 'association',
     menClubLink: 'independent (women only)', status2027: 'returning', clubRevenue2025Tkr: 8043,
@@ -159,7 +159,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 10, draws: 3, losses: 13, goalsFor: 23, goalsAgainst: 33, points: 33, rank: 9, outcome: '' },
   },
   {
-    id: 'PIT', name: 'Piteå IF DFF', city: 'Piteå', stadium: 'LF Arena',
+    id: 'PIT', name: 'PIT', city: 'Piteå', stadium: 'LF Arena',
     cityPopulation: 42517, stadiumCityPopulation: 42517, stadiumStatus: 'leased',
     stadiumOwner: 'Piteå Municipality', ownershipStructure: 'association',
     menClubLink: 'separate from the men’s club', status2027: 'returning', clubRevenue2025Tkr: 17510,
@@ -169,7 +169,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 7, draws: 7, losses: 12, goalsFor: 29, goalsAgainst: 37, points: 28, rank: 10, outcome: '' },
   },
   {
-    id: 'NOR', name: 'IFK Norrköping', city: 'Norrköping', stadium: 'PlatinumCars Arena',
+    id: 'NOR', name: 'NOR', city: 'Norrköping', stadium: 'PlatinumCars Arena',
     cityPopulation: 144904, stadiumCityPopulation: 144904, stadiumStatus: 'owned',
     stadiumOwner: 'AB Norrköpings Idrottspark (100% IFK Norrköping)', ownershipStructure: 'association',
     menClubLink: 'same club', status2027: 'returning', clubRevenue2025Tkr: 138262,
@@ -179,7 +179,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 6, draws: 10, losses: 10, goalsFor: 28, goalsAgainst: 39, points: 28, rank: 11, outcome: '' },
   },
   {
-    id: 'ROS', name: 'FC Rosengård', city: 'Malmö', stadium: 'Malmö IP',
+    id: 'ROS', name: 'ROS', city: 'Malmö', stadium: 'Malmö IP',
     cityPopulation: 367924, stadiumCityPopulation: 367924, stadiumStatus: 'leased',
     stadiumOwner: 'City of Malmö', ownershipStructure: 'company (FC Rosengård Elitfotboll AB)',
     menClubLink: 'independent; 49% held by Crux Football (Jan 2026)', status2027: 'reinstated',
@@ -191,7 +191,7 @@ const clubs: SwedishClub[] = [
     season2026: { played: 26, wins: 6, draws: 6, losses: 14, goalsFor: 24, goalsAgainst: 33, points: 24, rank: 12, outcome: 'Relegation playoff; reinstated for 2027' },
   },
   {
-    id: 'BRS', name: 'IF Elfsborg', city: 'Borås', stadium: 'Borås Arena',
+    id: 'BRS', name: 'BRS', city: 'Borås', stadium: 'Borås Arena',
     cityPopulation: 115533, stadiumCityPopulation: 115533, stadiumStatus: 'owned',
     stadiumOwner: 'Borås Arena AB (100% IF Elfsborg)', ownershipStructure: 'association',
     menClubLink: 'same club', status2027: 'promoted', clubRevenue2025Tkr: null,
@@ -202,7 +202,7 @@ const clubs: SwedishClub[] = [
     season2026: null,
   },
   {
-    id: 'GOT', name: 'IFK Göteborg', city: 'Gothenburg', stadium: 'Valhalla IP (Gamla Ullevi for major derbies)',
+    id: 'GOT', name: 'GOT', city: 'Gothenburg', stadium: 'Valhalla IP (Gamla Ullevi for major derbies)',
     cityPopulation: 613278, stadiumCityPopulation: 613278, stadiumStatus: 'leased',
     stadiumOwner: 'Higab (City of Gothenburg)', ownershipStructure: 'association',
     menClubLink: 'same club', status2027: 'promoted', clubRevenue2025Tkr: 213500,
@@ -242,12 +242,11 @@ export const DAMALLSVENSKAN_CLUBS: Club[] = clubs.map((club, index) => {
   const basePrice = round6(club.valuationUsd / SHARE_COUNT);
   const adjustment = positionAdjustment(season?.rank ?? null);
   const city = club.city;
-  const venueStatus = `${club.stadiumStatus}; ${club.stadiumOwner}`;
 
   return {
     kind: 'club',
     id: club.id,
-    name: club.name,
+    name: club.id,
     displayName: city,
     shortName: club.id,
     abbr: club.id,
@@ -264,7 +263,7 @@ export const DAMALLSVENSKAN_CLUBS: Club[] = clubs.map((club, index) => {
     sponsor: 'n/a',
     foundedYear: null,
     avgAttendance: null,
-    statusNote: `${club.status2027}; stadium ${venueStatus}. ${club.menClubLink}.`,
+    statusNote: null,
     brandColor: '#005293',
     brandColor2: '#FECB00',
     basePrice,
@@ -292,9 +291,6 @@ export const DAMALLSVENSKAN_CLUBS: Club[] = clubs.map((club, index) => {
     data: {
       status2027: club.status2027,
       stadiumStatus: club.stadiumStatus,
-      stadiumOwner: club.stadiumOwner,
-      ownershipStructure: club.ownershipStructure,
-      menClubLink: club.menClubLink,
       season2026: season,
       financials2025Tkr: {
         clubRevenue: club.clubRevenue2025Tkr,

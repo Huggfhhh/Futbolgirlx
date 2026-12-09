@@ -29,6 +29,56 @@ PREMIERE_LIGUE_NAMES = {
     "Saint-Malo",
     "Lens",
 }
+LIGA_F_NAMES = {
+    "Barcelona",
+    "Real Madrid",
+    "Atlético Madrid",
+    "Athletic Bilbao",
+    "Real Sociedad",
+    "Valencia",
+    "Sevilla",
+    "Espanyol",
+    "Granada",
+    "Tenerife",
+    "Deportivo La Coruña",
+    "Madrid CFF",
+    "Alavés",
+    "Badalona",
+    "Eibar",
+    "Logroño",
+}
+WSL_NAMES = {
+    "Chelsea",
+    "Manchester City",
+    "London City Lionesses",
+    "Manchester United",
+    "Tottenham Hotspur",
+    "Arsenal",
+    "Brighton & Hove Albion",
+    "Aston Villa",
+    "West Ham United",
+    "Liverpool",
+    "Everton",
+    "Birmingham City",
+    "Crystal Palace",
+    "Charlton Athletic",
+}
+DAMALLSVENSKAN_NAMES = {
+    "BK Häcken FF",
+    "Hammarby Fotboll",
+    "Malmö FF",
+    "AIK Fotboll",
+    "Kristianstads DFF",
+    "Vittsjö GIK",
+    "IF Brommapojkarna",
+    "Djurgårdens IF",
+    "Eskilstuna United DFF",
+    "Piteå IF DFF",
+    "IFK Norrköping",
+    "FC Rosengård",
+    "IF Elfsborg",
+    "IFK Göteborg",
+}
 LIGA_MX_NAMES = {
     "América",
     "Tigres UANL",
@@ -104,6 +154,9 @@ def load_official_names(strict: bool = False) -> set[str]:
     nwsl = json.loads(NWSL_DATA.read_text(encoding="utf-8"))
     terms = {club.get("name", "") for club in nwsl["clubs"]}
 
+    terms.update(DAMALLSVENSKAN_NAMES)
+    terms.update(WSL_NAMES)
+    terms.update(LIGA_F_NAMES)
     for source in (DAMALLSVENSKAN_DATA, WSL_DATA, LIGAF_DATA):
         if source.exists():
             terms.update(_ts_values(source, "name"))
@@ -114,15 +167,7 @@ def load_official_names(strict: bool = False) -> set[str]:
 
     if strict:
         for club in nwsl["clubs"]:
-            terms.add(club.get("stadium", ""))
             terms.update(player.get("name", "") for player in club.get("players", []))
-        for source in (DAMALLSVENSKAN_DATA, WSL_DATA):
-            if source.exists():
-                text = source.read_text(encoding="utf-8")
-                terms.update(
-                    match.group(2)
-                    for match in re.finditer(r"\bstadium\s*:\s*(['\"])(.*?)\1", text)
-                )
 
     return {term.strip() for term in terms if len(term.strip()) >= 5}
 

@@ -15,7 +15,6 @@ import { applyTradeImpact, askPrice, bidPrice, roundPrice, tickMarket } from '..
 import {
   MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
-import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
 import { addToWatchlist, fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketConfig, fetchUserPortfolio, listWatchlist, removeFromWatchlist } from '../data/supabase';
 import { getSupabaseClient } from '../lib/supabase';
 import { useAuth } from './AuthContext';
@@ -424,7 +423,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setUiMode = (mode: UiMode) => setUiModeState(mode);
 
   const getClub = (id: string) => clubs.find((c) => c.id === id) ?? MOCK_CLUBS_BY_ID[id];
-  const getPlayer = (id: string) => players.find((p) => p.id === id) ?? NWSL_PLAYERS_BY_ID[id];
+  const getPlayer = (id: string) => players.find((p) => p.id === id);
   const getTradable = (kind: TradableKind, id: string): Tradable | undefined => {
     if (kind === 'club') { const c = getClub(id); return c ? { ...c } : undefined; }
     const p = getPlayer(id);

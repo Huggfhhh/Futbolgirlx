@@ -1,5 +1,5 @@
-import rawData from './futbolx_data.json';
-import type { Club, KeyPlayer, Player, PricePoint } from '../types';
+import rawData from './nwsl_public_data.json';
+import type { Club, Player, PricePoint } from '../types';
 
 interface RawSeason {
   s: number;
@@ -14,16 +14,8 @@ interface RawSeason {
   po: string;
 }
 
-interface RawPlayer {
-  name: string;
-  pos: string;
-  nat: string;
-  note: string;
-}
-
 interface RawClub {
   id: string;
-  name: string;
   city: string;
   stadium: string;
   cap: number | null;
@@ -34,12 +26,9 @@ interface RawClub {
   floatShares: number;
   published: number | null;
   seasons: RawSeason[];
-  statusNote: string | null;
-  capFull: number | null;
-  players: RawPlayer[];
 }
 
-const data = rawData as unknown as { clubs: RawClub[] };
+const data = rawData as { clubs: RawClub[] };
 const SHARE_COUNT = 10_000_000;
 
 function round2(n: number): number {
@@ -107,18 +96,10 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
   const performanceScore = latest
     ? Math.max(0, Math.min(1, latest.pts / 65))
     : 0.5;
-  const keyPlayers: KeyPlayer[] = raw.players.map((player, playerIndex) => ({
-    id: `${raw.id}-p${playerIndex}`,
-    name: player.name,
-    position: player.pos,
-    number: playerIndex + 1,
-    rating: 0,
-  }));
-
   return {
     kind: 'club',
     id: raw.id,
-    name: raw.name,
+    name: raw.id,
     displayName: DISPLAY_NAMES[raw.id] || raw.id,
     shortName: raw.id,
     abbr: raw.id,
@@ -132,7 +113,7 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     sponsor: raw.shirt || 'n/a',
     foundedYear: raw.founded,
     avgAttendance: raw.att,
-    statusNote: raw.statusNote,
+    statusNote: null,
     brandColor: '#ec4899',
     brandColor2: '#7c3aed',
     basePrice: raw.price,
@@ -152,7 +133,7 @@ export const NWSL_CLUBS: Club[] = data.clubs.map((raw, index) => {
     goalsAgainst: latest?.ga ?? 0,
     points: latest?.pts ?? 0,
     fixtures: [],
-    keyPlayers,
+    keyPlayers: [],
     valuationUsd: raw.price * SHARE_COUNT,
     valuationSource: raw.published === null ? 'Futfex valuation' : 'Forbes 2026',
     finalRank: latest?.rank ?? null,
@@ -163,37 +144,5 @@ export const NWSL_CLUBS_BY_ID: Record<string, Club> = Object.fromEntries(
   NWSL_CLUBS.map((club) => [club.id, club]),
 );
 
-export const NWSL_PLAYERS: Player[] = data.clubs.flatMap((raw) =>
-  raw.players.map((player, index) => ({
-    kind: 'player',
-    id: `${raw.id}-p${index}`,
-    clubId: raw.id,
-    name: player.name,
-    shortName: player.name,
-    abbr: player.name.split(/\s+/).map((word) => word[0]).join('').slice(0, 2).toUpperCase(),
-    brandColor: '#ec4899',
-    brandColor2: '#7c3aed',
-    basePrice: 1,
-    initialPrice: 1,
-    anchorPrice: 1,
-    currentPrice: 1,
-    totalShares: 100000,
-    sharesAvailable: 100000,
-    performanceScore: 0.5,
-    priceHistory: [{ t: Date.now(), p: 1 }],
-    buzz: 50,
-    position: player.pos,
-    number: index + 1,
-    age: 0,
-    nationality: player.nat,
-    season: '2026',
-    goals: 0,
-    assists: 0,
-    minutes: 0,
-    appearances: raw.seasons[raw.seasons.length - 1]?.played ?? 0,
-  })),
-);
-
-export const NWSL_PLAYERS_BY_ID: Record<string, Player> = Object.fromEntries(
-  NWSL_PLAYERS.map((player) => [player.id, player]),
-);
+export const NWSL_PLAYERS: Player[] = [];
+export const NWSL_PLAYERS_BY_ID: Record<string, Player> = {};

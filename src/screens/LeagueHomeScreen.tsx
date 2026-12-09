@@ -232,10 +232,8 @@ function matchesClubSearch(club: Club, query: string): boolean {
     club.id,
     club.abbr,
     club.shortName,
-    club.name,
     club.city,
     club.displayName,
-    source?.name,
     source?.displayName,
   ].some((value) => typeof value === 'string' && normalizeSearch(value).includes(normalizedQuery));
 }

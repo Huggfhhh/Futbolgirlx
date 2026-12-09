@@ -18,9 +18,25 @@ select 'B ledger rows' as check, count(*) as rows from public.ledger;
 
 reset role;
 set local role anon;
-select 'anon clubs readable' as check, count(*) as rows from public.clubs;
+select 'anon clubs readable' as check, count(id) as rows from public.clubs;
 select 'anon price_ticks readable' as check, count(*) as rows from public.price_ticks;
 select 'anon latest_prices readable' as check, count(*) as rows from public.latest_prices;
+
+do $$ begin
+  if has_table_privilege('anon', 'public.clubs', 'select') then
+    raise exception 'FAIL: anon has table-level SELECT on clubs';
+  end if;
+  if has_column_privilege('anon', 'public.clubs', 'name', 'select') then
+    raise exception 'FAIL: anon can read official club names';
+  end if;
+  if not has_column_privilege('anon', 'public.clubs', 'display_name', 'select') then
+    raise exception 'FAIL: anon cannot read approved club labels';
+  end if;
+  if has_column_privilege('authenticated', 'public.clubs', 'name', 'select') then
+    raise exception 'FAIL: authenticated can read official club names';
+  end if;
+  raise notice 'ok, public club access excludes official names';
+end $$;
 
 do $$ begin
   perform count(*) from public.wallets;
