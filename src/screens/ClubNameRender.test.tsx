@@ -72,6 +72,11 @@ function ChooseLeagueFlow() {
   return screen === 'league-home' ? <LeagueHomeScreen /> : <ChooseLeagueScreen />;
 }
 
+function LeagueSearchFlow() {
+  const { screen } = useApp();
+  return screen === 'club-detail' ? <ClubDetailScreen /> : <LeagueHomeScreen />;
+}
+
 describe('official club name hiding', () => {
   it('uses the supplied city and stadium populations for every club', () => {
     const populations = Object.fromEntries(NWSL_CLUBS.map((club) => [
@@ -150,6 +155,27 @@ describe('official club name hiding', () => {
     expect(swedenCard.textContent).toContain('Live');
     expect(swedenCard.textContent).not.toContain('2027 market');
     view.unmount();
+  });
+
+  it('shows Damallsvenskan as live in the league dropdown', async () => {
+    localStorage.clear();
+    render(<AuthProvider><AppProvider><Navigate screen="league-home" /></AppProvider></AuthProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Change league' }));
+    const swedenOption = await screen.findByRole('button', { name: /DAMALLSV/ });
+    expect(swedenOption.textContent).toContain('Live');
+    expect(swedenOption.textContent).not.toContain('2027 market');
+  });
+
+  it('finds a club from another league by its real name and shows its ticker', async () => {
+    localStorage.clear();
+    render(<AuthProvider><AppProvider><LeagueSearchFlow /></AppProvider></AuthProvider>);
+    const search = await screen.findByRole('textbox', { name: 'Search all clubs' });
+    fireEvent.change(search, { target: { value: 'Arsenal' } });
+    const suggestion = await screen.findByRole('button', { name: 'Open ARS, London (Holloway)' });
+    expect(suggestion.textContent).toContain('ARS');
+    expect(suggestion.textContent).not.toContain('Arsenal');
+    fireEvent.click(suggestion);
+    expect(await screen.findByRole('heading', { name: 'ARS' })).toBeTruthy();
   });
 
   it('opens the selected league page when onboarding is completed', async () => {

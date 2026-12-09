@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const authMock = vi.hoisted(() => ({
+  loggedOut: false,
   user: {
     id: 'user-1',
     email: 'trader@example.com',
@@ -40,8 +41,8 @@ vi.mock('../data/supabase', async () => {
 
 vi.mock('../state/AuthContext', () => ({
   useAuth: () => ({
-    user: authMock.user,
-    displayName: authMock.displayName,
+    user: authMock.loggedOut ? null : authMock.user,
+    displayName: authMock.loggedOut ? null : authMock.displayName,
     signOut: vi.fn(),
   }),
 }));
@@ -121,6 +122,7 @@ describe('Profile and chart states', () => {
   beforeEach(() => {
     cleanup();
     vi.clearAllMocks();
+    authMock.loggedOut = false;
     appMock.selectedClubId = 'LA';
     appMock.uiMode = 'simple';
     appMock.portfolio.holdings = [];
@@ -191,6 +193,16 @@ describe('Profile and chart states', () => {
     mocks.fetchMyTrades.mockResolvedValue({ rows: [], count: 0, page: 1, pageSize: 20 });
     render(<ProfileScreen />);
     expect(screen.getByRole('status').textContent).toContain('Loading');
+  });
+
+  it('shows a guest profile without exposing private account data when signed out', () => {
+    authMock.loggedOut = true;
+    render(<ProfileScreen />);
+    expect(screen.getByText('Guest profile')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign in or create account' })).toBeTruthy();
+    expect(screen.queryByText('Sign in to view your profile')).toBeNull();
+    expect(screen.queryByText('Portfolio snapshot')).toBeNull();
+    expect(screen.queryByText('Activity')).toBeNull();
   });
 
   it('renders profile empty and no-holdings states', async () => {
