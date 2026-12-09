@@ -11,14 +11,10 @@ grant select (
   first_season,
   valuation_usd,
   valuation_source,
-  valuation_confidence,
   float_shares,
   initial_price,
   anchor_price,
   final_rank,
-  season_label,
-  position_adj,
-  data,
   shares_held,
   base_anchor_price
 ) on table public.clubs to anon, authenticated;

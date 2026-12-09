@@ -29,11 +29,20 @@ do $$ begin
   if has_column_privilege('anon', 'public.clubs', 'name', 'select') then
     raise exception 'FAIL: anon can read official club names';
   end if;
+  if has_column_privilege('anon', 'public.clubs', 'data', 'select') then
+    raise exception 'FAIL: anon can read unsanitized club metadata';
+  end if;
+  if has_column_privilege('anon', 'public.clubs', 'valuation_confidence', 'select') then
+    raise exception 'FAIL: anon can read valuation confidence';
+  end if;
   if not has_column_privilege('anon', 'public.clubs', 'display_name', 'select') then
     raise exception 'FAIL: anon cannot read approved club labels';
   end if;
   if has_column_privilege('authenticated', 'public.clubs', 'name', 'select') then
     raise exception 'FAIL: authenticated can read official club names';
+  end if;
+  if has_column_privilege('authenticated', 'public.clubs', 'data', 'select') then
+    raise exception 'FAIL: authenticated can read unsanitized club metadata';
   end if;
   raise notice 'ok, public club access excludes official names';
 end $$;

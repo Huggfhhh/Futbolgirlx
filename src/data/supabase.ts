@@ -317,7 +317,7 @@ export async function exportMyTradesCsv(): Promise<string> {
   return csv;
 }
 
-const CLUB_COLUMNS = 'id,league_id,display_name,city,stadium,capacity,founded,first_season,valuation_usd,valuation_source,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank,data';
+const CLUB_COLUMNS = 'id,league_id,display_name,city,stadium,capacity,founded,first_season,valuation_usd,valuation_source,float_shares,shares_held,base_anchor_price,initial_price,anchor_price,final_rank';
 
 interface SupabaseClubRow {
   id: string;
@@ -336,7 +336,6 @@ interface SupabaseClubRow {
   initial_price: number;
   anchor_price: number;
   final_rank: number | null;
-  data: Record<string, unknown>;
 }
 
 interface LatestPriceRow {
@@ -363,30 +362,6 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
     const price = Number(latest?.price ?? row.initial_price);
     const history: PricePoint[] = base?.priceHistory.slice(-29) ?? [];
     history.push({ t: latest ? Date.parse(latest.created_at) : Date.now(), p: price });
-    const dataNumber = (field: string, fallback: number): number => {
-      const value = row.data[field];
-      return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-    };
-    const points = dataNumber('points', base?.points ?? 0);
-    const goalDifference = dataNumber(
-      'goalDifference',
-      (base?.goalsFor ?? 0) - (base?.goalsAgainst ?? 0),
-    );
-    const stadiumStatus = row.data.stadiumStatus;
-    const stadiumOwner = row.data.stadiumOwner;
-    const statusNote = typeof stadiumStatus === 'string' && typeof stadiumOwner === 'string'
-      ? `${stadiumStatus}; ${stadiumOwner}.`
-      : null;
-    const stadiumCapacityLabel = typeof row.data.stadiumCapacityLabel === 'string'
-      ? row.data.stadiumCapacityLabel
-      : base?.stadiumCapacityLabel;
-    const alternateStadiums = Array.isArray(row.data.alternateStadiums)
-      ? row.data.alternateStadiums.filter((venue): venue is string => typeof venue === 'string')
-      : base?.alternateStadiums;
-    const secondaryStadiums = Array.isArray(row.data.secondaryStadiums)
-      ? row.data.secondaryStadiums.filter((venue): venue is string => typeof venue === 'string')
-      : base?.secondaryStadiums;
-
     return {
       ...base,
       kind: 'club',
@@ -409,14 +384,14 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       city: row.city ?? base?.city ?? 'n/a',
       stadium: row.stadium ?? base?.stadium ?? 'n/a',
       stadiumCapacity: row.capacity ?? base?.stadiumCapacity ?? null,
-      stadiumCapacityLabel,
+      stadiumCapacityLabel: base?.stadiumCapacityLabel,
       stadiumAddress: base?.stadiumAddress ?? row.city ?? 'n/a',
-      alternateStadiums,
-      secondaryStadiums,
+      alternateStadiums: base?.alternateStadiums,
+      secondaryStadiums: base?.secondaryStadiums,
       sponsor: base?.sponsor ?? 'n/a',
       foundedYear: row.founded,
       avgAttendance: base?.avgAttendance ?? null,
-      statusNote: base?.statusNote ?? statusNote,
+      statusNote: base?.statusNote ?? null,
       basePrice: Number(row.initial_price),
       initialPrice: Number(row.initial_price),
       anchorPrice: Number(row.anchor_price),
@@ -425,23 +400,23 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
       sharesHeld: Number(row.shares_held),
       totalShares: Number(row.float_shares),
       sharesAvailable: Math.max(0, Number(row.float_shares) - Number(row.shares_held)),
-      performanceScore: base?.performanceScore ?? Math.min(1, points / 27),
+      performanceScore: base?.performanceScore ?? 0.5,
       priceHistory: history,
       buzz: base?.buzz ?? 50,
-      played: dataNumber('played', base?.played ?? 0),
-      wins: dataNumber('wins', base?.wins ?? 0),
-      draws: dataNumber('draws', base?.draws ?? 0),
-      losses: dataNumber('losses', base?.losses ?? 0),
-      goalsFor: base?.goalsFor ?? goalDifference,
+      played: base?.played ?? 0,
+      wins: base?.wins ?? 0,
+      draws: base?.draws ?? 0,
+      losses: base?.losses ?? 0,
+      goalsFor: base?.goalsFor ?? 0,
       goalsAgainst: base?.goalsAgainst ?? 0,
-      points,
+      points: base?.points ?? 0,
       fixtures: base?.fixtures ?? [],
       keyPlayers: base?.keyPlayers ?? [],
       valuationUsd: Number(row.valuation_usd),
       valuationSource: row.valuation_source,
       firstSeason: row.first_season,
       finalRank: row.final_rank,
-      data: row.data,
+      data: base?.data ?? {},
     };
   });
   const loadedClubIds = new Set(loadedClubs.map((club) => club.id));
