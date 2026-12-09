@@ -18,13 +18,17 @@ vi.mock('../lib/supabase', () => ({
 import {
   addToWatchlist,
   changePassword,
+  cancelPriceOrder,
+  createPriceOrder,
   exportMyTradesCsv,
+  fetchMyPriceOrders,
   fetchMyTrades,
   fetchPortfolioHistory,
   fetchPriceHistory,
   fetchMarketConfig,
   listWatchlist,
   removeFromWatchlist,
+  recordFeatureInterest,
   updateDisplayName,
   validateDisplayName,
   mapSupabaseError,
@@ -65,6 +69,15 @@ describe('Supabase data layer', () => {
     expect(supabaseMock.rpc).toHaveBeenCalledWith('price_history', { p_club: 'KC', p_range: '1D' });
   });
 
+  it('records anonymous coming-soon feature interest through the RPC', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: null, error: null });
+
+    await expect(recordFeatureInterest('whale_tracker')).resolves.toBeUndefined();
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('record_feature_interest', {
+      p_feature_key: 'whale_tracker',
+    });
+  });
+
   it('fetches and caches all required market pricing values in one request', async () => {
     const builder = queryResult({
       data: [
@@ -101,6 +114,48 @@ describe('Supabase data layer', () => {
       pageSize: 20,
       rows: [{ id: 8, qty: 2 }],
     });
+  });
+
+  it('lists, creates, and cancels price orders through scoped queries and RPCs', async () => {
+    const builder = queryResult({
+      data: [{
+        id: '12',
+        user_id: 'user-1',
+        club_id: 'KC',
+        order_type: 'limit_buy',
+        quantity: '3',
+        trigger_price: '32.5',
+        status: 'open',
+        filled_price: null,
+        executed_trade_id: null,
+        failure_reason: null,
+        created_at: '2026-12-09T12:00:00Z',
+        updated_at: '2026-12-09T12:00:00Z',
+        filled_at: null,
+      }],
+    });
+    supabaseMock.from.mockReturnValue(builder);
+    await expect(fetchMyPriceOrders()).resolves.toMatchObject([
+      { id: 12, quantity: 3, trigger_price: 32.5, status: 'open' },
+    ]);
+
+    supabaseMock.rpc.mockResolvedValue({ data: '13', error: null });
+    await expect(createPriceOrder({
+      clubId: 'KC',
+      orderType: 'limit_buy',
+      quantity: 3,
+      triggerPrice: 32.5,
+    })).resolves.toBe(13);
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('create_price_order', {
+      p_club: 'KC',
+      p_order_type: 'limit_buy',
+      p_quantity: 3,
+      p_trigger_price: 32.5,
+    });
+
+    supabaseMock.rpc.mockResolvedValue({ data: null, error: null });
+    await expect(cancelPriceOrder(13)).resolves.toBeUndefined();
+    expect(supabaseMock.rpc).toHaveBeenLastCalledWith('cancel_price_order', { p_order_id: 13 });
   });
 
   it('handles portfolio history across the 1000-row API limit', async () => {
@@ -148,6 +203,7 @@ describe('Supabase data layer', () => {
 
   it('maps friendly data-layer errors', () => {
     expect(mapSupabaseError(new Error('not authenticated'), 'fallback')).toBe('Please sign in to continue.');
+    expect(mapSupabaseError(new Error('email not verified'), 'fallback')).toBe('Confirm your email address before creating price orders or trading.');
     expect(mapSupabaseError(new Error('network failed'), 'fallback')).toBe('Connection issue. Check your network and try again.');
   });
 });

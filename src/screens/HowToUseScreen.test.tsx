@@ -61,7 +61,7 @@ describe('market glossary and explanation', () => {
   it('explains the current price factors in a virtual game', () => {
     render(<HowToUseScreen />);
     expect(screen.getByText(/The valuation glossary explains the starting price estimate and its source/)).toBeTruthy();
-    expect(screen.getByText(/This is a game with virtual shares and virtual cash/)).toBeTruthy();
+    expect(screen.getByText(/Trading uses virtual shares and virtual currency/)).toBeTruthy();
     expect(screen.getByText(/The NWSL, WSL, and Damallsvenskan markets are available now/)).toBeTruthy();
     expect(screen.getByText(/Supply depth is measured in FXD/)).toBeTruthy();
     expect(screen.queryByText(/Coming Soon/)).toBeNull();

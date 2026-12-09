@@ -2,7 +2,7 @@
 // valuation modal, BUY/SELL) + Analytics tab (5 reusable charts, Prompt 12).
 
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Info, MapPin, Calendar, Star, Flame, Building2, Users, GitCompare, BarChart3, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Info, MapPin, Calendar, Star, Flame, Building2, Users, GitCompare, BarChart3, TrendingDown, TrendingUp, BellRing } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import { Shell, ScreenHeader } from '../components/Shell';
 import { ClubLogo } from '../components/ClubLogo';
@@ -12,6 +12,8 @@ import { Button, Badge, ChangePill, InfoTip } from '../components/ui';
 import { FooterNav } from '../components/BottomNav';
 import { ValuationModal } from './ValuationModal';
 import { TradeSheet } from './TradeSheet';
+import { PriceOrderForm } from '../components/PriceOrderForm';
+import { Sheet } from '../components/Sheet';
 import { AnalyticsPanel } from '../components/Analytics';
 import type { ClubAnalytics, TradeSide } from '../types';
 import { computePrice, change24h, formatPrice } from '../lib/pricing';
@@ -25,6 +27,7 @@ export function ClubDetailScreen() {
   const { user } = useAuth();
   const [valOpen, setValOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
+  const [priceOrderOpen, setPriceOrderOpen] = useState(false);
   const [tradeSide, setTradeSide] = useState<TradeSide>('buy');
   const [tab, setTab] = useState<'overview' | 'analytics'>('overview');
   const [analytics, setAnalytics] = useState<ClubAnalytics | null>(null);
@@ -163,15 +166,29 @@ export function ClubDetailScreen() {
 
       {/* fixed BUY/SELL bar */}
       <div className="fixed bottom-16 inset-x-0 z-30 px-4 pb-2">
-        <div className="mx-auto max-w-md grid grid-cols-2 gap-2.5">
+        <div className="mx-auto max-w-md grid grid-cols-3 gap-2">
           <Button variant="success" size="lg" block leftIcon={<ArrowUp size={18} />} onClick={() => openTrade('buy')} className="shadow-card-lg">
             Buy
           </Button>
           <Button variant="danger" size="lg" block leftIcon={<ArrowDown size={18} />} onClick={() => openTrade('sell')} disabled={!holding} className="shadow-card-lg">
             Sell
           </Button>
+          <Button variant="outline" size="lg" block leftIcon={<BellRing size={18} />} onClick={() => setPriceOrderOpen(true)} className="shadow-card-lg" aria-label="Set price order">
+            Order
+          </Button>
         </div>
       </div>
+
+      <Sheet open={priceOrderOpen} onClose={() => setPriceOrderOpen(false)} title={`Price order · ${club.abbr}`}>
+        {user ? (
+          <PriceOrderForm clubs={[club]} initialClubId={club.id} />
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-ink-500 dark:text-ink-400">Sign in to create and manage price-trigger orders.</p>
+            <Button block onClick={() => navigate('auth')}>Sign in</Button>
+          </div>
+        )}
+      </Sheet>
 
       <ValuationModal
         open={valOpen}

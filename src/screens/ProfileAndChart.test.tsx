@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   listWatchlist: vi.fn(),
   fetchPortfolioHistory: vi.fn(),
   fetchMyTrades: vi.fn(),
+  fetchMyPriceOrders: vi.fn(),
   updateDisplayName: vi.fn(),
   changePassword: vi.fn(),
   exportMyTradesCsv: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock('../data/supabase', async () => {
     listWatchlist: mocks.listWatchlist,
     fetchPortfolioHistory: mocks.fetchPortfolioHistory,
     fetchMyTrades: mocks.fetchMyTrades,
+    fetchMyPriceOrders: mocks.fetchMyPriceOrders,
     updateDisplayName: mocks.updateDisplayName,
     changePassword: mocks.changePassword,
     exportMyTradesCsv: mocks.exportMyTradesCsv,
@@ -127,6 +129,7 @@ describe('Profile and chart states', () => {
     appMock.uiMode = 'simple';
     appMock.portfolio.holdings = [];
     mocks.fetchPriceHistory.mockResolvedValue([]);
+    mocks.fetchMyPriceOrders.mockResolvedValue([]);
   });
 
   it('switches chart ranges and shows the honest empty state', async () => {
@@ -142,6 +145,15 @@ describe('Profile and chart states', () => {
     expect(screen.getByText('Held by players: 25,000 shares')).toBeTruthy();
     expect(screen.getByText('0.3% of float')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Information about float: The total number/ })).toBeTruthy();
+  });
+
+  it('opens the price-order form from a club page', () => {
+    render(<ClubDetailScreen />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Set price order' }));
+
+    expect(screen.getByRole('dialog').textContent).toContain('Price-trigger order');
+    expect(screen.getByLabelText('Order type')).toBeTruthy();
   });
 
   it('shows advanced market history and available season positions', async () => {

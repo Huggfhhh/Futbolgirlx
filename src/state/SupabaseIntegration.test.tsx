@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_CLUBS_BY_ID } from '../data/mockData';
 import { AppProvider, useApp } from './AppContext';
-import { AuthProvider } from './AuthContext';
+import { AuthProvider, useAuth } from './AuthContext';
 import { TradeSheet } from '../screens/TradeSheet';
 import { CompareScreen } from '../screens/CompareScreen';
 import { AuthScreen } from '../screens/AuthScreen';
@@ -75,6 +75,7 @@ const supabaseMock = vi.hoisted(() => {
   const selectedFields: string[] = [];
   const rpc = vi.fn(async () => rpcResult);
   const signInWithOAuth = vi.fn(async () => ({ data: { provider: 'github', url: null }, error: null }));
+  let authSession: { user: { id: string; email: string } } | null = null;
 
   function query(table: string) {
     const data = rows[table] ?? [];
@@ -84,9 +85,12 @@ const supabaseMock = vi.hoisted(() => {
         selectedFields.push(columns);
         return queryBuilder;
       },
+      insert: () => queryBuilder,
+      delete: () => queryBuilder,
       eq: () => queryBuilder,
       order: () => queryBuilder,
       limit: () => queryBuilder,
+      range: () => queryBuilder,
       maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
       single: async () => ({ data: data[0] ?? null, error: null }),
       then: (resolve: (value: typeof result) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject),
@@ -116,14 +120,16 @@ const supabaseMock = vi.hoisted(() => {
       auth: {
         signInWithOAuth,
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
-        getSession: async () => ({ data: { session: null }, error: null }),
+        getSession: async () => ({ data: { session: authSession }, error: null }),
       },
     },
     setRpcResult: (data: unknown, error: { message: string } | null = null) => { rpcResult = { data, error }; },
+    setAuthSession: (session: typeof authSession) => { authSession = session; },
     emitTick: (tick: { club_id: string; price: number; created_at: string }) => realtimeHandler?.({ new: tick }),
     reset: () => {
       rpcResult = { data: null, error: null };
       realtimeHandler = null;
+      authSession = null;
       selectedFields.length = 0;
       rpc.mockClear();
       signInWithOAuth.mockClear();
@@ -137,12 +143,14 @@ vi.mock('../lib/supabase', () => ({
 
 function renderApp(children?: ReactNode) {
   let app!: ReturnType<typeof useApp>;
+  let authUser: ReturnType<typeof useAuth>['user'];
   function Capture() {
     app = useApp();
+    authUser = useAuth().user;
     return null;
   }
   const view = render(<AuthProvider><AppProvider><Capture />{children}</AppProvider></AuthProvider>);
-  return { app: () => app, ...view };
+  return { app: () => app, authUser: () => authUser, ...view };
 }
 
 describe('Supabase integration', () => {
@@ -159,6 +167,7 @@ describe('Supabase integration', () => {
       cash: 9931.966,
       new_market_price: 34.1,
     });
+
     const { app } = renderApp();
     await waitFor(() => {
       expect(app().marketSpread).toBe(0.002);
@@ -179,6 +188,25 @@ describe('Supabase integration', () => {
     expect(result).toMatchObject({ ok: true, price: 34.017, total: 68.034, newCash: 9931.966, newPrice: 34.1 });
     expect(app().portfolio.cash).toBe(9931.966);
     expect(app().portfolio.holdings).toContainEqual({ kind: 'club', refId: 'LA', shares: 2, avgBuyPrice: 34.017 });
+  });
+
+  it('confirms when a club is successfully added to the watchlist', async () => {
+    supabaseMock.setAuthSession({
+      user: { id: 'test-user', email: 'trader@example.test' },
+    });
+    const rendered = renderApp();
+    await waitFor(() => expect(rendered.authUser()?.id).toBe('test-user'));
+
+    await act(async () => {
+      await rendered.app().toggleWatchlist('LA');
+    });
+
+    expect(rendered.app().watchlistIds).toContain('LA');
+    expect(rendered.app().toasts).toContainEqual(expect.objectContaining({
+      title: 'Added to watchlist',
+      body: 'LA',
+      tone: 'success',
+    }));
   });
 
   it('executes a trade request for a club in another league', async () => {
@@ -207,6 +235,8 @@ describe('Supabase integration', () => {
     const { app } = renderApp();
     const cases = [
       ['insufficient cash', 'Not enough cash for this order.'],
+      ['insufficient available cash', 'Some virtual currency is reserved for your open price orders. Cancel an order or reduce its size and try again.'],
+      ['shares are reserved for open price orders', 'Shares are reserved by your open price orders. Cancel an order or reduce its size and try again.'],
       ['you do not own that many shares', 'You do not own that many shares.'],
       ['order exceeds the maximum size', 'Order exceeds the maximum size.'],
       ['not authenticated', 'Please sign in to trade.'],

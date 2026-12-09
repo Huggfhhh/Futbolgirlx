@@ -3,7 +3,7 @@
 *Written 9 December 2026. Applies to every AI coding tool (Copilot, Grok Build, Claude) and every person.*
 *Copy this file to `docs/PROJECT_RULES.md` and to the repo root as `AGENTS.md`.*
 
-Futfex ("female football exchange") is a free-to-play virtual stock market for women's football clubs. Users get 10,000 FXD of virtual currency. Nothing converts to cash.
+Futfex ("female football exchange") is a free-to-play virtual stock market for women's football clubs. Users get 10,000 FXD of virtual currency. FXD and game items have no cash value and cannot be withdrawn.
 
 ---
 
@@ -15,12 +15,21 @@ Futfex ("female football exchange") is a free-to-play virtual stock market for w
 4. **Valuations are owner inputs, never formulas.** Do not derive a valuation from revenue, equity or results. Use only the numbers in section 5. If a value is missing, stop and ask.
    - Valuation reflects the whole club's brand and backing, including the men's side, not only the women's team.
    - Valuations are never taken from unsourced AI summaries. You decide the numbers, and I record them.
-5. **Virtual currency only.** No cash-out, gift cards, crypto, KYC, bank linking or payment code.
+5. **No cash-out or financial services.** No cash-out, gift cards, crypto, KYC or bank linking. Optional GBP-priced virtual-currency packs and game features may be sold through Stripe when explicitly requested by the owner. Never put Stripe secrets or privileged database credentials in the client; never use the Supabase `service_role` key. Purchased currency and features remain non-redeemable.
 6. **The UI never shows official club names or logos.** It shows the ticker first and a city or place label (`display_name`). Run `npm run check:names` and show the output.
-7. **Copy says "free-to-play game" and "virtual currency".** Never "invest", "guaranteed" or promises of gains.
+7. **Copy says "free-to-play game" and "virtual currency", and clearly discloses optional paid features.** Never "invest", "guaranteed" or promises of gains.
 8. **Never show the long-run price** (`anchor_price`, `base_anchor_price`) anywhere in the UI.
 9. **Unknown values display "n/a", never 0.** No confidence grades (High/Low). Provenance labels only: "Forbes 2026" or "Futfex valuation".
 10. **No invented data.** If a number (capacity, rank, valuation) was not supplied by the owner, leave it null and report it. Do not fill it in.
+
+### Optional feature store prices (GBP)
+
+- FXD Bailout Packs: 5,000 FXD £1.99; 15,000 FXD £4.99; 100,000 FXD £19.99.
+- Portfolio Reset: £2.99 one-time.
+- Margin / Leverage Pass: £4.99; user chooses 2x or 5x.
+- Short-Selling Unlock: £3.99 one-time.
+- Overdraft Protection: £1.99 per use.
+- Prices are owner-supplied amounts relabelled in GBP; do not convert or change them without owner approval. Do not invent the remaining feature-store entries. Do not fill it in.
 
 ## 2. How to work
 
@@ -77,7 +86,7 @@ Note: if a league has more clubs than ranked clubs (for example Sweden: 14 clubs
 | 12 | `20261204000002_damallsvenskan_stadium_capacity.sql` | **Not requested by the owner. Review every value and its source before applying.** |
 | 13 | `20261204000003_rename_wsl_tickers.sql` | WSL tickers → CHEL, ARS, MANB, MANR, TOT, LIV, AST, EVE, WHM, BRTN, BIRM, CRYS, LCL, CHAR |
 
-**Hosted status (last confirmed 3 Dec 2026):** migrations 1–5 applied, NWSL only (16 clubs), five cron jobs active. Update this line whenever the owner applies something.
+**Hosted status (owner-reported 9 Dec 2026):** The owner reports having run the pending migrations in hosted Supabase. Exact applied versions, league data, and cron status have not been independently verified; do not query the hosted project. Update this line only from owner confirmation.
 
 ### Pattern for adding a league (one new migration per league)
 
