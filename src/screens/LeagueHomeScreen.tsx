@@ -30,7 +30,12 @@ export function LeagueHomeScreen() {
 
   const sorted = useMemo(() => {
     const list = clubs.filter((c) => c.leagueId === selectedLeagueId);
-    return [...list].sort((a, b) => b.points - a.points || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst));
+    return [...list].sort((a, b) => {
+      if (typeof a.finalRank === 'number' && typeof b.finalRank === 'number') return a.finalRank - b.finalRank;
+      if (typeof a.finalRank === 'number') return -1;
+      if (typeof b.finalRank === 'number') return 1;
+      return a.abbr.localeCompare(b.abbr);
+    });
   }, [clubs, selectedLeagueId]);
 
   const filtered = useMemo(() => {
@@ -130,7 +135,7 @@ function StandingsTable({ clubs, onPick }: { clubs: Club[]; onPick: (id: string)
                 onClick={() => onPick(c.id)}
                 className="tap tap-scale border-b border-ink-50 dark:border-ink-800/60 last:border-0 hover:bg-ink-50 dark:hover:bg-ink-800/40 cursor-pointer"
               >
-                <td className="px-3 py-2.5 tabular text-ink-400 font-bold">{typeof c.data?.currentRank === 'number' ? c.data.currentRank : (c.finalRank ?? '—')}</td>
+                <td className="px-3 py-2.5 tabular text-ink-400 font-bold">{typeof c.data?.currentRank === 'number' ? c.data.currentRank : (c.finalRank ?? 'n/a')}</td>
                 <td className="px-1 py-2">
                   <div className="flex items-center gap-2">
                     <ClubLogo abbr={c.abbr} color={c.brandColor} color2={c.brandColor2} size={26} />
@@ -140,9 +145,9 @@ function StandingsTable({ clubs, onPick }: { clubs: Club[]; onPick: (id: string)
                     </div>
                   </div>
                 </td>
-                <td className="text-center tabular text-ink-600 dark:text-ink-300">{c.played}</td>
-                <td className="text-center tabular text-ink-600 dark:text-ink-300 hidden xs:table-cell">{c.goalsFor - c.goalsAgainst > 0 ? '+' : ''}{c.goalsFor - c.goalsAgainst}</td>
-                <td className="text-center tabular font-bold">{c.points}</td>
+                <td className="text-center tabular text-ink-600 dark:text-ink-300">{c.finalRank == null ? 'n/a' : c.played}</td>
+                <td className="text-center tabular text-ink-600 dark:text-ink-300 hidden xs:table-cell">{c.finalRank == null ? 'n/a' : `${c.goalsFor - c.goalsAgainst > 0 ? '+' : ''}${c.goalsFor - c.goalsAgainst}`}</td>
+                <td className="text-center tabular font-bold">{c.finalRank == null ? 'n/a' : c.points}</td>
                 <td className="text-right tabular font-semibold">${formatPrice(price)}</td>
                 <td className="pr-3 text-right"><ChangePill value={ch} /></td>
               </tr>

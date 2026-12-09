@@ -111,7 +111,7 @@ Changing a valuation = change all four, plus a new migration if the club is alre
 | 3 | D1 Arkema (France), excl. LYON/PARS | 12 | 50–150 | 2025-26 | planned |
 | 4 | Serie A Femminile (Italy) | 12 | 35–110 | 2025-26 | planned |
 | 4 | Liga MX Femenil (Mexico) | 18 | 30–90 | 2025-26 (aggregate) | planned |
-| 5 | Brasileirão Feminino (Brazil) | 18 | 20–50 | 2026 | planned (confirm promoted clubs) |
+| 5 | Brasileirão Feminino (Brazil) | 20 | 20–50 | 2026 | planned |
 | 5 | A-League Women (Australia) | 11 | 22–40 | 2025-26 | planned |
 | 6 | Damallsvenskan (Sweden) | 14 | 13–35 | 2026 (2027 list) | local, not hosted |
 
@@ -137,7 +137,7 @@ Valuation = value × 1,000,000 USD. Starting price = value / 10.
 
 **Liga MX Femenil (planned):** AMER 90, UANL 90, MTY 90, GUAD 80, PACH 60, CAZL 60, TOLU 55, UNAM 55, LEON 45, ATLS 45, JUAR 35, TIJU 35, SLP 35, PUEB 35, TORR 35, QUER 30, MAZA 30, NECA 30.
 
-**Brasileirão Feminino (planned):** SAOP 50, CORI 50, FLAM 45, PALM 45, BAHI 35, CRZR 35, INTR 35, GREM 30, FLUM 30, SANT 30, ATMG 30, VASC 25 (promoted), FERR 22, BRAG 22, JUVE 22, ITAB 20 (promoted), MIXT 20, AMMG 20.
+**Brasileirão Feminino (planned):** SAOP 50, CORI 50, FLAM 45, PALM 45, BAHI 35, CRZR 35, INTR 35, GREM 30, FLUM 30, SANT 30, ATMG 30, VASC 25 (promoted), FERR 22, BRAG 22, JUVE 22, ITAB 20 (promoted), MIXT 20, AMMG 20, MINB 20 (promoted), PIAU 20 (promoted).
 
 **A-League Women (planned):** MELC 40, MELV 35, SYDN 35, WELL 30, BRIS 28, WSYD 27, ADEL 26, PERT 24, CCST 22, NEWC 22, CANB 22.
 
@@ -150,7 +150,6 @@ Valuation = value × 1,000,000 USD. Starting price = value / 10.
 
 ## 9. Open items
 
-- Brazil: confirm Vasco and Itabirito are the two promoted clubs.
 - Review migration 12 (Swedish stadium capacities): whose numbers, and why was it in the valuation commit?
 - Check the equal-spend test in `share_count_and_float_cap.sql` still proves KC and SOL move by the same % for the same FXD spend.
 - Trademarks, hosted rollout of migrations 6–13, Cloudflare redeploy after migration 13 is checked.
