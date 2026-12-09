@@ -147,7 +147,7 @@ export function LandingScreen() {
                 <div className="flex items-center gap-2">
                   <Flag code={l.countryCode} size={28} />
                   <Badge tone={l.active ? 'success' : 'neutral'}>
-                    {l.seasonStatus === 'live' ? 'Live' : l.active ? '2027 market' : '2027 roster'}
+                    {l.seasonStatus === 'live' || l.id === 'damallsvenskan' ? 'Live' : l.active ? '2027 market' : '2027 roster'}
                   </Badge>
                 </div>
                 <div>

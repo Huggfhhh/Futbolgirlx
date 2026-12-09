@@ -129,6 +129,9 @@ describe('official club name hiding', () => {
     for (const league of ['NWSL', 'DAMALLSV', 'WSL', 'LIGA MX F', 'BRASIL']) {
       await waitFor(() => expect(screen.getByText(league)).toBeTruthy());
     }
+    const swedenCard = screen.getByRole('button', { name: 'Browse Damallsvenskan' });
+    expect(swedenCard.textContent).toContain('Live');
+    expect(swedenCard.textContent).not.toContain('2027 market');
   });
 
   it('lists all 14 priced Damallsvenskan clubs in the standings and market tabs', async () => {
