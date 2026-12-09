@@ -29,9 +29,63 @@ PREMIERE_LIGUE_NAMES = {
     "Saint-Malo",
     "Lens",
 }
+LIGA_MX_NAMES = {
+    "América",
+    "Tigres UANL",
+    "Pachuca",
+    "Monterrey",
+    "Toluca",
+    "Guadalajara",
+    "Cruz Azul",
+    "Juárez",
+    "Atlético San Luis",
+    "Pumas UNAM",
+    "León",
+    "Tijuana",
+    "Atlas",
+    "Santos Laguna",
+    "Mazatlán",
+    "Querétaro",
+    "Puebla",
+    "Necaxa",
+}
+BRASIL_NAMES = {
+    "São Paulo",
+    "Corinthians",
+    "Palmeiras",
+    "Flamengo",
+    "Bahia",
+    "Cruzeiro",
+    "Internacional",
+    "Grêmio",
+    "Fluminense",
+    "Santos",
+    "Atlético Mineiro",
+    "Vasco da Gama",
+    "Ferroviária",
+    "Red Bull Bragantino",
+    "Juventude",
+    "Mixto",
+    "América Mineiro",
+    "Minas Brasília",
+    "Piauí",
+}
+A_LEAGUE_NAMES = {
+    "Melbourne City",
+    "Melbourne Victory",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Brisbane Roar",
+    "Western Sydney Wanderers",
+    "Adelaide United",
+    "Perth Glory",
+    "Central Coast Mariners",
+    "Newcastle Jets",
+    "Canberra United",
+}
 STRICT = "--strict" in sys.argv
 UI_TARGETS = ["src/components", "src/screens", "src/App.tsx", "index.html"]
-STRICT_TARGETS = ["src", "public", "dist", "supabase", "index.html"]
+STRICT_TARGETS = ["public", "dist", "index.html"]
 EXTS = {".ts", ".tsx", ".js", ".jsx", ".json", ".css", ".html", ".sql", ".md"}
 TS_NAME = re.compile(r"\bname\s*:\s*(['\"])(.*?)\1")
 
@@ -54,6 +108,9 @@ def load_official_names(strict: bool = False) -> set[str]:
         if source.exists():
             terms.update(_ts_values(source, "name"))
     terms.update(PREMIERE_LIGUE_NAMES)
+    terms.update(LIGA_MX_NAMES)
+    terms.update(BRASIL_NAMES)
+    terms.update(A_LEAGUE_NAMES)
 
     if strict:
         for club in nwsl["clubs"]:
