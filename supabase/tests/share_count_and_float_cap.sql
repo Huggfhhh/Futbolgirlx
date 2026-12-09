@@ -34,10 +34,14 @@ do $$
 declare
   v_kc_initial numeric;
   v_kc_base_anchor numeric;
+  v_kc_anchor_before numeric;
+  v_kc_held_before bigint;
   v_kc_qty bigint;
   v_kc_market_price numeric;
   v_swedish_initial numeric;
   v_swedish_base_anchor numeric;
+  v_swedish_anchor_before numeric;
+  v_swedish_held_before bigint;
   v_swedish_qty bigint;
   v_swedish_market_price numeric;
   v_kc_spend numeric;
@@ -45,12 +49,12 @@ declare
   v_expected_spend numeric;
   v_difference numeric;
 begin
-  select c.initial_price, c.base_anchor_price, lp.price
-  into v_kc_initial, v_kc_base_anchor, v_kc_market_price
+  select c.initial_price, c.base_anchor_price, c.anchor_price, c.shares_held, lp.price
+  into v_kc_initial, v_kc_base_anchor, v_kc_anchor_before, v_kc_held_before, v_kc_market_price
   from public.clubs c join public.latest_prices lp on lp.club_id = c.id
   where c.id = 'KC';
-  select c.initial_price, c.base_anchor_price, lp.price
-  into v_swedish_initial, v_swedish_base_anchor, v_swedish_market_price
+  select c.initial_price, c.base_anchor_price, c.anchor_price, c.shares_held, lp.price
+  into v_swedish_initial, v_swedish_base_anchor, v_swedish_anchor_before, v_swedish_held_before, v_swedish_market_price
   from public.clubs c join public.latest_prices lp on lp.club_id = c.id
   where c.id = 'SOL';
 
@@ -72,19 +76,22 @@ begin
     raise exception 'FAIL: Swedish trade total does not match the live seeded quote (% vs %)', v_swedish_spend, v_expected_spend;
   end if;
 
-  if round((select anchor_price / v_kc_base_anchor - 1 from public.clubs where id = 'KC'), 4)
-     <> round((select anchor_price / v_swedish_base_anchor - 1 from public.clubs where id = 'SOL'), 4) then
+  if round((select anchor_price / v_kc_base_anchor from public.clubs where id = 'KC')
+           - v_kc_anchor_before / v_kc_base_anchor, 4)
+     <> round((select anchor_price / v_swedish_base_anchor from public.clubs where id = 'SOL')
+              - v_swedish_anchor_before / v_swedish_base_anchor, 4) then
     raise exception 'FAIL: equal FXD holdings moved the long-run level by different percentages';
   end if;
 
   perform public.execute_trade('KC', 'sell', v_kc_qty);
   perform public.execute_trade('SOL', 'sell', v_swedish_qty);
-  if (select anchor_price from public.clubs where id = 'KC') <> v_kc_base_anchor
-     or (select anchor_price from public.clubs where id = 'SOL') <> v_swedish_base_anchor then
+  if (select anchor_price from public.clubs where id = 'KC') <> v_kc_anchor_before
+     or (select anchor_price from public.clubs where id = 'SOL') <> v_swedish_anchor_before then
     raise exception 'FAIL: buy then sell did not restore the long-run level exactly';
   end if;
-  if exists (select 1 from public.clubs where id in ('KC', 'SOL') and shares_held <> 0) then
-    raise exception 'FAIL: buy then sell left shares held';
+  if (select shares_held from public.clubs where id = 'KC') <> v_kc_held_before
+     or (select shares_held from public.clubs where id = 'SOL') <> v_swedish_held_before then
+    raise exception 'FAIL: buy then sell changed pre-existing shares held';
   end if;
 
   select difference into v_difference
@@ -120,16 +127,19 @@ declare
   v_trade_count bigint;
   v_holding_qty bigint;
   v_ledger_count bigint;
-  v_order integer;
+  v_order_qty bigint;
   v_rejected boolean;
 begin
   foreach v_club in array array['KC', 'SOL', 'CHEL', 'BARC'] loop
-    select float_shares into v_float from public.clubs where id = v_club;
+    select float_shares, shares_held into v_float, v_held
+    from public.clubs where id = v_club;
     if v_float <> 10000000 then
       raise exception 'FAIL: unexpected float for %: %', v_club, v_float;
     end if;
-    for v_order in 1..(v_float / 100000)::integer loop
-      perform public.execute_trade(v_club, 'buy', 100000);
+    while v_held < v_float loop
+      v_order_qty := least(100000, v_float - v_held);
+      perform public.execute_trade(v_club, 'buy', v_order_qty);
+      v_held := v_held + v_order_qty;
     end loop;
 
     select shares_held into v_held from public.clubs where id = v_club;

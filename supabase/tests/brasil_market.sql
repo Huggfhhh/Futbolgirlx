@@ -89,10 +89,10 @@ begin
   end if;
 
   select count(*) into v_count from public.clubs;
-  if v_count <> 110
-     or (select count(distinct id) from public.clubs) <> 110
+  if v_count <> 147
+     or (select count(distinct id) from public.clubs) <> 147
      or exists (select 1 from public.clubs where id !~ '^[A-Z0-9]{2,5}$') then
-    raise exception 'All 110 league tickers must be unique and match ^[A-Z0-9]{2,5}$';
+    raise exception 'All 147 league tickers must be unique and match ^[A-Z0-9]{2,5}$';
   end if;
 end $$;
 
