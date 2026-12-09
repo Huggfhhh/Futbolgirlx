@@ -1,14 +1,47 @@
 // How to Use (Section 6 of the spec).
 
 import { useState } from 'react';
-import { Search, ArrowUpCircle, ArrowDownCircle, TrendingUp, Wallet, Info } from 'lucide-react';
+import {
+  ArrowDownCircle,
+  ArrowLeftRight,
+  ArrowUpCircle,
+  BarChart3,
+  ClipboardCheck,
+  Layers,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Tag,
+  TrendingUp,
+  Trophy,
+  Users,
+  Wallet,
+  Info,
+  type LucideIcon,
+} from 'lucide-react';
 import { ContentPage, Section, P, UL, LI } from './ContentPage';
 import { GLOSSARY } from '../data/glossary';
-import type { GlossaryLevel } from '../data/glossary';
+import type { GlossaryId, GlossaryLevel } from '../data/glossary';
+
+const glossaryIcons: Record<GlossaryId, LucideIcon> = {
+  valuation: BarChart3,
+  demand: Users,
+  float: Layers,
+  price_impact: ArrowLeftRight,
+  league_position: Trophy,
+  order_preview: ClipboardCheck,
+  estimated_fill: Tag,
+  spread_cost: ArrowLeftRight,
+  position_size: SlidersHorizontal,
+  cost_basis: Wallet,
+  realized_pl: TrendingUp,
+  advanced_mode: Settings,
+};
 
 export function HowToUseScreen() {
   const [glossaryLevel, setGlossaryLevel] = useState<GlossaryLevel>('basic');
-  const glossaryEntries = Object.entries(GLOSSARY).filter(([, entry]) => entry.level === glossaryLevel);
+  const glossaryEntries = (Object.entries(GLOSSARY) as [GlossaryId, (typeof GLOSSARY)[GlossaryId]][])
+    .filter(([, entry]) => entry.level === glossaryLevel);
 
   return (
     <ContentPage title="How to Use" subtitle="From signup to your first trade">
@@ -89,12 +122,20 @@ export function HowToUseScreen() {
           ))}
         </div>
         <dl className="space-y-3">
-          {glossaryEntries.map(([term, entry]) => (
-            <div key={term}>
-              <dt className="font-semibold">{term.replace(/_/g, ' ')}</dt>
-              <dd className="text-sm text-ink-500 dark:text-ink-400">{entry.text}</dd>
-            </div>
-          ))}
+          {glossaryEntries.map(([term, entry]) => {
+            const Icon = glossaryIcons[term];
+            return (
+              <div key={term} className="card p-3 flex items-start gap-3">
+                <span className="w-9 h-9 shrink-0 rounded-xl bg-primary-100 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center" aria-hidden="true">
+                  <Icon size={18} />
+                </span>
+                <div>
+                  <dt className="font-semibold">{term.replace(/_/g, ' ')}</dt>
+                  <dd className="text-sm text-ink-500 dark:text-ink-400">{entry.text}</dd>
+                </div>
+              </div>
+            );
+          })}
         </dl>
       </Section>
 

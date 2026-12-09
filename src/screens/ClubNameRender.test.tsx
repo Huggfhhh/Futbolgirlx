@@ -7,6 +7,7 @@ import { LeagueHomeScreen } from './LeagueHomeScreen';
 import { ClubDetailScreen } from './ClubDetailScreen';
 import { PortfolioScreen } from './PortfolioScreen';
 import { LandingScreen } from './LandingScreen';
+import { ChooseLeagueScreen } from './ChooseLeagueScreen';
 import { NWSL_CLUBS } from '../data/nwslData';
 import { DAMALLSVENSKAN_CLUBS } from '../data/damallsvenskanData';
 import rawData from '../data/futbolx_data.json';
@@ -64,6 +65,16 @@ function Navigate({ screen: target, clubId = 'LA', leagueId }: {
       : target === 'club-detail'
       ? <ClubDetailScreen />
       : <PortfolioScreen />;
+}
+
+function ChooseLeagueFlow() {
+  const { screen } = useApp();
+  return screen === 'league-home' ? <LeagueHomeScreen /> : <ChooseLeagueScreen />;
+}
+
+function LeagueSearchFlow() {
+  const { screen } = useApp();
+  return screen === 'club-detail' ? <ClubDetailScreen /> : <LeagueHomeScreen />;
 }
 
 describe('official club name hiding', () => {
@@ -132,6 +143,51 @@ describe('official club name hiding', () => {
     const swedenCard = screen.getByRole('button', { name: 'Browse Damallsvenskan' });
     expect(swedenCard.textContent).toContain('Live');
     expect(swedenCard.textContent).not.toContain('2027 market');
+  });
+
+  it('shows Damallsvenskan as live during league selection onboarding', async () => {
+    localStorage.clear();
+    const view = render(
+      <AuthProvider><AppProvider><ChooseLeagueScreen /></AppProvider></AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByText('DAMALLSV')).toBeTruthy());
+    const swedenCard = screen.getByRole('button', { name: /DAMALLSV/ });
+    expect(swedenCard.textContent).toContain('Live');
+    expect(swedenCard.textContent).not.toContain('2027 market');
+    view.unmount();
+  });
+
+  it('shows Damallsvenskan as live in the league dropdown', async () => {
+    localStorage.clear();
+    render(<AuthProvider><AppProvider><Navigate screen="league-home" /></AppProvider></AuthProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Change league' }));
+    const swedenOption = await screen.findByRole('button', { name: /DAMALLSV/ });
+    expect(swedenOption.textContent).toContain('Live');
+    expect(swedenOption.textContent).not.toContain('2027 market');
+  });
+
+  it('does not find a club from another league by its real name', async () => {
+    localStorage.clear();
+    render(<AuthProvider><AppProvider><LeagueSearchFlow /></AppProvider></AuthProvider>);
+    const search = await screen.findByRole('textbox', { name: 'Search all clubs' });
+    fireEvent.change(search, { target: { value: 'Arsenal' } });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Open ARS, London (Holloway)' })).toBeNull();
+    });
+    expect(document.body.textContent).not.toContain('Arsenal');
+  });
+
+  it('opens the selected league page when onboarding is completed', async () => {
+    localStorage.clear();
+    render(
+      <AuthProvider><AppProvider><ChooseLeagueFlow /></AppProvider></AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: /DAMALLSV/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /DAMALLSV/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Futfex' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change league' })).toBeTruthy());
+    expect(screen.getByText('DAMALLSV')).toBeTruthy();
+    expect(screen.getByText('Standings')).toBeTruthy();
   });
 
   it('lists all 14 priced Damallsvenskan clubs in the standings and market tabs', async () => {

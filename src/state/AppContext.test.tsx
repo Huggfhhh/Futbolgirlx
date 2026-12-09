@@ -4,7 +4,7 @@ import { AppProvider, useApp } from './AppContext';
 import { AuthProvider } from './AuthContext';
 import { askPrice, bidPrice } from '../lib/market';
 import { MOCK_CLUBS } from '../data/mockData';
-import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
+import type { Player } from '../types';
 
 vi.mock('../config', async (importOriginal) => ({
   ...await importOriginal<typeof import('../config')>(),
@@ -38,6 +38,35 @@ function capture(setApp: (app: ReturnType<typeof useApp>) => void) {
     return null;
   };
 }
+
+const cachedPlayerFixture: Player = {
+  kind: 'player',
+  id: 'LA-p0',
+  clubId: 'LA',
+  name: 'Test Player',
+  shortName: 'Test Player',
+  abbr: 'TP',
+  brandColor: '#ec4899',
+  brandColor2: '#7c3aed',
+  basePrice: 1,
+  initialPrice: 1,
+  anchorPrice: 1,
+  currentPrice: 1,
+  totalShares: 100000,
+  sharesAvailable: 100000,
+  performanceScore: 0.5,
+  priceHistory: [],
+  buzz: 50,
+  position: 'FW',
+  number: 1,
+  age: 0,
+  nationality: 'n/a',
+  season: '2026',
+  goals: 0,
+  assists: 0,
+  minutes: 0,
+  appearances: 0,
+};
 
 describe('AppProvider trading state', () => {
   it('buys at ask, sells at bid, rejects cash and oversell, and persists holdings', () => {
@@ -117,11 +146,10 @@ describe('AppProvider trading state', () => {
         })),
       };
     });
-    const cachedPlayer = Object.values(NWSL_PLAYERS_BY_ID).find((player) => player.clubId === 'LA')!;
     localStorage.setItem('fx2_clubs', JSON.stringify(cachedClubs));
     localStorage.setItem('fx2_players', JSON.stringify([{
-      ...cachedPlayer,
-      id: cachedPlayer.id.replace('LA', 'AC'),
+      ...cachedPlayerFixture,
+      id: cachedPlayerFixture.id.replace('LA', 'AC'),
       clubId: 'AC',
     }]));
     localStorage.setItem('fx2_portfolio', JSON.stringify({
@@ -135,8 +163,7 @@ describe('AppProvider trading state', () => {
 
     expect(app.clubs.slice(0, 2).map((club) => club.id)).toEqual(['LA', 'NYNJ']);
     expect(app.clubs.filter((club) => club.leagueId === 'damallsvenskan')).toHaveLength(14);
-    expect(app.clubs.flatMap((club) => club.keyPlayers.map((player) => player.id)))
-      .toContain('LA-p0');
+    expect(app.clubs.flatMap((club) => club.keyPlayers.map((player) => player.id))).toEqual([]);
     expect(app.players[0]).toMatchObject({ id: 'LA-p0', clubId: 'LA' });
     expect(app.portfolio.holdings.map((holding) => holding.refId)).toEqual(['LA', 'NYNJ']);
   });

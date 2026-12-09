@@ -15,7 +15,6 @@ import { applyTradeImpact, askPrice, bidPrice, roundPrice, tickMarket } from '..
 import {
   MOCK_CLUBS, MOCK_CLUBS_BY_ID,
 } from '../data/mockData';
-import { NWSL_PLAYERS_BY_ID } from '../data/nwslData';
 import { addToWatchlist, fetchClubsWithLatestPrices, fetchLatestPrices, fetchMarketConfig, fetchUserPortfolio, listWatchlist, removeFromWatchlist } from '../data/supabase';
 import { getSupabaseClient } from '../lib/supabase';
 import { useAuth } from './AuthContext';
@@ -317,6 +316,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let active = true;
     let pollingTimer: number | undefined;
     let channelSubscribed = false;
+    const latestPriceTimestamps = new Map<string, number>();
 
     const reportMarketError = (error: unknown) => {
       if (active) setMarketError(error instanceof Error ? error.message : 'Unable to load current market data.');
@@ -324,9 +324,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const applyPrice = (clubId: string, value: number, timestamp = Date.now()) => {
       if (!Number.isFinite(value) || value <= 0) return;
+      const normalizedTimestamp = Number.isFinite(timestamp) ? timestamp : Date.now();
+      const previousTimestamp = latestPriceTimestamps.get(clubId);
+      if (previousTimestamp !== undefined && normalizedTimestamp < previousTimestamp) return;
+      latestPriceTimestamps.set(clubId, normalizedTimestamp);
       setClubs((current) => current.map((club) => (
         club.id === clubId
-          ? { ...club, currentPrice: value, priceHistory: pushTickAt(club.priceHistory, value, timestamp) }
+          ? { ...club, currentPrice: value, priceHistory: pushTickAt(club.priceHistory, value, normalizedTimestamp) }
           : club
       )));
     };
@@ -355,7 +359,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     void fetchClubsWithLatestPrices()
-      .then((loadedClubs) => { if (active) setClubs(loadedClubs); })
+      .then((loadedClubs) => {
+        if (!active) return;
+        setClubs((current) => loadedClubs.map((loaded) => {
+          const realtimeTimestamp = latestPriceTimestamps.get(loaded.id);
+          if (realtimeTimestamp !== undefined) {
+            return current.find((club) => club.id === loaded.id) ?? loaded;
+          }
+          return loaded;
+        }));
+      })
       .catch(reportMarketError);
 
     const channel = supabase
@@ -410,7 +423,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setUiMode = (mode: UiMode) => setUiModeState(mode);
 
   const getClub = (id: string) => clubs.find((c) => c.id === id) ?? MOCK_CLUBS_BY_ID[id];
-  const getPlayer = (id: string) => players.find((p) => p.id === id) ?? NWSL_PLAYERS_BY_ID[id];
+  const getPlayer = (id: string) => players.find((p) => p.id === id);
   const getTradable = (kind: TradableKind, id: string): Tradable | undefined => {
     if (kind === 'club') { const c = getClub(id); return c ? { ...c } : undefined; }
     const p = getPlayer(id);
@@ -649,6 +662,7 @@ function tradeErrorMessage(message: string): string {
   if (normalized.includes('you do not own that many shares')) return 'You do not own that many shares.';
   if (normalized.includes('order exceeds the maximum size')) return 'Order exceeds the maximum size.';
   if (normalized.includes('not authenticated')) return 'Please sign in to trade.';
+  if (normalized.includes('email not verified')) return 'Confirm your email address before trading.';
   return message;
 }
 

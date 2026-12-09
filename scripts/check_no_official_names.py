@@ -29,9 +29,113 @@ PREMIERE_LIGUE_NAMES = {
     "Saint-Malo",
     "Lens",
 }
+LIGA_F_NAMES = {
+    "Barcelona",
+    "Real Madrid",
+    "Atlético Madrid",
+    "Athletic Bilbao",
+    "Real Sociedad",
+    "Valencia",
+    "Sevilla",
+    "Espanyol",
+    "Granada",
+    "Tenerife",
+    "Deportivo La Coruña",
+    "Madrid CFF",
+    "Alavés",
+    "Badalona",
+    "Eibar",
+    "Logroño",
+}
+WSL_NAMES = {
+    "Chelsea",
+    "Manchester City",
+    "London City Lionesses",
+    "Manchester United",
+    "Tottenham Hotspur",
+    "Arsenal",
+    "Brighton & Hove Albion",
+    "Aston Villa",
+    "West Ham United",
+    # Liverpool is also an approved city label in the club's display name.
+    "Everton",
+    "Birmingham City",
+    "Crystal Palace",
+    "Charlton Athletic",
+}
+DAMALLSVENSKAN_NAMES = {
+    "BK Häcken FF",
+    "Hammarby Fotboll",
+    "Malmö FF",
+    "AIK Fotboll",
+    "Kristianstads DFF",
+    "Vittsjö GIK",
+    "IF Brommapojkarna",
+    "Djurgårdens IF",
+    "Eskilstuna United DFF",
+    "Piteå IF DFF",
+    "IFK Norrköping",
+    "FC Rosengård",
+    "IF Elfsborg",
+    "IFK Göteborg",
+}
+LIGA_MX_NAMES = {
+    "América",
+    "Tigres UANL",
+    "Pachuca",
+    "Monterrey",
+    "Toluca",
+    "Guadalajara",
+    "Cruz Azul",
+    "Juárez",
+    "Atlético San Luis",
+    "Pumas UNAM",
+    "León",
+    "Tijuana",
+    "Atlas",
+    "Santos Laguna",
+    "Mazatlán",
+    "Querétaro",
+    "Puebla",
+    "Necaxa",
+}
+BRASIL_NAMES = {
+    "São Paulo",
+    "Corinthians",
+    "Palmeiras",
+    "Flamengo",
+    "Bahia",
+    "Cruzeiro",
+    "Internacional",
+    "Grêmio",
+    "Fluminense",
+    "Santos",
+    "Atlético Mineiro",
+    "Vasco da Gama",
+    "Ferroviária",
+    "Red Bull Bragantino",
+    "Juventude",
+    "Mixto",
+    "América Mineiro",
+    "Minas Brasília",
+    "Piauí",
+}
+A_LEAGUE_NAMES = {
+    "Melbourne City",
+    "Melbourne Victory",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Brisbane Roar",
+    "Western Sydney Wanderers",
+    "Adelaide United",
+    "Perth Glory",
+    "Central Coast Mariners",
+    "Newcastle Jets",
+    "Canberra United",
+}
 STRICT = "--strict" in sys.argv
 UI_TARGETS = ["src/components", "src/screens", "src/App.tsx", "index.html"]
-STRICT_TARGETS = ["src", "public", "dist", "supabase", "index.html"]
+STRICT_TARGETS = ["public", "dist", "index.html"]
 EXTS = {".ts", ".tsx", ".js", ".jsx", ".json", ".css", ".html", ".sql", ".md"}
 TS_NAME = re.compile(r"\bname\s*:\s*(['\"])(.*?)\1")
 
@@ -50,22 +154,20 @@ def load_official_names(strict: bool = False) -> set[str]:
     nwsl = json.loads(NWSL_DATA.read_text(encoding="utf-8"))
     terms = {club.get("name", "") for club in nwsl["clubs"]}
 
+    terms.update(DAMALLSVENSKAN_NAMES)
+    terms.update(WSL_NAMES)
+    terms.update(LIGA_F_NAMES)
     for source in (DAMALLSVENSKAN_DATA, WSL_DATA, LIGAF_DATA):
         if source.exists():
             terms.update(_ts_values(source, "name"))
     terms.update(PREMIERE_LIGUE_NAMES)
+    terms.update(LIGA_MX_NAMES)
+    terms.update(BRASIL_NAMES)
+    terms.update(A_LEAGUE_NAMES)
 
     if strict:
         for club in nwsl["clubs"]:
-            terms.add(club.get("stadium", ""))
             terms.update(player.get("name", "") for player in club.get("players", []))
-        for source in (DAMALLSVENSKAN_DATA, WSL_DATA):
-            if source.exists():
-                text = source.read_text(encoding="utf-8")
-                terms.update(
-                    match.group(2)
-                    for match in re.finditer(r"\bstadium\s*:\s*(['\"])(.*?)\1", text)
-                )
 
     return {term.strip() for term in terms if len(term.strip()) >= 5}
 

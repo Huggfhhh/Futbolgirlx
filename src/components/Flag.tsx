@@ -84,6 +84,19 @@ const flags: Record<CountryCode, React.ReactNode> = {
       <circle cx="30" cy="20" r="7" fill="#002776" />
     </svg>
   ),
+  // Australia — blue field with Union Jack and Commonwealth Star
+  au: (
+    <svg viewBox="0 0 60 40" className="w-full h-full">
+      <rect width="60" height="40" fill="#00008B" />
+      <path d="M0 0 L24 16 M24 0 L0 16" stroke="#fff" strokeWidth="3" />
+      <path d="M12 0 V16 M0 8 H24" stroke="#fff" strokeWidth="5" />
+      <path d="M12 0 V16 M0 8 H24" stroke="#c8102e" strokeWidth="2" />
+      <circle cx="43" cy="12" r="2" fill="#fff" />
+      <circle cx="50" cy="25" r="2" fill="#fff" />
+      <circle cx="35" cy="29" r="2" fill="#fff" />
+      <circle cx="22" cy="29" r="2.5" fill="#fff" />
+    </svg>
+  ),
   // Canada — red/white/red vertical with maple leaf
   ca: (
     <svg viewBox="0 0 60 40" className="w-full h-full">

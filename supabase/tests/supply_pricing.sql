@@ -1,10 +1,10 @@
 -- Supply-driven pricing checks. Everything rolls back.
 begin;
 
-insert into auth.users (id, email) values
-  ('20000000-0000-0000-0000-000000000001', 'supply-a@test.local'),
-  ('20000000-0000-0000-0000-000000000002', 'supply-b@test.local'),
-  ('20000000-0000-0000-0000-000000000003', 'supply-delete@test.local')
+insert into auth.users (id, email, email_confirmed_at) values
+  ('20000000-0000-0000-0000-000000000001', 'supply-a@test.local', now()),
+  ('20000000-0000-0000-0000-000000000002', 'supply-b@test.local', now()),
+  ('20000000-0000-0000-0000-000000000003', 'supply-delete@test.local', now())
 on conflict (id) do nothing;
 
 set local role authenticated;

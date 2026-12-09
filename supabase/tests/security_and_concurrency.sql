@@ -1,9 +1,9 @@
 -- Security and concurrency checks. Everything rolls back.
 begin;
 
-insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-000000000001', 'security-a@test.local'),
-  ('00000000-0000-0000-0000-000000000002', 'security-b@test.local')
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-0000-0000-000000000001', 'security-a@test.local', now()),
+  ('00000000-0000-0000-0000-000000000002', 'security-b@test.local', now())
 on conflict (id) do nothing;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
@@ -18,9 +18,34 @@ select 'B ledger rows' as check, count(*) as rows from public.ledger;
 
 reset role;
 set local role anon;
-select 'anon clubs readable' as check, count(*) as rows from public.clubs;
+select 'anon clubs readable' as check, count(id) as rows from public.clubs;
 select 'anon price_ticks readable' as check, count(*) as rows from public.price_ticks;
 select 'anon latest_prices readable' as check, count(*) as rows from public.latest_prices;
+
+do $$ begin
+  if has_table_privilege('anon', 'public.clubs', 'select') then
+    raise exception 'FAIL: anon has table-level SELECT on clubs';
+  end if;
+  if has_column_privilege('anon', 'public.clubs', 'name', 'select') then
+    raise exception 'FAIL: anon can read official club names';
+  end if;
+  if has_column_privilege('anon', 'public.clubs', 'data', 'select') then
+    raise exception 'FAIL: anon can read unsanitized club metadata';
+  end if;
+  if has_column_privilege('anon', 'public.clubs', 'valuation_confidence', 'select') then
+    raise exception 'FAIL: anon can read valuation confidence';
+  end if;
+  if not has_column_privilege('anon', 'public.clubs', 'display_name', 'select') then
+    raise exception 'FAIL: anon cannot read approved club labels';
+  end if;
+  if has_column_privilege('authenticated', 'public.clubs', 'name', 'select') then
+    raise exception 'FAIL: authenticated can read official club names';
+  end if;
+  if has_column_privilege('authenticated', 'public.clubs', 'data', 'select') then
+    raise exception 'FAIL: authenticated can read unsanitized club metadata';
+  end if;
+  raise notice 'ok, public club access excludes official names';
+end $$;
 
 do $$ begin
   perform count(*) from public.wallets;

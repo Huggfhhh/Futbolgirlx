@@ -1,6 +1,6 @@
 # Futfex database (Supabase)
 
-Migrations are applied in timestamp order. `seed.sql` loads the NWSL; `20261202000002_damallsvenskan_market.sql` adds the Swedish market; `20261203000001_wsl_market.sql` adds the WSL; `20261203000002_share_count_and_float_cap.sql` standardizes every club to 10,000,000 shares and caps buys at the remaining float; `20261203000003_value_based_supply_depth.sql` makes depth value-based; `20261203000004_swedish_tickers_and_valuation_labels.sql` renames Swedish tickers and normalizes valuation labels; and `20261207000002_premiere_ligue_market.sql` adds Première Ligue. Run `npx supabase db reset` after migration changes. The concurrency SQL files require the fixture setup in `tests/run_concurrency_test.sh`; run that script separately.
+Migrations are applied in timestamp order. `seed.sql` loads the NWSL; league migrations add the other markets; `20261203000002_share_count_and_float_cap.sql` standardizes every club to 10,000,000 shares and caps buys at the remaining float; `20261203000003_value_based_supply_depth.sql` makes depth value-based; and `20261209000001_require_verified_trade_accounts.sql` requires a confirmed email for trades. Run `npx supabase db reset` after migration changes. The concurrency SQL files require the fixture setup in `tests/run_concurrency_test.sh`; run that script separately.
 
 ## Run locally (Codespaces needs Docker)
 ```
@@ -29,6 +29,8 @@ Every check line should show the expected value, and each `ok, ... blocked` noti
 
 ## Security model
 - Users can only read their own wallet, holdings, trades and ledger. Nobody can write those tables directly; trades go through `execute_trade()`.
+- `execute_trade()` checks `auth.users.email_confirmed_at`; the shared-market UI also blocks trading until email confirmation. Guests can browse the market without a persistent guest wallet.
+- GitHub OAuth redirects back to the app's current origin. The owner must enable GitHub under Supabase Auth providers, configure the GitHub OAuth app callback URL shown by Supabase, and add the production app origin to Supabase's redirect allow list. Keep the GitHub client secret in Supabase, never in the app.
 - `tick_prices()` and `prune_price_ticks()` run only as `service_role` (the scheduled job).
 - `wallet_reconciliation` must always show `difference = 0`.
 

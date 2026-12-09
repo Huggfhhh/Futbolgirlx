@@ -1,6 +1,7 @@
 -- Smoke test. Run after `supabase db reset` (applies migrations and seed.sql). Everything rolls back.
 begin;
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'a@test.local');
+insert into auth.users (id, email, email_confirmed_at)
+values ('00000000-0000-0000-0000-0000000000a1', 'a@test.local', now());
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', true);
 set local role authenticated;
 

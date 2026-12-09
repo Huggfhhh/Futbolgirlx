@@ -24,6 +24,8 @@ Every check line should show the expected value, and each `ok, ... blocked` noti
 
 ## Security model
 - Users can only read their own wallet, holdings, trades and ledger. Nobody can write those tables directly; trades go through `execute_trade()`.
+- The latest migration requires a confirmed email before `execute_trade()` writes any trade data. Guests can browse and compare clubs across leagues, but cannot trade or keep a guest wallet.
+- GitHub sign-in is available through Supabase Auth. The owner must configure its OAuth provider and redirect URLs in Supabase/GitHub; provider secrets stay in Supabase and never go in the app.
 - `tick_prices()` and `prune_price_ticks()` run only as `service_role` (the scheduled job).
 - `wallet_reconciliation` must always show `difference = 0`.
 

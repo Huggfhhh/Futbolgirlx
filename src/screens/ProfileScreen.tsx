@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Download, KeyRound, LogOut, MailCheck, Settings, Wallet, Star, TrendingUp } from 'lucide-react';
+import { Download, KeyRound, LogOut, MailCheck, Settings, Wallet, Star, TrendingUp, UserRound } from 'lucide-react';
 import { useAuth } from '../state/AuthContext';
 import { useApp } from '../state/AppContext';
 import { Shell, ScreenHeader } from '../components/Shell';
@@ -114,11 +114,23 @@ export function ProfileScreen() {
       <Shell>
         <ScreenHeader title="Profile" onBack={() => navigate('landing')} />
         <div className="px-4 pt-6 pb-24">
-          <div className="card p-6 text-center">
-            <p className="font-display font-bold text-lg">Sign in to view your profile</p>
-            <p className="text-sm text-ink-500 dark:text-ink-400 mt-1 mb-5">Portfolio history and activity are private to your account.</p>
+          <section className="card p-5">
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14 rounded-full bg-grad-brand text-white flex items-center justify-center">
+                <UserRound size={25} />
+              </div>
+              <div>
+                <p className="font-display font-bold text-lg">Guest profile</p>
+                <p className="text-xs text-ink-500 dark:text-ink-400">Browsing Futfex without an account</p>
+              </div>
+            </div>
+            <p className="text-sm text-ink-500 dark:text-ink-400 mt-4 mb-5">
+              Your profile is visible. Sign in or create an account to save a display name and access your private portfolio, watchlist, and activity.
+            </p>
             <Button block onClick={() => navigate('auth')}>Sign in or create account</Button>
-          </div>
+          </section>
+          <p className="mt-4 text-center text-xs text-ink-400">Futfex is a free-to-play game using virtual currency.</p>
+          <FooterNav />
         </div>
       </Shell>
     );

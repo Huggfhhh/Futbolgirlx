@@ -14,10 +14,10 @@ import { MOCK_ANALYTICS } from '../data';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
 
 export function CompareScreen() {
-  const { clubs, selectedLeagueId, selectedClubId, navigate } = useApp();
+  const { clubs, selectedClubId, navigate } = useApp();
   const allClubs = useMemo(
-    () => clubs.filter((club) => club.leagueId === selectedLeagueId).sort((a, b) => a.abbr.localeCompare(b.abbr)),
-    [clubs, selectedLeagueId],
+    () => [...clubs].sort((a, b) => a.abbr.localeCompare(b.abbr)),
+    [clubs],
   );
   const initialAId = allClubs.find((club) => club.id === selectedClubId)?.id ?? allClubs[0]?.id ?? '';
   const [aId, setAId] = useState<string>(initialAId);
@@ -186,7 +186,7 @@ export function CompareScreen() {
 
 function ClubPicker({ club, tone, color, onPick }: { club: ReturnType<typeof useApp>['clubs'][number]; tone: 'A' | 'B'; color: string; onPick: () => void }) {
   return (
-    <button onClick={onPick} className="tap tap-scale card p-3 flex flex-col items-center gap-2 hover:border-primary-300 dark:hover:border-primary-700">
+    <button aria-label={`Choose club ${tone}: ${club.abbr}`} onClick={onPick} className="tap tap-scale card p-3 flex flex-col items-center gap-2 hover:border-primary-300 dark:hover:border-primary-700">
       <span className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center" style={{ background: color }}>{tone}</span>
       <ClubLogo abbr={club.abbr} color={club.brandColor} color2={club.brandColor2} size={44} />
       <span className="font-display font-extrabold text-sm text-center leading-tight">{club.abbr}</span>

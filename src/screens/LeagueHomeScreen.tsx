@@ -13,6 +13,7 @@ import { computePrice, change24h, formatPrice } from '../lib/pricing';
 import { FooterNav } from '../components/BottomNav';
 import { Flag } from '../components/Flag';
 import { HIDE_OFFICIAL_CLUB_NAMES } from '../config';
+import { MOCK_CLUBS_BY_ID } from '../data';
 
 export function LeagueHomeScreen() {
   const { clubs, navigate, selectedLeagueId, marketError } = useApp();
@@ -40,15 +41,19 @@ export function LeagueHomeScreen() {
 
   const filtered = useMemo(() => {
     if (!query.trim()) return sorted;
-    const q = query.toLowerCase();
-    return sorted.filter((c) =>
-      c.abbr.toLowerCase().includes(q)
-      || c.shortName.toLowerCase().includes(q)
-      || c.name.toLowerCase().includes(q)
-      || c.city.toLowerCase().includes(q)
-      || (!HIDE_OFFICIAL_CLUB_NAMES && c.displayName.toLowerCase().includes(q)),
-    );
+    return sorted.filter((club) => matchesClubSearch(club, query));
   }, [sorted, query]);
+  const searchSuggestions = useMemo(() => {
+    if (!query.trim()) return [];
+    return clubs
+      .filter((club) => matchesClubSearch(club, query))
+      .sort((a, b) => a.abbr.localeCompare(b.abbr));
+  }, [clubs, query]);
+
+  const openSearchedClub = (club: Club) => {
+    setQuery('');
+    navigate('club-detail', { clubId: club.id, leagueId: club.leagueId });
+  };
 
   return (
     <Shell>
@@ -90,17 +95,39 @@ export function LeagueHomeScreen() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search clubs…"
+            aria-label="Search all clubs"
+            autoComplete="off"
+            placeholder="Search all clubs by name or ticker…"
             className="w-full h-10 pl-9 pr-3 rounded-xl bg-ink-100 dark:bg-ink-800 text-sm placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-primary-400"
           />
         </div>
+
+        {searchSuggestions.length > 0 && (
+          <div className="card mb-3 p-2" aria-label="Matching clubs across leagues">
+            <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-400">Matching clubs</p>
+            <div className="max-h-64 overflow-y-auto">
+              {searchSuggestions.map((club) => (
+                <button
+                  key={club.id}
+                  type="button"
+                  onClick={() => openSearchedClub(club)}
+                  aria-label={`Open ${club.abbr}, ${club.city}`}
+                  className="tap w-full rounded-lg px-2 py-2 flex items-center justify-between gap-3 text-left hover:bg-ink-100 dark:hover:bg-ink-800"
+                >
+                  <span className="font-semibold text-sm">{club.abbr}</span>
+                  <span className="truncate text-xs text-ink-400">{club.city}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {tab === 'standings' ? (
           <StandingsTable clubs={filtered} onPick={(id) => navigate('club-detail', { clubId: id })} />
         ) : (
           <div className="space-y-2.5">
             {filtered.map((c, i) => <ClubCard key={c.id} club={c} index={i} />)}
-            {filtered.length === 0 && <EmptyState />}
+            {filtered.length === 0 && <EmptyState hasSuggestions={searchSuggestions.length > 0} />}
           </div>
         )}
 
@@ -184,7 +211,7 @@ function LeagueSwitcher({ onClose, clubLeagueIds }: { onClose: () => void; clubL
               <span className="block text-[10px] text-ink-400 truncate">{l.country}</span>
             </span>
             {l.active
-              ? <Badge tone="success">{l.seasonStatus === 'live' ? 'Live' : '2027 market'}</Badge>
+              ? <Badge tone="success">{l.seasonStatus === 'live' || l.id === 'damallsvenskan' ? 'Live' : '2027 market'}</Badge>
               : l.browseable ? <Badge tone="neutral">2027</Badge> : <Badge tone="neutral">Soon</Badge>}
           </button>
         ))}
@@ -193,10 +220,30 @@ function LeagueSwitcher({ onClose, clubLeagueIds }: { onClose: () => void; clubL
   );
 }
 
-function EmptyState() {
+function normalizeSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function matchesClubSearch(club: Club, query: string): boolean {
+  const normalizedQuery = normalizeSearch(query.trim());
+  if (!normalizedQuery) return true;
+  const source = MOCK_CLUBS_BY_ID[club.id];
+  return [
+    club.id,
+    club.abbr,
+    club.shortName,
+    club.city,
+    club.displayName,
+    source?.displayName,
+  ].some((value) => typeof value === 'string' && normalizeSearch(value).includes(normalizedQuery));
+}
+
+function EmptyState({ hasSuggestions }: { hasSuggestions: boolean }) {
   return (
     <div className="card p-8 text-center">
-      <p className="text-sm text-ink-400">No clubs found.</p>
+      <p className="text-sm text-ink-400">
+        {hasSuggestions ? 'No clubs match in this league. Choose a suggestion above.' : 'No clubs match your search.'}
+      </p>
     </div>
   );
 }
