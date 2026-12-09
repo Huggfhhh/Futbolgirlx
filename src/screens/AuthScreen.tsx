@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { LogOut, UserRound } from 'lucide-react';
+import { Github, LogOut, UserRound } from 'lucide-react';
 import { USE_SUPABASE } from '../config';
 import { useAuth } from '../state/AuthContext';
 import { useApp } from '../state/AppContext';
@@ -7,7 +7,7 @@ import { Shell, ScreenHeader } from '../components/Shell';
 import { Button } from '../components/ui';
 
 export function AuthScreen() {
-  const { user, displayName, loading, error: authError, signUp, signIn, signOut } = useAuth();
+  const { user, displayName, loading, error: authError, signUp, signIn, signInWithGitHub, signOut } = useAuth();
   const { navigate } = useApp();
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
@@ -46,6 +46,19 @@ export function AuthScreen() {
     }
   }
 
+  async function continueWithGitHub() {
+    setSubmitting(true);
+    setMessage(null);
+    setFormError(null);
+    try {
+      await signInWithGitHub();
+    } catch (signInError) {
+      setFormError(signInError instanceof Error ? signInError.message : 'Unable to sign in with GitHub. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <Shell>
       <ScreenHeader title="Account" subtitle={user ? displayName ?? user.email : 'Sign in or create an account'} onBack={() => navigate('landing')} />
@@ -62,6 +75,11 @@ export function AuthScreen() {
               </div>
               <p className="font-display font-bold text-xl">{displayName ?? user.email}</p>
               <p className="text-sm text-ink-400 mt-1">{user.email}</p>
+              {!user.email_confirmed_at && (
+                <p className="text-sm text-warning-600 dark:text-warning-400 mt-3">
+                  Confirm your email address to enable trading.
+                </p>
+              )}
               <Button block variant="outline" className="mt-5" leftIcon={<LogOut size={16} />} onClick={() => void logout()}>
                 Sign out
               </Button>
@@ -100,6 +118,13 @@ export function AuthScreen() {
                   {submitting ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'}
                 </Button>
               </form>
+              <div className="relative my-4 text-center">
+                <span className="relative z-10 bg-white dark:bg-ink-900 px-2 text-xs text-ink-400">or continue with</span>
+                <span className="absolute inset-x-0 top-1/2 border-t border-ink-100 dark:border-ink-800" />
+              </div>
+              <Button block variant="outline" disabled={submitting} leftIcon={<Github size={16} />} onClick={() => void continueWithGitHub()}>
+                Continue with GitHub
+              </Button>
               <button
                 type="button"
                 onClick={() => { setIsSignUp((value) => !value); setFormError(null); setMessage(null); }}

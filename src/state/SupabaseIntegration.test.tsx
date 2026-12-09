@@ -5,6 +5,8 @@ import { MOCK_CLUBS_BY_ID } from '../data/mockData';
 import { AppProvider, useApp } from './AppContext';
 import { AuthProvider } from './AuthContext';
 import { TradeSheet } from '../screens/TradeSheet';
+import { CompareScreen } from '../screens/CompareScreen';
+import { AuthScreen } from '../screens/AuthScreen';
 import type { TradeResult } from '../types';
 
 const supabaseMock = vi.hoisted(() => {
@@ -72,6 +74,7 @@ const supabaseMock = vi.hoisted(() => {
   let realtimeHandler: ((payload: { new: { club_id: string; price: number; created_at: string } }) => void) | null = null;
   const selectedFields: string[] = [];
   const rpc = vi.fn(async () => rpcResult);
+  const signInWithOAuth = vi.fn(async () => ({ data: { provider: 'github', url: null }, error: null }));
 
   function query(table: string) {
     const data = rows[table] ?? [];
@@ -104,12 +107,14 @@ const supabaseMock = vi.hoisted(() => {
 
   return {
     selectedFields,
+    signInWithOAuth,
     client: {
       from: (table: string) => query(table),
       rpc,
       channel: () => channel,
       removeChannel: async () => 'ok',
       auth: {
+        signInWithOAuth,
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
         getSession: async () => ({ data: { session: null }, error: null }),
       },
@@ -121,6 +126,7 @@ const supabaseMock = vi.hoisted(() => {
       realtimeHandler = null;
       selectedFields.length = 0;
       rpc.mockClear();
+      signInWithOAuth.mockClear();
     },
   };
 });
@@ -175,6 +181,28 @@ describe('Supabase integration', () => {
     expect(app().portfolio.holdings).toContainEqual({ kind: 'club', refId: 'LA', shares: 2, avgBuyPrice: 34.017 });
   });
 
+  it('executes a trade request for a club in another league', async () => {
+    supabaseMock.setRpcResult({
+      trade_id: 43,
+      price: 53.0265,
+      total: 53.0265,
+      cash: 9946.9735,
+      new_market_price: 53.1,
+    });
+    const { app } = renderApp();
+    await waitFor(() => expect(app().getClub('CHEL')).toBeTruthy());
+
+    await act(async () => {
+      await app().executeSupabaseTrade('buy', 'CHEL', 1);
+    });
+
+    expect(supabaseMock.client.rpc).toHaveBeenCalledWith('execute_trade', {
+      p_club: 'CHEL',
+      p_side: 'buy',
+      p_qty: 1,
+    });
+  });
+
   it('maps every expected database trade error to a clear message', async () => {
     const { app } = renderApp();
     const cases = [
@@ -182,6 +210,7 @@ describe('Supabase integration', () => {
       ['you do not own that many shares', 'You do not own that many shares.'],
       ['order exceeds the maximum size', 'Order exceeds the maximum size.'],
       ['not authenticated', 'Please sign in to trade.'],
+      ['email not verified', 'Confirm your email address before trading.'],
     ];
 
     for (const [databaseError, message] of cases) {
@@ -211,6 +240,24 @@ describe('Supabase integration', () => {
     await waitFor(() => expect(app().marketSpread).toBe(0.002));
     fireEvent.click(screen.getByRole('button', { name: 'Sign in to trade' }));
     expect(supabaseMock.client.rpc).not.toHaveBeenCalled();
+  });
+
+  it('offers clubs from other leagues in the comparison picker', async () => {
+    renderApp(<CompareScreen />);
+    fireEvent.click(screen.getByRole('button', { name: /^Choose club B:/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'CHEL badge CHEL' }));
+    expect(screen.getByRole('button', { name: 'Choose club B: CHEL' })).toBeTruthy();
+  });
+
+  it('starts GitHub OAuth from the account screen', async () => {
+    renderApp(<AuthScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with GitHub' }));
+    await waitFor(() => {
+      expect(supabaseMock.signInWithOAuth).toHaveBeenCalledWith({
+        provider: 'github',
+        options: { redirectTo: window.location.origin },
+      });
+    });
   });
 
   it('applies Realtime price ticks and never selects or renders the club name', async () => {

@@ -1,9 +1,9 @@
 -- History and snapshot checks. Everything rolls back.
 begin;
 
-insert into auth.users (id, email) values
-  ('10000000-0000-0000-0000-000000000001', 'history-a@test.local'),
-  ('10000000-0000-0000-0000-000000000002', 'history-b@test.local')
+insert into auth.users (id, email, email_confirmed_at) values
+  ('10000000-0000-0000-0000-000000000001', 'history-a@test.local', now()),
+  ('10000000-0000-0000-0000-000000000002', 'history-b@test.local', now())
 on conflict (id) do nothing;
 
 -- Backdated candle source ticks.

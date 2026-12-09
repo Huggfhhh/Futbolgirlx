@@ -61,6 +61,7 @@ export function TradeSheet({
   if (!entity) return null;
   const selectedEntity = entity;
   const needsLogin = USE_SUPABASE && !user;
+  const needsEmailVerification = USE_SUPABASE && Boolean(user && !user.email_confirmed_at);
   const isSupabaseClubTrade = USE_SUPABASE && selectedEntity.kind === 'club';
   const mid = computePrice(selectedEntity);
   const price = isSupabaseClubTrade
@@ -258,6 +259,8 @@ export function TradeSheet({
       footer={
         needsLogin
           ? <Button block size="lg" onClick={() => { onClose(); navigate('auth'); }}>Sign in to trade</Button>
+          : needsEmailVerification
+            ? <Button block size="lg" disabled>Verify email to trade</Button>
           : <Button block size="lg" variant={tradeSide === 'buy' ? 'success' : 'danger'} disabled={!valid || submitting} onClick={() => void confirm()}>
             {submitting ? 'Submitting…' : tradeSide === 'buy' ? `Buy ${shares > 0 ? shares : ''} ${shares === 1 ? 'share' : 'shares'}` : 'Confirm sell'}
           </Button>
@@ -266,7 +269,12 @@ export function TradeSheet({
       {needsLogin ? (
         <div className="card p-5 text-center">
           <p className="font-display font-bold text-lg">Sign in to trade</p>
-          <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">You can browse the market without an account. Sign in to buy or sell shares.</p>
+          <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">Browse this free-to-play game without an account. Sign in and confirm your email to trade using virtual currency.</p>
+        </div>
+      ) : needsEmailVerification ? (
+        <div className="card p-5 text-center">
+          <p className="font-display font-bold text-lg">Verify your email to trade</p>
+          <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">Confirm the email address on your account to place trades with virtual currency.</p>
         </div>
       ) : <>
       <div role="radiogroup" aria-label="Order side" className="grid grid-cols-2 gap-2 mb-4">

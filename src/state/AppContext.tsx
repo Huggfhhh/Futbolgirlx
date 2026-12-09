@@ -649,6 +649,7 @@ function tradeErrorMessage(message: string): string {
   if (normalized.includes('you do not own that many shares')) return 'You do not own that many shares.';
   if (normalized.includes('order exceeds the maximum size')) return 'Order exceeds the maximum size.';
   if (normalized.includes('not authenticated')) return 'Please sign in to trade.';
+  if (normalized.includes('email not verified')) return 'Confirm your email address before trading.';
   return message;
 }
 

@@ -7,6 +7,8 @@ const app = vi.hoisted(() => ({
     ok: true, shares, price: 10, total: shares * 10, newCash: 0,
   })),
   executeSupabaseTrade: vi.fn(),
+  useSupabase: false,
+  user: null as { email_confirmed_at: string | null } | null,
   marketSpread: 0.002,
   marketSupplyDepthValue: 100_000,
   marketImpactCap: 0.05,
@@ -17,10 +19,10 @@ const app = vi.hoisted(() => ({
 }));
 
 vi.mock('../state/AppContext', () => ({ useApp: () => app }));
-vi.mock('../state/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
+vi.mock('../state/AuthContext', () => ({ useAuth: () => ({ user: app.user }) }));
 vi.mock('../config', async () => ({
   ...await vi.importActual<typeof import('../config')>('../config'),
-  USE_SUPABASE: false,
+  get USE_SUPABASE() { return app.useSupabase; },
 }));
 
 import { TradeSheet } from './TradeSheet';
@@ -54,6 +56,8 @@ describe('TradeSheet quantity stepper', () => {
     vi.clearAllMocks();
     app.portfolio.cash = 100;
     app.portfolio.holdings = [];
+    app.useSupabase = false;
+    app.user = null;
     app.uiMode = 'simple';
     app.marketSupplyDepthValue = 100_000;
     app.marketImpactCap = 0.05;
@@ -253,5 +257,15 @@ describe('TradeSheet quantity stepper', () => {
     expect((screen.getByRole('spinbutton', { name: 'Amount (FXD)' }) as HTMLInputElement).value).toBe('99.90');
     fireEvent.click(screen.getByRole('button', { name: 'Sell all' }));
     expect((screen.getByRole('spinbutton', { name: 'Shares' }) as HTMLInputElement).value).toBe('10');
+  });
+
+  it('blocks unverified accounts from trading in the shared market', () => {
+    app.useSupabase = true;
+    app.user = { email_confirmed_at: null };
+    renderSheet();
+    expect(screen.getByText('Verify your email to trade')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Verify email to trade' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(app.executeSupabaseTrade).not.toHaveBeenCalled();
+    expect(app.executeTradeByShares).not.toHaveBeenCalled();
   });
 });

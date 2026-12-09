@@ -23,9 +23,9 @@ select 'initial price violations (expect 0)' as check,
        ) as violations
 from public.clubs;
 
-insert into auth.users (id, email) values
-  ('50000000-0000-0000-0000-000000000001', 'share-count-trade@test.local'),
-  ('50000000-0000-0000-0000-000000000002', 'share-count-cap@test.local');
+insert into auth.users (id, email, email_confirmed_at) values
+  ('50000000-0000-0000-0000-000000000001', 'share-count-trade@test.local', now()),
+  ('50000000-0000-0000-0000-000000000002', 'share-count-cap@test.local', now());
 
 select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-000000000001', true);
 set local role authenticated;

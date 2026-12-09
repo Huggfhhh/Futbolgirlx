@@ -65,8 +65,8 @@ begin
   end if;
 end $$;
 
-insert into auth.users (id, email)
-values ('70000000-0000-0000-0000-000000000001', 'ligaf-test@test.local')
+insert into auth.users (id, email, email_confirmed_at)
+values ('70000000-0000-0000-0000-000000000001', 'ligaf-test@test.local', now())
 on conflict (id) do nothing;
 select set_config('request.jwt.claim.sub', '70000000-0000-0000-0000-000000000001', true);
 set local role authenticated;

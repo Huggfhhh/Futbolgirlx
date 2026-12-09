@@ -17,9 +17,9 @@ if [ -z "$CONTAINER" ]; then
 fi
 
 docker exec -i "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-000000000001', 'security-a@test.local'),
-  ('00000000-0000-0000-0000-000000000002', 'security-b@test.local')
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-0000-0000-000000000001', 'security-a@test.local', now()),
+  ('00000000-0000-0000-0000-000000000002', 'security-b@test.local', now())
 on conflict (id) do nothing;
 SQL
 
