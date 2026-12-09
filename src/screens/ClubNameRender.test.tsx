@@ -67,6 +67,11 @@ function Navigate({ screen: target, clubId = 'LA', leagueId }: {
       : <PortfolioScreen />;
 }
 
+function ChooseLeagueFlow() {
+  const { screen } = useApp();
+  return screen === 'league-home' ? <LeagueHomeScreen /> : <ChooseLeagueScreen />;
+}
+
 describe('official club name hiding', () => {
   it('uses the supplied city and stadium populations for every club', () => {
     const populations = Object.fromEntries(NWSL_CLUBS.map((club) => [
@@ -145,6 +150,19 @@ describe('official club name hiding', () => {
     expect(swedenCard.textContent).toContain('Live');
     expect(swedenCard.textContent).not.toContain('2027 market');
     view.unmount();
+  });
+
+  it('opens the selected league page when onboarding is completed', async () => {
+    localStorage.clear();
+    render(
+      <AuthProvider><AppProvider><ChooseLeagueFlow /></AppProvider></AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: /DAMALLSV/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /DAMALLSV/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Futfex' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change league' })).toBeTruthy());
+    expect(screen.getByText('DAMALLSV')).toBeTruthy();
+    expect(screen.getByText('Standings')).toBeTruthy();
   });
 
   it('lists all 14 priced Damallsvenskan clubs in the standings and market tabs', async () => {

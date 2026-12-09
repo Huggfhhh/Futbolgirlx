@@ -21,7 +21,7 @@ export function ChooseLeagueScreen() {
 
   const continueToHome = () => {
     completeOnboarding();
-    navigate('landing', { leagueId: selected });
+    navigate('league-home', { leagueId: selected });
   };
 
   return (
