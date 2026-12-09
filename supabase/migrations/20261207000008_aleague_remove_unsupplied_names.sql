@@ -12,7 +12,7 @@ begin
     where c.league_id = 'AUSW'
   ) then
     raise exception 'Cannot remove unsupplied A-League Women names after trades or holdings exist';
-  end;
+  end if;
 end $$;
 
 update public.clubs
