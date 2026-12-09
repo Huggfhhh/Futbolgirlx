@@ -76,6 +76,14 @@ const flags: Record<CountryCode, React.ReactNode> = {
       <rect x="40" width="20" height="40" fill="#ed2939" />
     </svg>
   ),
+  // Brazil — green/yellow/blue
+  br: (
+    <svg viewBox="0 0 60 40" className="w-full h-full">
+      <rect width="60" height="40" fill="#009c3b" />
+      <path d="M30 5 L55 20 L30 35 L5 20 Z" fill="#ffdf00" />
+      <circle cx="30" cy="20" r="7" fill="#002776" />
+    </svg>
+  ),
   // Canada — red/white/red vertical with maple leaf
   ca: (
     <svg viewBox="0 0 60 40" className="w-full h-full">
