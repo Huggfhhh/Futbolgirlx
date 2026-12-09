@@ -403,7 +403,9 @@ export async function fetchClubsWithLatestPrices(): Promise<Club[]> {
             ? 'liga-mx-femenil'
             : row.league_id === 'BRASIL'
               ? 'brasil'
-              : row.league_id.toLowerCase() as Club['leagueId'],
+              : row.league_id === 'AUSW'
+                ? 'a-league-women'
+                : row.league_id.toLowerCase() as Club['leagueId'],
       city: row.city ?? base?.city ?? 'n/a',
       stadium: row.stadium ?? base?.stadium ?? 'n/a',
       stadiumCapacity: row.capacity ?? base?.stadiumCapacity ?? null,
