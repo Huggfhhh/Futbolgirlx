@@ -14,25 +14,25 @@ const packs = [
 const features = [
   {
     name: 'Portfolio Reset',
-    detail: 'One-time reset of your game portfolio and negative P&L history back to your starting 10,000 FXD.',
+    detail: 'Reset your portfolio and negative P&L history, then start again with 10,000 FXD. One-time purchase.',
     price: '£2.99',
     cadence: 'One-time',
   },
   {
     name: 'Margin / Leverage Pass',
-    detail: 'Choose 2x or 5x buying power for a single matchday weekend.',
+    detail: 'Choose 2x or 5x game buying power for one matchday weekend.',
     price: '£4.99',
     cadence: 'Consumable',
   },
   {
     name: 'Short-Selling Unlock',
-    detail: 'One-time unlock to bet against overvalued clubs with short-selling game features.',
+    detail: 'Play the downside with a short game position on a club you think may fall. One-time unlock.',
     price: '£3.99',
     cadence: 'One-time',
   },
   {
     name: 'Overdraft Protection',
-    detail: 'A single-use buffer against forced liquidation if a leveraged position dips during a match.',
+    detail: 'One-use protection from forced liquidation if a leveraged game position dips during a match.',
     price: '£1.99',
     cadence: 'Per use',
   },
@@ -52,7 +52,7 @@ export function FeatureStoreScreen() {
       pushToast({
         tone: 'success',
         title: 'Interest recorded',
-        body: 'Your interest was recorded anonymously. Notifications are not available yet.',
+        body: 'Your anonymous interest was recorded. This does not subscribe you to notifications.',
       });
     } catch (error) {
       pushToast({
@@ -72,8 +72,8 @@ export function FeatureStoreScreen() {
         <section className="card p-4 border border-warning-300 dark:border-warning-700" aria-label="Checkout status">
           <Badge tone="warning">Checkout not active</Badge>
           <p className="mt-2 text-sm text-ink-600 dark:text-ink-300">
-            Prices are shown in GBP. Purchases are unavailable until Stripe checkout is configured.
-            FXD and game features cannot be withdrawn or exchanged for cash.
+            Prices are in GBP. Checkout is not active yet, so purchases cannot be completed.
+            FXD and game features have no cash value and cannot be withdrawn or exchanged for cash.
           </p>
         </section>
 
@@ -83,7 +83,7 @@ export function FeatureStoreScreen() {
             <InfoTip id="bailout_packs" />
           </div>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
-            Add virtual currency to your game wallet.
+            Running low on FXD? Top up your virtual-currency wallet and keep playing.
           </p>
           <div className="mt-3 space-y-2">
             {packs.map((pack) => (
@@ -121,7 +121,7 @@ export function FeatureStoreScreen() {
           <div>
             <h2 className="font-display font-bold">Coming Soon</h2>
             <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
-              Notify Me records anonymous interest only; notifications are not available yet.
+              Tap Notify Me to register anonymous interest. This does not sign you up for notifications.
             </p>
           </div>
           {COMING_SOON_FEATURES.map((feature) => {
@@ -155,7 +155,7 @@ export function FeatureStoreScreen() {
             <InfoTip id="price_orders" />
           </div>
           <p className="mt-2 text-sm text-ink-500 dark:text-ink-400">
-            Create limit-buy, limit-sell, and stop-loss orders from a club page or manage them in your profile.
+            Keep market buys and sells free. Set limit-buy, limit-sell, or stop-loss orders on a club page and manage them in your profile. Orders run on market ticks; a stop-loss sale may fill below your stop.
           </p>
           <Button className="mt-3" block variant="outline" onClick={() => navigate('profile')}>
             Manage orders in profile

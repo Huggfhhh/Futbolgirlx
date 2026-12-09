@@ -40,6 +40,9 @@ describe('feature store', () => {
     expect(screen.getByText('Short-Selling Unlock')).toBeTruthy();
     expect(screen.getByText('Overdraft Protection')).toBeTruthy();
     expect(screen.getByText('£19.99')).toBeTruthy();
+    expect(screen.getByText('Running low on FXD? Top up your virtual-currency wallet and keep playing.')).toBeTruthy();
+    expect(screen.getByText('Reset your portfolio and negative P&L history, then start again with 10,000 FXD. One-time purchase.')).toBeTruthy();
+    expect(screen.getByText('Keep market buys and sells free. Set limit-buy, limit-sell, or stop-loss orders on a club page and manage them in your profile. Orders run on market ticks; a stop-loss sale may fill below your stop.')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Unavailable' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
   });
 
@@ -62,7 +65,7 @@ describe('feature store', () => {
     expect(pushToast).toHaveBeenCalledWith(expect.objectContaining({
       tone: 'success',
       title: 'Interest recorded',
-      body: expect.stringContaining('Notifications are not available yet.'),
+      body: expect.stringContaining('This does not subscribe you to notifications.'),
     }));
   });
 
