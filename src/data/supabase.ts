@@ -1,10 +1,22 @@
 import { MOCK_CLUBS, MOCK_CLUBS_BY_ID } from './mockData';
 import { getSupabaseClient } from '../lib/supabase';
+import type { FeatureInterestKey } from './featureStore';
 import type { Club, Holding, Portfolio, PriceOrderRecord, PriceOrderType, PricePoint, TradeRecord } from '../types';
 
 export type PriceHistoryRange = '1D' | '1W' | '1M' | '3M' | 'ALL';
 export type PortfolioHistoryRange = '1W' | '1M' | '3M' | 'ALL';
 export type TradeSideFilter = 'buy' | 'sell';
+
+export async function recordFeatureInterest(featureKey: FeatureInterestKey): Promise<void> {
+  try {
+    const { error } = await getSupabaseClient().rpc('record_feature_interest', {
+      p_feature_key: featureKey,
+    });
+    if (error) throw error;
+  } catch (error) {
+    throw new Error(mapSupabaseError(error, 'Unable to record your interest.'));
+  }
+}
 
 export interface PortfolioSnapshotPoint {
   taken_at: string;

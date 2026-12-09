@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Badge, Button, InfoTip } from '../components/ui';
 import { Shell, ScreenHeader } from '../components/Shell';
 import { useApp } from '../state/AppContext';
+import { COMING_SOON_FEATURES, type FeatureInterestKey } from '../data/featureStore';
+import { recordFeatureInterest } from '../data/supabase';
 
 const packs = [
   { amount: '5,000 FXD', price: '£1.99' },
@@ -36,7 +39,31 @@ const features = [
 ];
 
 export function FeatureStoreScreen() {
-  const { navigate } = useApp();
+  const { navigate, pushToast } = useApp();
+  const [pendingFeatureKey, setPendingFeatureKey] = useState<FeatureInterestKey | null>(null);
+  const [recordedFeatureKeys, setRecordedFeatureKeys] = useState<Set<FeatureInterestKey>>(() => new Set());
+
+  async function handleNotifyMe(featureKey: FeatureInterestKey) {
+    if (pendingFeatureKey || recordedFeatureKeys.has(featureKey)) return;
+    setPendingFeatureKey(featureKey);
+    try {
+      await recordFeatureInterest(featureKey);
+      setRecordedFeatureKeys((current) => new Set(current).add(featureKey));
+      pushToast({
+        tone: 'success',
+        title: 'Interest recorded',
+        body: 'Your interest was recorded anonymously. Notifications are not available yet.',
+      });
+    } catch (error) {
+      pushToast({
+        tone: 'error',
+        title: 'Unable to record interest',
+        body: error instanceof Error ? error.message : 'Please try again.',
+      });
+    } finally {
+      setPendingFeatureKey(null);
+    }
+  }
 
   return (
     <Shell>
@@ -88,6 +115,38 @@ export function FeatureStoreScreen() {
               </div>
             </article>
           ))}
+        </section>
+
+        <section className="space-y-3" aria-label="Coming soon features">
+          <div>
+            <h2 className="font-display font-bold">Coming Soon</h2>
+            <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
+              Notify Me records anonymous interest only; notifications are not available yet.
+            </p>
+          </div>
+          {COMING_SOON_FEATURES.map((feature) => {
+            const recorded = recordedFeatureKeys.has(feature.key);
+            const pending = pendingFeatureKey === feature.key;
+            return (
+              <article key={feature.key} className="card p-4 opacity-75">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display font-bold">{feature.name}</h3>
+                  <Badge>Coming Soon</Badge>
+                </div>
+                <div className="mt-3 flex items-center justify-end">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={pendingFeatureKey !== null || recorded}
+                    aria-label={recorded ? `Interest recorded for ${feature.name}` : `Notify Me about ${feature.name}`}
+                    onClick={() => void handleNotifyMe(feature.key)}
+                  >
+                    {pending ? 'Recording...' : recorded ? 'Interest recorded' : 'Notify Me'}
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
         </section>
 
         <section className="card p-4">

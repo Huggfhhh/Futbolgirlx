@@ -28,6 +28,7 @@ import {
   fetchMarketConfig,
   listWatchlist,
   removeFromWatchlist,
+  recordFeatureInterest,
   updateDisplayName,
   validateDisplayName,
   mapSupabaseError,
@@ -66,6 +67,15 @@ describe('Supabase data layer', () => {
       { t: Date.parse('2026-11-29T08:00:00Z'), p: 34.5 },
     ]);
     expect(supabaseMock.rpc).toHaveBeenCalledWith('price_history', { p_club: 'KC', p_range: '1D' });
+  });
+
+  it('records anonymous coming-soon feature interest through the RPC', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: null, error: null });
+
+    await expect(recordFeatureInterest('whale_tracker')).resolves.toBeUndefined();
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('record_feature_interest', {
+      p_feature_key: 'whale_tracker',
+    });
   });
 
   it('fetches and caches all required market pricing values in one request', async () => {

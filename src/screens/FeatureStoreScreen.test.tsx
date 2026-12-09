@@ -1,9 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BottomNav } from '../components/BottomNav';
 import { FeatureStoreScreen } from './FeatureStoreScreen';
 
-const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
+const { navigate, pushToast, recordFeatureInterest } = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  pushToast: vi.fn(),
+  recordFeatureInterest: vi.fn(),
+}));
 
 vi.mock('../state/AppContext', () => ({
   useApp: () => ({
@@ -11,8 +15,17 @@ vi.mock('../state/AppContext', () => ({
     navigate,
     dark: false,
     toggleDark: vi.fn(),
+    pushToast,
   }),
 }));
+
+vi.mock('../data/supabase', () => ({ recordFeatureInterest }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(cleanup);
 
 describe('feature store', () => {
   it('lists the supplied features and explains that checkout is unavailable', () => {
@@ -36,5 +49,34 @@ describe('feature store', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Store' }));
 
     expect(navigate).toHaveBeenCalledWith('feature-store');
+  });
+
+  it('records anonymous interest and explains that it does not subscribe to notifications', async () => {
+    recordFeatureInterest.mockResolvedValue(undefined);
+    render(<FeatureStoreScreen />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notify Me about Whale Tracker' }));
+
+    expect(await screen.findByRole('button', { name: 'Interest recorded for Whale Tracker' })).toBeTruthy();
+    expect(recordFeatureInterest).toHaveBeenCalledWith('whale_tracker');
+    expect(pushToast).toHaveBeenCalledWith(expect.objectContaining({
+      tone: 'success',
+      title: 'Interest recorded',
+      body: expect.stringContaining('Notifications are not available yet.'),
+    }));
+  });
+
+  it('shows an error when interest tracking fails', async () => {
+    recordFeatureInterest.mockRejectedValue(new Error('Connection issue. Try again.'));
+    render(<FeatureStoreScreen />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notify Me about Whale Tracker' }));
+
+    expect(await screen.findByRole('button', { name: 'Notify Me about Whale Tracker' })).toBeTruthy();
+    expect(pushToast).toHaveBeenCalledWith(expect.objectContaining({
+      tone: 'error',
+      title: 'Unable to record interest',
+      body: 'Connection issue. Try again.',
+    }));
   });
 });
