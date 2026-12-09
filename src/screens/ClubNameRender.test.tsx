@@ -7,6 +7,7 @@ import { LeagueHomeScreen } from './LeagueHomeScreen';
 import { ClubDetailScreen } from './ClubDetailScreen';
 import { PortfolioScreen } from './PortfolioScreen';
 import { LandingScreen } from './LandingScreen';
+import { ChooseLeagueScreen } from './ChooseLeagueScreen';
 import { NWSL_CLUBS } from '../data/nwslData';
 import { DAMALLSVENSKAN_CLUBS } from '../data/damallsvenskanData';
 import rawData from '../data/futbolx_data.json';
@@ -132,6 +133,18 @@ describe('official club name hiding', () => {
     const swedenCard = screen.getByRole('button', { name: 'Browse Damallsvenskan' });
     expect(swedenCard.textContent).toContain('Live');
     expect(swedenCard.textContent).not.toContain('2027 market');
+  });
+
+  it('shows Damallsvenskan as live during league selection onboarding', async () => {
+    localStorage.clear();
+    const view = render(
+      <AuthProvider><AppProvider><ChooseLeagueScreen /></AppProvider></AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByText('DAMALLSV')).toBeTruthy());
+    const swedenCard = screen.getByRole('button', { name: /DAMALLSV/ });
+    expect(swedenCard.textContent).toContain('Live');
+    expect(swedenCard.textContent).not.toContain('2027 market');
+    view.unmount();
   });
 
   it('lists all 14 priced Damallsvenskan clubs in the standings and market tabs', async () => {
