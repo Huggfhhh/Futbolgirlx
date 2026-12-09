@@ -126,10 +126,9 @@ describe('official club name hiding', () => {
   it('shows only leagues with club data on the homepage', async () => {
     localStorage.clear();
     render(<AuthProvider><AppProvider><Navigate screen="landing" /></AppProvider></AuthProvider>);
-    for (const league of ['NWSL', 'DAMALLSV', 'WSL']) {
+    for (const league of ['NWSL', 'DAMALLSV', 'WSL', 'LIGA MX F']) {
       await waitFor(() => expect(screen.getByText(league)).toBeTruthy());
     }
-    expect(screen.queryByText('LIGA MX F')).toBeNull();
   });
 
   it('lists all 14 priced Damallsvenskan clubs in the standings and market tabs', async () => {
