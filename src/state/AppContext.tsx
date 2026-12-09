@@ -610,6 +610,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       if (removing) await removeFromWatchlist(clubId);
       else await addToWatchlist(clubId);
+      pushToast({
+        title: removing ? 'Removed from watchlist' : 'Added to watchlist',
+        body: clubId,
+        tone: 'success',
+      });
       return !removing;
     } catch (watchlistError) {
       setWatchlistIds((current) => removing
