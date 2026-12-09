@@ -166,16 +166,15 @@ describe('official club name hiding', () => {
     expect(swedenOption.textContent).not.toContain('2027 market');
   });
 
-  it('finds a club from another league by its real name and shows its ticker', async () => {
+  it('does not find a club from another league by its real name', async () => {
     localStorage.clear();
     render(<AuthProvider><AppProvider><LeagueSearchFlow /></AppProvider></AuthProvider>);
     const search = await screen.findByRole('textbox', { name: 'Search all clubs' });
     fireEvent.change(search, { target: { value: 'Arsenal' } });
-    const suggestion = await screen.findByRole('button', { name: 'Open ARS, London (Holloway)' });
-    expect(suggestion.textContent).toContain('ARS');
-    expect(suggestion.textContent).not.toContain('Arsenal');
-    fireEvent.click(suggestion);
-    expect(await screen.findByRole('heading', { name: 'ARS' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Open ARS, London (Holloway)' })).toBeNull();
+    });
+    expect(document.body.textContent).not.toContain('Arsenal');
   });
 
   it('opens the selected league page when onboarding is completed', async () => {
