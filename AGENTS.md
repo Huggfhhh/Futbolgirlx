@@ -161,7 +161,7 @@ Valuation = value × 1,000,000 USD. Starting price = value / 10.
 
 - Review migration 12 (Swedish stadium capacities): whose numbers, and why was it in the valuation commit?
 - Check the equal-spend test in `share_count_and_float_cap.sql` still proves KC and SOL move by the same % for the same FXD spend.
-- Trademarks, hosted rollout of migrations 6–13, Cloudflare redeploy after migration 13 is checked.
+- Trademarks; Cloudflare redeploy after the owner confirms the current hosted migration version.
 - Bots (after the beta): real `auth.users` rows with `is_bot`, trading through `execute_trade`, run by a service-role-only `run_bots()` on cron; excluded from all real metrics.
 
 ## 10. Starter prompt for any new AI tool

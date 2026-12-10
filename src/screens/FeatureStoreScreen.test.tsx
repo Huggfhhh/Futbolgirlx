@@ -13,8 +13,6 @@ vi.mock('../state/AppContext', () => ({
   useApp: () => ({
     screen: 'landing',
     navigate,
-    dark: false,
-    toggleDark: vi.fn(),
     pushToast,
   }),
 }));
@@ -46,12 +44,22 @@ describe('feature store', () => {
     expect(screen.getAllByRole('button', { name: 'Unavailable' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
   });
 
-  it('opens from the TV-icon Store navigation item', () => {
+  it('uses the dollar icon for Store and the TV icon for Stream', () => {
     render(<BottomNav />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Store' }));
+    const storeButton = screen.getByRole('button', { name: 'Store' });
+    expect(storeButton.querySelector('.lucide-dollar-sign')).toBeTruthy();
+    expect(storeButton.querySelector('.lucide-tv')).toBeNull();
+    expect(storeButton.textContent).toBe('');
+    const streamButton = screen.getByRole('button', { name: 'Stream' });
+    expect(streamButton.querySelector('.lucide-tv')).toBeTruthy();
+    expect(streamButton.textContent).toBe('');
+    expect(screen.queryByRole('button', { name: 'Toggle dark mode' })).toBeNull();
+    fireEvent.click(storeButton);
 
     expect(navigate).toHaveBeenCalledWith('feature-store');
+    fireEvent.click(streamButton);
+    expect(navigate).toHaveBeenLastCalledWith('stream');
   });
 
   it('records anonymous interest and explains that it does not subscribe to notifications', async () => {
