@@ -13,7 +13,8 @@ export function BottomNav() {
     { key: 'compare', label: 'Compare', icon: GitCompare },
     { key: 'portfolio', label: 'Portfolio', icon: Briefcase },
     { key: 'profile', label: 'Profile', icon: UserRound },
-    { key: 'feature-store', label: 'Store', icon: Tv },
+    { key: 'stream', label: 'Stream', icon: Tv },
+    { key: 'feature-store', label: 'Store', icon: DollarSign },
   ];
 
   return (
@@ -30,19 +31,7 @@ export function BottomNav() {
               aria-current={active ? 'page' : undefined}
             >
               {active && <span className="absolute -top-px h-0.5 w-8 rounded-full bg-primary-500" />}
-              {it.key === 'feature-store' ? (
-                <span className={`relative inline-flex ${active ? 'text-primary-500' : 'text-ink-400'}`}>
-                  <Tv size={22} aria-hidden="true" />
-                  <DollarSign
-                    size={12}
-                    strokeWidth={2.5}
-                    aria-hidden="true"
-                    className="absolute -right-1 -top-1 rounded-full bg-white dark:bg-ink-950"
-                  />
-                </span>
-              ) : (
-                <Icon size={22} className={active ? 'text-primary-500' : 'text-ink-400'} />
-              )}
+              <Icon size={22} className={active ? 'text-primary-500' : 'text-ink-400'} />
               <span className={`text-[11px] font-semibold ${active ? 'text-primary-600 dark:text-primary-400' : 'text-ink-400'}`}>{it.label}</span>
             </button>
           );

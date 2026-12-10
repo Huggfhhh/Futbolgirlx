@@ -17,6 +17,7 @@ import { AuthScreen } from './screens/AuthScreen';
 import { AuthProvider } from './state/AuthContext';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { FeatureStoreScreen } from './screens/FeatureStoreScreen';
+import { StreamScreen } from './screens/StreamScreen';
 import { LogoMark, Wordmark } from './components/Logo';
 
 function Router() {
@@ -33,6 +34,7 @@ function Router() {
     case 'compare': return <CompareScreen />;
     case 'portfolio': return <PortfolioScreen />;
     case 'profile': return <ProfileScreen />;
+    case 'stream': return <StreamScreen />;
     case 'feature-store': return <FeatureStoreScreen />;
     case 'auth': return <AuthScreen />;
     case 'about': return <AboutScreen />;
