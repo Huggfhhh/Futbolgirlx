@@ -50,8 +50,10 @@ describe('feature store', () => {
     const storeButton = screen.getByRole('button', { name: 'Store' });
     expect(storeButton.querySelector('.lucide-dollar-sign')).toBeTruthy();
     expect(storeButton.querySelector('.lucide-tv')).toBeNull();
+    expect(storeButton.textContent).toBe('');
     const streamButton = screen.getByRole('button', { name: 'Stream' });
     expect(streamButton.querySelector('.lucide-tv')).toBeTruthy();
+    expect(streamButton.textContent).toBe('');
     expect(screen.queryByRole('button', { name: 'Toggle dark mode' })).toBeNull();
     fireEvent.click(storeButton);
 
