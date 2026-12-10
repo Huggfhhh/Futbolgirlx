@@ -225,6 +225,7 @@ export type Screen =
   | 'compare'
   | 'portfolio'
   | 'profile'
+  | 'admin-dashboard'
   | 'stream'
   | 'feature-store'
   | 'auth'
