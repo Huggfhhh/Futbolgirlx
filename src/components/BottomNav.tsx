@@ -1,12 +1,12 @@
 // Bottom navigation bar — shown on all main app screens.
 
-import { Home, Briefcase, Moon, Sun, GitCompare, LayoutGrid, UserRound, Tv } from 'lucide-react';
+import { Home, Briefcase, GitCompare, LayoutGrid, UserRound, Tv, DollarSign } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import type { Screen } from '../types';
 import { Logo, Wordmark } from './Logo';
 
 export function BottomNav() {
-  const { screen, navigate, dark, toggleDark } = useApp();
+  const { screen, navigate } = useApp();
   const items: { key: Screen; label: string; icon: typeof Home }[] = [
     { key: 'landing', label: 'Home', icon: LayoutGrid },
     { key: 'league-home', label: 'League', icon: Home },
@@ -30,19 +30,23 @@ export function BottomNav() {
               aria-current={active ? 'page' : undefined}
             >
               {active && <span className="absolute -top-px h-0.5 w-8 rounded-full bg-primary-500" />}
-              <Icon size={22} className={active ? 'text-primary-500' : 'text-ink-400'} />
+              {it.key === 'feature-store' ? (
+                <span className={`relative inline-flex ${active ? 'text-primary-500' : 'text-ink-400'}`}>
+                  <Tv size={22} aria-hidden="true" />
+                  <DollarSign
+                    size={12}
+                    strokeWidth={2.5}
+                    aria-hidden="true"
+                    className="absolute -right-1 -top-1 rounded-full bg-white dark:bg-ink-950"
+                  />
+                </span>
+              ) : (
+                <Icon size={22} className={active ? 'text-primary-500' : 'text-ink-400'} />
+              )}
               <span className={`text-[11px] font-semibold ${active ? 'text-primary-600 dark:text-primary-400' : 'text-ink-400'}`}>{it.label}</span>
             </button>
           );
         })}
-        <button
-          onClick={toggleDark}
-          className="tap tap-scale w-12 flex flex-col items-center justify-center gap-0.5"
-          aria-label="Toggle dark mode"
-        >
-          {dark ? <Sun size={22} className="text-secondary-400" /> : <Moon size={22} className="text-ink-400" />}
-          <span className="text-[11px] font-semibold text-ink-400">{dark ? 'Light' : 'Dark'}</span>
-        </button>
       </div>
     </nav>
   );

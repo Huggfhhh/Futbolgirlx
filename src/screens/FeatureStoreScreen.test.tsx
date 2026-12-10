@@ -13,8 +13,6 @@ vi.mock('../state/AppContext', () => ({
   useApp: () => ({
     screen: 'landing',
     navigate,
-    dark: false,
-    toggleDark: vi.fn(),
     pushToast,
   }),
 }));
@@ -49,7 +47,11 @@ describe('feature store', () => {
   it('opens from the TV-icon Store navigation item', () => {
     render(<BottomNav />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Store' }));
+    const storeButton = screen.getByRole('button', { name: 'Store' });
+    expect(storeButton.querySelector('.lucide-tv')).toBeTruthy();
+    expect(storeButton.querySelector('.lucide-dollar-sign')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Toggle dark mode' })).toBeNull();
+    fireEvent.click(storeButton);
 
     expect(navigate).toHaveBeenCalledWith('feature-store');
   });
