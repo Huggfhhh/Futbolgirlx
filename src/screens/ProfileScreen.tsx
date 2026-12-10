@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Download, KeyRound, LogOut, MailCheck, Settings, Wallet, Star, TrendingUp, UserRound } from 'lucide-react';
+import { Download, KeyRound, LogOut, MailCheck, Settings, Wallet, Star, TrendingUp, UserRound, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../state/AuthContext';
 import { useApp } from '../state/AppContext';
 import { Shell, ScreenHeader } from '../components/Shell';
@@ -253,6 +253,18 @@ export function ProfileScreen() {
             )}
           </div>
         </section>
+
+        {user.app_metadata?.role === 'admin' && (
+          <Button
+            className="mt-4"
+            block
+            variant="outline"
+            leftIcon={<ShieldCheck size={16} />}
+            onClick={() => navigate('admin-dashboard')}
+          >
+            Admin dashboard
+          </Button>
+        )}
 
         <section className="mt-4">
           <h2 className="font-display font-bold text-sm mb-2.5 flex items-center gap-2"><Wallet size={15} /> Portfolio snapshot</h2>
