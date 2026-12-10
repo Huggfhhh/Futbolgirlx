@@ -1,6 +1,6 @@
 // Bottom navigation bar — shown on all main app screens.
 
-import { Home, Briefcase, GitCompare, LayoutGrid, UserRound, Tv, DollarSign } from 'lucide-react';
+import { Home, Briefcase, GitCompare, Trophy, UserRound, Tv, DollarSign } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import type { Screen } from '../types';
 import { Logo, Wordmark } from './Logo';
@@ -8,8 +8,8 @@ import { Logo, Wordmark } from './Logo';
 export function BottomNav() {
   const { screen, navigate } = useApp();
   const items: { key: Screen; label: string; icon: typeof Home }[] = [
-    { key: 'landing', label: 'Home', icon: LayoutGrid },
-    { key: 'league-home', label: 'League', icon: Home },
+    { key: 'landing', label: 'Home', icon: Home },
+    { key: 'league-home', label: 'League', icon: Trophy },
     { key: 'compare', label: 'Compare', icon: GitCompare },
     { key: 'portfolio', label: 'Portfolio', icon: Briefcase },
     { key: 'profile', label: 'Profile', icon: UserRound },

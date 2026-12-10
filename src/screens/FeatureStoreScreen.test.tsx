@@ -44,9 +44,13 @@ describe('feature store', () => {
     expect(screen.getAllByRole('button', { name: 'Unavailable' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
   });
 
-  it('uses the dollar icon for Store and the TV icon for Stream', () => {
+  it('uses a house for Home, a trophy for League, a dollar for Store, and a TV for Stream', () => {
     render(<BottomNav />);
 
+    const homeButton = screen.getByRole('button', { name: 'Home' });
+    expect(homeButton.querySelector('.lucide-home')).toBeTruthy();
+    const leagueButton = screen.getByRole('button', { name: 'League' });
+    expect(leagueButton.querySelector('.lucide-trophy')).toBeTruthy();
     const storeButton = screen.getByRole('button', { name: 'Store' });
     expect(storeButton.querySelector('.lucide-dollar-sign')).toBeTruthy();
     expect(storeButton.querySelector('.lucide-tv')).toBeNull();
